@@ -146,3 +146,4 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 - Game windows: minimized bar = maximize + menu only; resize from edges/corners; Win11-style snap (halves/quarters desktop, top/bottom phone) (p9zzzs6, gfw 13/0).
 - THE REPLAY: only Icons + custom-music artists counted; Replay is now its own interactive What's New slide (wnr 8/0, replay 34/0). Removed "Sing, write..." subtitle.
 - Backlog: Instrum full DAW (import/edit tracks + custom music, premium DAW features); icons profile banner image issue (needs details/screenshot); Magic Markup sidebar/top-bar customisation (last).
+- Dec 5 2026: Sticky notes 2.0 (p9zzzs7): stick many notes anywhere on screen (per page or every page), drag + resize, persist; double click/tap any note (or the Sticky note widget) opens the Sticky notes board (new/edit/colour/page/unstick/delete, "stick a copy" for widget notes). stk.py 24/0.
