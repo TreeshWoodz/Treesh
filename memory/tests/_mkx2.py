@@ -1,0 +1,50 @@
+import asyncio, sys
+from playwright.async_api import async_playwright
+from t11_queue import EXE, URL, INIT
+MOB = len(sys.argv) > 1 and sys.argv[1] == 'm'
+R=[0,0]
+def ok(c,m):
+  R[0 if c else 1]+=1; print(('PASS ' if c else 'FAIL ')+m)
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path=EXE)
+    ctx=await b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True) if MOB else await b.new_context(viewport={'width':1440,'height':900})
+    await ctx.add_init_script(INIT); pg=await ctx.new_page()
+    errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    await pg.goto(URL); await pg.wait_for_timeout(4000)
+    sfx='m' if MOB else 'd'
+    await pg.evaluate("()=>{ localStorage.removeItem('treesh_mk_coach'); navigate('library'); }"); await pg.wait_for_timeout(800)
+    await pg.evaluate('()=>mkStart()'); await pg.wait_for_timeout(1200)
+    ok(await pg.evaluate("()=>!_mkd.on"),'element mode is off when Magic Markup starts')
+    ok(await pg.locator('[data-testid=mk-coach]').count()==1,'how-to coach shows')
+    ok(await pg.locator('[data-testid=mk-undo-button]').count()>=1,'undo button in toolbar')
+    await pg.screenshot(path=f'/tmp/mk_{sfx}1.png')
+    blk=pg.locator('#view [data-testid=mk-block-picks]')
+    await blk.click(position={'x':200,'y':300}); await pg.wait_for_timeout(700)
+    ok(await pg.evaluate("()=>state.mkSel==='picks'"),'first tap selects the section')
+    await pg.screenshot(path=f'/tmp/mk_{sfx}2.png')
+    await pg.evaluate("()=>{ state.mkSheet=null; mkRenderSheet(); }"); await pg.wait_for_timeout(400)
+    print('dbg', await pg.evaluate("()=>{ const r=document.querySelector('[data-testid=mk-block-picks]').getBoundingClientRect(); const t=document.elementFromPoint(r.x+200,r.y+150); const b=t&&t.closest('[data-mk-id]'); return [t&&t.className&&String(t.className).slice(0,60), b&&b.dataset.mkId, b&&b.className, state.mkSel, mkdLive()]; }"))
+    await blk.click(position={'x':200,'y':300}); await pg.wait_for_timeout(800)
+    ok(await pg.evaluate("()=>_mkd.on&&!!_mkd.el"),'second tap edits the element inside')
+    await pg.screenshot(path=f'/tmp/mk_{sfx}3.png')
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+    ok(await pg.evaluate("()=>!_mkd.on&&state.mkEdit&&state.mkSel==='picks'"),'Esc steps back to the section, stays in Magic Markup')
+    await pg.evaluate("()=>{ mkSelect('picks'); }"); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>{ mkCfgSet({w:'half'}); }"); await pg.wait_for_timeout(700)
+    w1=await pg.evaluate("()=>mkPage('library').blocks.picks&&mkPage('library').blocks.picks.w")
+    ok(w1=='half','width change saved')
+    await pg.evaluate("()=>document.querySelector('[data-act=mkh-undo]').click()"); await pg.wait_for_timeout(900)
+    ok(await pg.evaluate("()=>!(mkPage('library').blocks.picks||{}).w"),'undo restores width')
+    await pg.evaluate("()=>document.querySelector('[data-act=mkh-redo]').click()"); await pg.wait_for_timeout(900)
+    ok(await pg.evaluate("()=>(mkPage('library').blocks.picks||{}).w==='half'"),'redo reapplies width')
+    await pg.evaluate("()=>document.querySelector('[data-act=mkh-undo]').click()"); await pg.wait_for_timeout(600)
+    await pg.locator('[data-testid=mk-theme-button]').first.click(); await pg.wait_for_timeout(800)
+    ov=await pg.evaluate("()=>{ const L=[...document.querySelectorAll('[data-testid=mk-looks] > *')]; const s=document.querySelector('[data-testid=mk-looks]').getBoundingClientRect(); return L.every(x=>x.getBoundingClientRect().right<=s.right+1); }")
+    ok(ov,'one-tap looks all fit in the sheet')
+    await pg.screenshot(path=f'/tmp/mk_{sfx}4.png')
+    await pg.evaluate("()=>mkSetEdit(false)"); await pg.wait_for_timeout(500)
+    ok(not errs,'no page errors '+str(errs[:3]))
+    print('RESULT',R[0],'pass',R[1],'fail')
+    await b.close()
+asyncio.run(main())

@@ -1,0 +1,24 @@
+{
+  "summary": "Frontend-only regression on the live preview (date in the environment: Dec 5 2026). The updated /app/memory/tests/t39_replay_nav_layers.py passed 67 of 67 checks. (A) THE REPLAY slide was tested at desktop 1440x900 and mobile 390x844. Signed out: no slide (rpAvail false). Signing in with a brand-new account (created_at=now): the slide appeared in 1.0-1.5s, state._wnBuilt[0].kind==='replay', and the first rendered .wn-slide is whats-new-replay, fully visible. Clicking whats-new-replay-open set RP.open=true, and replay-close closed it. Signing out removed the slide in 0.5-1.5s and took it out of _wnBuilt. Signing in a second time brought it back first in 1.5s, and signing out removed it again. A banned user (banned_until set) gets no slide. No page errors. (B) Mobile bottom-nav pill: data-testid=bottom-nav-active-pill is present once, and no sidebar-active-pill exists inside #mobile-nav. The pill is aligned with the active item at load. It slides smoothly between items (9-11 distinct x positions in about 500ms) and ends within 1.5px of #mobile-nav .gl-bnav-item.is-active after every tap and after rapid taps. Only one item is highlighted. The desktop sidebar-active-pill is present and aligned. (C) PhotoCap layers: dup, copy, paste, front, back, up/down, visibility, del, thumbnails, Ctrl/Cmd+D and the Delete key all work. Backspace while typing in an input does not delete a layer.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home What's New on mobile 390x844, THE REPLAY slide", "issues": ["The replay card is 300px tall, but the carousel row is taller because other slides are taller. This leaves about 80px of empty space between the card and the dots. A faint rounded panel from the neighbouring slide also shows behind the bottom-right of the card. Consider matching the card height to the row (min-height:100%) or clipping the overflow."]}
+    ]
+  },
+  "test_report_links": ["/app/memory/tests/t39_replay_nav_layers.py"],
+  "action_items": ["Optional: on mobile, fix the empty space and the ghost panel under the replay card in the What's New carousel"],
+  "critical_code_review_comments": [
+    "p9zzzs6.js setInterval (1500ms): signing in or out is only noticed by polling. It works (worst case about 1.5s), but hooking into the auth-state change would make it instant and avoid the interval calling renderView.",
+    "If replay is not available and _wnBuilt contains it, the interval resets state.wnIndex=0 and re-renders. This is fine, but it moves a user who was swiping back to slide 0 on sign-out.",
+    "rpEligible override treats any signed-in, non-banned, non-deleted user as eligible. This matches the new rule. The banned check depends on banned_until, deleted_at or state.profile.banned being filled in on the client."
+  ],
+  "updated_files": ["/app/memory/tests/t39_replay_nav_layers.py"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% (67/67)"},
+  "seed_data_creation": "None. The sign-in state was simulated in the browser only (state.sbUser); there were no real Supabase writes.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: python3 /app/memory/tests/t39_replay_nav_layers.py. The replay section now loops desktop and mobile through sign-in, open, sign-out, sign-in again, sign-out, then a banned user, with a new account (age no longer matters). The mobnav section checks the bottom-nav-active-pill testid and the desktop sidebar-active-pill. The replay slide needs month===11, or localStorage treesh_replay_preview='1'."
+}

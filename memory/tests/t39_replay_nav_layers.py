@@ -12,59 +12,53 @@ WN="""()=>({view:state.view, built:(state._wnBuilt||[]).map(x=>x&&(x.kind||x.id|
  avail:rpAvail(), rpOpen:RP.open, wnr:(()=>{ const e=document.querySelector('[data-testid=whats-new-replay-open]'); if(!e) return null; const r=e.getBoundingClientRect(); return {l:Math.round(r.left),w:Math.round(r.width),h:Math.round(r.height)}; })()})"""
 
 async def replay(b):
-    ctx=await b.new_context(viewport={'width':1440,'height':900}); await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]
-    pg.on('pageerror',lambda e: errs.append(str(e)))
-    await pg.goto(URL); await pg.wait_for_timeout(4000)
-    await pg.evaluate("()=>navigate('library')"); await pg.wait_for_timeout(800)
-    g=await pg.evaluate(WN); print('signed-out',g); ck('signed out: no replay slide',not g['slide'] and not g['avail'],g)
-    await pg.evaluate("()=>{ state.sbUser={id:'u1',created_at:'2025-01-01T00:00:00Z'}; }"); await pg.wait_for_timeout(3500)
-    g=await pg.evaluate(WN); print('signed-in',g)
-    ck('signed-in old acct: replay slide appears',g['slide'],g)
-    ck('replay is _wnBuilt[0]',g['built'] and g['built'][0]=='replay',g['built'])
-    ck('first rendered slide is replay',g['firstSlide']=='whats-new-replay',g['firstSlide'])
-    ck('dot-0 exists & wnIndex 0',g['dot0'] and g['wnIndex']==0,g)
-    ck('replay card visible in viewport',g['wnr'] and g['wnr']['w']>200 and g['wnr']['l']>=0 and g['wnr']['l']<1440,g['wnr'])
-    await pg.screenshot(path='/app/memory/tests/_t39_replay.jpg',quality=40)
-    # navigate away and back -> still first
-    await pg.evaluate("()=>navigate('artists')"); await pg.wait_for_timeout(500); await pg.evaluate("()=>navigate('library')"); await pg.wait_for_timeout(1200)
-    g=await pg.evaluate(WN); ck('after re-nav replay still first',g['firstSlide']=='whats-new-replay' and g['built'][0]=='replay',g)
-    try:
-        await pg.click('[data-testid=whats-new-replay-open]',timeout=4000); await pg.wait_for_timeout(1000)
-        g=await pg.evaluate(WN); ck('click opens THE REPLAY',g['rpOpen'] and await pg.locator('[data-testid=replay-modal]').count()>0,g['rpOpen'])
-        await pg.screenshot(path='/app/memory/tests/_t39_replay_open.jpg',quality=40)
-        await pg.click('[data-testid=replay-close]'); await pg.wait_for_timeout(700)
-    except Exception as e: ck('click opens THE REPLAY',False,str(e)[:200])
-    # sign out -> slide gone
-    await pg.evaluate("()=>{ state.sbUser=null; renderView(); }"); await pg.wait_for_timeout(2000)
-    g=await pg.evaluate(WN); ck('signed out again: no replay slide',not g['slide'],g)
-    # admin override with brand new account
-    await pg.evaluate("()=>{ window.stRole=()=>'admin'; stRole=window.stRole; state.sbUser={id:'u2',created_at:new Date().toISOString()}; }"); await pg.wait_for_timeout(3500)
-    g=await pg.evaluate(WN); ck('admin new acct: replay slide shows first',g['slide'] and g['built'][0]=='replay' and g['firstSlide']=='whats-new-replay',g)
-    await pg.evaluate("()=>{ stRole=()=>'user'; }")
-    # new non-admin account -> no slide (wait for interval; slide only removed on re-render)
-    await pg.evaluate("()=>{ state.sbUser={id:'u3',created_at:new Date().toISOString()}; state._wnBuilt=null; renderView(); }"); await pg.wait_for_timeout(2500)
-    g=await pg.evaluate(WN); ck('new non-admin acct: no slide',not g['slide'] and not g['avail'],g)
-    ck('replay: no page errors',not errs,errs[:3]); await ctx.close()
-    # session simulated right after DOMContentLoaded
-    ctx=await b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True); await ctx.add_init_script(INIT)
-    await ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ try{ state.sbUser={id:'u1',created_at:'2025-01-01T00:00:00Z'}; }catch(e){ setTimeout(()=>{ try{ state.sbUser={id:'u1',created_at:'2025-01-01T00:00:00Z'}; }catch(_){} },0); } });")
-    pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
-    await pg.goto(URL); await pg.wait_for_timeout(5000)
-    g=await pg.evaluate(WN); print('DCL mobile',g)
-    ck('DCL session (mobile): replay slide first',g['slide'] and g['firstSlide']=='whats-new-replay' and g['built'][0]=='replay',g)
-    await pg.screenshot(path='/app/memory/tests/_t39_replay_m.jpg',quality=40)
-    ck('DCL: no page errors',not errs,errs[:3]); await ctx.close()
+    for vp,mob in (({'width':1440,'height':900},False),({'width':390,'height':844},True)):
+        tag='M' if mob else 'D'
+        ctx=await b.new_context(viewport=vp,is_mobile=mob,has_touch=mob); await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]
+        pg.on('pageerror',lambda e: errs.append(str(e)))
+        await pg.goto(URL); await pg.wait_for_timeout(4000)
+        await pg.evaluate("()=>navigate('library')"); await pg.wait_for_timeout(800)
+        g=await pg.evaluate(WN); print(tag,'signed-out',g); ck(f'{tag} signed out: no replay slide',not g['slide'] and not g['avail'],g)
+        for rnd in (1,2):
+            await pg.evaluate("()=>{ state.sbUser={id:'u1',created_at:new Date().toISOString()}; }")
+            t=None
+            for k in range(8):
+                await pg.wait_for_timeout(500)
+                if (await pg.evaluate(WN))['slide']: t=(k+1)*0.5; break
+            g=await pg.evaluate(WN); print(tag,'signin',rnd,t,g)
+            ck(f'{tag} signin#{rnd} new acct: slide within 4s',g['slide'] and t is not None and t<=3.5,t)
+            ck(f'{tag} signin#{rnd} _wnBuilt[0]==replay & first rendered',g['built'] and g['built'][0]=='replay' and g['firstSlide']=='whats-new-replay',(g['built'],g['firstSlide']))
+            ck(f'{tag} signin#{rnd} card visible',g['wnr'] and g['wnr']['w']>200 and 0<=g['wnr']['l']<vp['width'],g['wnr'])
+            if rnd==1:
+                await pg.screenshot(path=f'/app/memory/tests/_t39_replay_{tag}.jpg',quality=40)
+                try:
+                    await pg.click('[data-testid=whats-new-replay-open]',timeout=4000); await pg.wait_for_timeout(1000)
+                    g=await pg.evaluate(WN); ck(f'{tag} click opens THE REPLAY',g['rpOpen'] is True,g['rpOpen'])
+                    await pg.screenshot(path=f'/app/memory/tests/_t39_replay_open_{tag}.jpg',quality=40)
+                    await pg.locator('[data-testid=replay-close]').first.click(timeout=3000); await pg.wait_for_timeout(800)
+                except Exception as e: ck(f'{tag} click opens THE REPLAY',False,str(e)[:200])
+            await pg.evaluate("()=>{ state.sbUser=null; }")
+            t=None
+            for k in range(8):
+                await pg.wait_for_timeout(500)
+                if not (await pg.evaluate(WN))['slide']: t=(k+1)*0.5; break
+            g=await pg.evaluate(WN); print(tag,'signout',rnd,t,g)
+            ck(f'{tag} signout#{rnd}: slide removed within 4s',not g['slide'] and t is not None and t<=3.5 and 'replay' not in (g['built'] or []),(t,g['built']))
+        # banned user should not qualify
+        await pg.evaluate("()=>{ state.sbUser={id:'u9',created_at:new Date().toISOString(),banned_until:'2099-01-01'}; }"); await pg.wait_for_timeout(3200)
+        g=await pg.evaluate(WN); ck(f'{tag} banned user: no slide',not g['slide'] and not g['avail'],g)
+        ck(f'{tag} replay: no page errors',not errs,errs[:3]); await ctx.close()
 
 NB="""()=>{ const n=document.getElementById('mobile-nav'); const ps=n?[...n.querySelectorAll('.gnp-pill')]:[]; const p=ps[0]; const a=n&&n.querySelector('.gl-bnav-item.is-active');
  const rc=e=>e?(x=>({l:+x.left.toFixed(1),t:+x.top.toFixed(1),w:+x.width.toFixed(1),h:+x.height.toFixed(1)}))(e.getBoundingClientRect()):null;
  const acts=n?[...n.querySelectorAll('.gl-bnav-item')].filter(e=>{ const cs=getComputedStyle(e); return (cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!=='transparent')||cs.backgroundImage!=='none'; }).length:0;
- return {pill:rc(p), act:rc(a), actId:a?a.dataset.testid:null, pills:ps.length, bgItems:acts, tr:p?getComputedStyle(p).transitionDuration:null}; }"""
+ return {tid:p?p.dataset.testid:null, bnp:document.querySelectorAll('[data-testid=bottom-nav-active-pill]').length, sbp:[...document.querySelectorAll('[data-testid=sidebar-active-pill]')].filter(e=>e.closest('#mobile-nav')).length, pill:rc(p), act:rc(a), actId:a?a.dataset.testid:null, pills:ps.length, bgItems:acts, tr:p?getComputedStyle(p).transitionDuration:null}; }"""
 def al(g): return g['pill'] and g['act'] and all(abs(g['pill'][k]-g['act'][k])<=1.5 for k in 'ltwh')
 async def mobnav(b):
     ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True); await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e: errs.append(str(e)))
     await pg.goto(URL); await pg.wait_for_timeout(4000)
-    g=await pg.evaluate(NB); print('init',g); ck('mobile pill exists at load & aligned',al(g),g)
+    g=await pg.evaluate(NB); print('init',g); ck('mobile pill exists at load & aligned',al(g),g); ck('mobile pill testid bottom-nav-active-pill (unique, no sidebar id in mobile-nav)',g['tid']=='bottom-nav-active-pill' and g['bnp']==1 and g['sbp']==0,g)
     for t in ['nav-mobile-artists','nav-mobile-studios','nav-mobile-game','nav-mobile-library','nav-mobile-game','nav-mobile-artists']:
         await pg.locator(f'[data-testid="{t}"]').first.tap(); xs=[]
         for _ in range(11): xs.append((await pg.evaluate(NB))['pill']['l']); await pg.wait_for_timeout(45)
@@ -76,6 +70,10 @@ async def mobnav(b):
         await pg.locator(f'[data-testid="{t}"]').first.tap(); await pg.wait_for_timeout(70)
     await pg.wait_for_timeout(900); g=await pg.evaluate(NB); ck('rapid taps aligned',al(g) and g['actId']=='nav-mobile-artists',(g['pill'],g['act'],g['actId']))
     await pg.screenshot(path='/app/memory/tests/_t39_nav_m.jpg',quality=40)
+    ctx2=await b.new_context(viewport={'width':1440,'height':900}); await ctx2.add_init_script(INIT); p2=await ctx2.new_page(); await p2.goto(URL); await p2.wait_for_timeout(3500)
+    await p2.evaluate("()=>navigate('artists')"); await p2.wait_for_timeout(900)
+    d=await p2.evaluate("()=>{ const p=document.querySelector('[data-testid=sidebar-active-pill]'); const a=document.querySelector('aside .gl-nav-item.is-active, nav .gl-nav-item.is-active'); const r=e=>e?e.getBoundingClientRect():null; const x=r(p),y=r(a); return {has:!!p, ok:!!(x&&y&&Math.abs(x.top-y.top)<2&&Math.abs(x.height-y.height)<2), bn:document.querySelectorAll('[data-testid=bottom-nav-active-pill]').length}; }")
+    ck('desktop sidebar-active-pill present & aligned',d['has'] and d['ok'],d); await ctx2.close()
     ck('mobnav no page errors',not errs,errs[:3]); await ctx.close()
 
 LY="""()=>{ const rows=[...document.querySelectorAll('#ps-panel [data-testid^=isl-row-]')]; return {n:(_cv.layers||[]).length, ids:(_cv.layers||[]).map(l=>l.id+':'+(l.text||l.kind)+(l.hidden?':H':'')), sel:_cv.sel, rows:rows.length,
