@@ -11,7 +11,7 @@ wnMarkSeen=function(id){ if(!WHATS_NEW[id]) return; state.seenWN=state.seenWN||{
     {icon:'info',title:'Details and playlists inside the player',desc:'Song details and Add to playlist now slide in from the right, just like the queue.'},
     {icon:'mic-vocal',title:'Lyrics spotlight header',desc:'Big cover, the full title and singer pills with photos above the lyrics. Turn it on in Style.'},
     {icon:'maximize-2',title:'Full screen on desktop',desc:'One tap fills the whole window with the player.'}].concat(P.items||[]).slice(0,9); }
-  const S=WHATS_NEW.settings; if(S){ S.v=(S.v||0)+1; S.date='December 12, 2026'; S.items=[{icon:'badge-info',title:'Version 3.69',desc:'See your Treesh version in System & About.'}].concat(S.items||[]).slice(0,8); } })();
+  const S=WHATS_NEW.settings; if(S){ S.v=(S.v||0)+1; S.date='__TREESH_BUILD_DATE__'; S.items=[{icon:'badge-info',title:'Version 3.69',desc:'See your Treesh version in System & About.'}].concat(S.items||[]).slice(0,8); } })();
 
 /* desktop player: no slide from full screen into the docked spot on open; optional full screen */
 state.npFull=LS.get('treesh_np_full',false);

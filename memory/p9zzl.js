@@ -90,7 +90,7 @@ document.addEventListener('click',e=>{ const t=e.target&&e.target.closest&&e.tar
   if(a==='pfp-go'){ e.preventDefault(); e.stopImmediatePropagation(); if(t.closest('#sx-root')) sxpGo(t.dataset.val); else pfpGoOwn(t.dataset.val); return; }
   if(a==='pfx-max'){ e.preventDefault(); e.stopImmediatePropagation(); const pg=t.dataset.val||''; if(t.closest('#sx-root')){ if(!sbUser()&&!(_sxV&&_sxV.full)) sxpGate(); else sxpFull(pg?true:!(_sxV&&_sxV.full),pg); } else pfxOwnMax(pg?true:!state.pfMax,pg); return; }
   /* the bars stay usable: using them leaves the profile */
-  if(!(_sxV||state.profileOpen)||!t.closest('#mobile-nav, #app aside.nav-glass, #app .gl-main > header')) return; const own=state.profileOpen; if(_sxV) sxClose();
+  if(!(_sxV||state.profileOpen)||t.closest('#pfb, .nnr, #nav-notif')||a==='nav-notif-close'||!t.closest('#mobile-nav, #app aside.nav-glass, #app .gl-main > header')) return; const own=state.profileOpen; if(_sxV) sxClose();
   if(a==='open-profile'){ if(own){ e.preventDefault(); e.stopImmediatePropagation(); closeProfile(); } return; }
   if(own) closeProfile(); },true);
 addEventListener('resize',()=>{ if(state.profileOpen||_sxV) pfBars(); },{passive:true});
