@@ -2,7 +2,7 @@
 /* a finished entrance animation must not keep pinning the player content in place (it blocked the queue slide after lyrics were closed) */
 document.addEventListener('animationend',e=>{ const t=e.target; if(!t||!t.classList) return;
   if(e.animationName==='npContent') t.classList.remove('np-content-in');
-  else if(/^npl(In|Out)/.test(e.animationName)){ if(t.classList.contains('npl-ghost')) t.remove(); else t.classList.remove('npl-part','npl-in-r','npl-in-l'); } },true);
+  else if(/^npl(In|Out|Up|Line)/.test(e.animationName)){ if(t.classList.contains('npl-ghost')) t.remove(); else { t.classList.remove('npl-part','npl-in-up','npl-line'); t.style.removeProperty('--i'); } } },true);
 
 /* lyrics open / close: the old content slides off, the new one comes in from the side */
 const NPL={mode:null};
@@ -16,6 +16,7 @@ function nplVis(root,sel){ return [...root.querySelectorAll(sel)].filter(e=>e.ge
 function nplTextBox(e){ const rg=document.createRange(); rg.selectNodeContents(e); const q=rg.getClientRects()[0]; return q&&q.width?q:e.getBoundingClientRect(); }
 function nplSnap(root,mode){ const out={}; nplVis(root,NPL_KEEP).forEach(e=>{ out[e.dataset.testid]={el:e,r:e.getBoundingClientRect()}; });
   const S=NPL_SH[mode?1:0]; for(const k in S){ const e=nplVis(root,S[k])[0]; if(e) out[k]={el:e,r:e.getBoundingClientRect(),t:k==='cover'?null:nplTextBox(e),fs:parseFloat(getComputedStyle(e).fontSize)||16}; } return out; }
+function nplLines(region){ const R=region.getBoundingClientRect(), out=[]; for(const l of region.querySelectorAll('#np-lyrics .np-line')){ const b=l.getBoundingClientRect(); if(b.bottom<R.top) continue; if(b.top>R.bottom||out.length>=16) break; l.style.setProperty('--i',out.length); l.classList.add('npl-line'); out.push(l); } return out; }
 function nplParts(root,keep){ const out=[]; (function walk(el){ for(const c of el.children){ if(keep.includes(c)) continue; if(keep.some(k=>c.contains(k))) walk(c); else out.push(c); } })(root); return out; }
 function nplOpen(e,stop,undo){ for(let p=e.parentElement;p&&p!==stop.parentElement;p=p.parentElement){ const cs=getComputedStyle(p); if(cs.overflowX!=='visible'||cs.overflowY!=='visible'){ undo.push([p,p.style.overflow]); p.style.overflow='visible'; } } }
 function nplGo(e,tf,origin){ e.style.transition='none'; e.style.transformOrigin=origin; e.style.transform=tf; void e.offsetWidth;
@@ -33,14 +34,14 @@ const _rnp9zzzp=renderNP; renderNP=function(){ const r0=npiRoot(), ob=r0&&r0.que
   const res=_rnp9zzzp.apply(this,arguments); NPL.mode=state.npOpen?mode:null;
   try{ const r=npiRoot(); if(r){ r.classList.toggle('lyh',!!(state.lyHead&&state.showLyrics)); if(state.showLyrics) lyhMount(r); if(NPX.kind){ const h=document.getElementById('npx'); if(h) nqGeom(h); r.classList.add('nq-open'); } }
     if(ghost&&r){ const nb=r.querySelector('.np9-body'), sh=nb&&(nb.closest('.np9-shell')||r); if(nb&&sh){
-      nb.classList.remove('np-content-in'); const now=nplSnap(nb,mode), pairs=Object.keys(now).filter(k=>old[k]).map(k=>[now[k].el,old[k],k]), keep=pairs.map(p=>p[0]), parts=nplParts(nb,keep), cl=mode?'npl-in-r':'npl-in-l', undo=[];
-      parts.forEach(p=>p.classList.add('npl-part',cl));
-      ghost.classList.remove('np-content-in','npl-in-r','npl-in-l'); ghost.classList.add('npl-ghost',mode?'npl-out-l':'npl-out-r'); ghost.setAttribute('inert',''); ghost.setAttribute('aria-hidden','true');
+      nb.classList.remove('np-content-in'); const now=nplSnap(nb,mode), pairs=Object.keys(now).filter(k=>old[k]).map(k=>[now[k].el,old[k],k]), keep=pairs.map(p=>p[0]), parts=nplParts(nb,keep), undo=[], lines=[];
+      parts.forEach((p,i)=>{ if(mode&&p.querySelector('#np-lyrics')){ lines.push(...nplLines(p)); return; } p.classList.add('npl-part','npl-in-up'); p.style.setProperty('--i',i); });
+      ghost.classList.remove('np-content-in','npl-in-r','npl-in-l'); ghost.classList.add('npl-ghost',mode?'npl-out-up':'npl-out-down'); ghost.setAttribute('inert',''); ghost.setAttribute('aria-hidden','true');
       ghost.removeAttribute('data-testid'); ghost.querySelectorAll('[data-testid],[data-act]').forEach(e=>{ e.removeAttribute('data-testid'); e.removeAttribute('data-act'); });
       Object.assign(ghost.style,{position:'absolute',left:G.l+'px',top:G.t+'px',width:G.w+'px',height:G.h+'px',margin:'0',zIndex:'-1',pointerEvents:'none'});
       sh.appendChild(ghost); nplCopyScroll(src,ghost);
       pairs.forEach(([e,o,k])=>{ if(k==='title'||k==='artist'||k==='cover') nplOpen(e,nb,undo); }); pairs.forEach(([e,o,k])=>{ if(k==='title'||k==='artist') nplFlipText(e,o); else nplFlip(e,o.r); });
-      setTimeout(()=>{ ghost.remove(); parts.forEach(p=>p.classList.remove('npl-part','npl-in-r','npl-in-l')); undo.forEach(([p,v])=>{ p.style.overflow=v; }); },1000); } } }catch(e){ console.warn('npl',e); }
+      setTimeout(()=>{ ghost.remove(); parts.forEach(p=>{ p.classList.remove('npl-part','npl-in-up'); p.style.removeProperty('--i'); }); lines.forEach(l=>{ l.classList.remove('npl-line'); l.style.removeProperty('--i'); }); undo.forEach(([p,v])=>{ p.style.overflow=v; }); },1500); } } }catch(e){ console.warn('npl',e); }
   return res; };
 
 /* inside-the-player sheets: song details and add to playlist slide in from the right, like the queue */

@@ -380,6 +380,7 @@ const sb=(function(){ try{ if(!window.supabase||!SB_KEY||SB_KEY==='YOUR_SB_PUBLI
   /* iOS: prevent input auto-zoom + viewport shift (font >=16px on small screens) */
   @media (max-width:640px){ input:not([type=range]),textarea,select{ font-size:16px !important; } }
   body.tr-locked{ overflow:hidden; }
+  html.tr-lock-html, html.tr-lock-html body{ overflow:hidden !important; overscroll-behavior:none; }
 
   /* --- Global UX protections: no accidental zoom, no text selection (except editable), no image drag --- */
   html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
@@ -9115,7 +9116,7 @@ html.perf-mode .np9.npi-arm .npi-mv, html.a11y-reduce-motion .np9.npi-arm .npi-m
 html.theme-light .npi-hint{ color:#17171b; background:rgba(255,255,255,.7); border-color:rgba(0,0,0,.08); }
 /* desktop: while hidden, the docked player glides to the middle of the screen like a TV, the room goes dark (or accent) */
 @media (min-width:1024px){
-  html.npi-arm-on #np .np9.dnp{ transition:left 1.15s cubic-bezier(.65,0,.35,1), top 1.15s cubic-bezier(.65,0,.35,1), right 1.15s cubic-bezier(.65,0,.35,1), bottom 1.15s cubic-bezier(.65,0,.35,1), border-radius .9s ease, box-shadow 1.1s ease; }
+  html.npi-arm-on #np .np9.dnp.dnp-set{ transition:left 1.15s cubic-bezier(.65,0,.35,1), top 1.15s cubic-bezier(.65,0,.35,1), right 1.15s cubic-bezier(.65,0,.35,1), bottom 1.15s cubic-bezier(.65,0,.35,1), border-radius .9s ease, box-shadow 1.1s ease; }
   html.npi-tv{ --tv-h:min(calc(100vh - 104px), calc((100vw - 160px) * .75)); --tv-w:calc(var(--tv-h) * 4 / 3); }
   html.npi-tv #np .np9.dnp{ left:calc(50vw - var(--tv-w) / 2) !important; right:calc(50vw - var(--tv-w) / 2) !important; top:calc(50vh - var(--tv-h) / 2 - 10px) !important; bottom:calc(50vh - var(--tv-h) / 2 + 10px) !important; border-radius:34px;
     box-shadow:0 0 0 9px #0d0c11, 0 0 0 10px rgba(255,255,255,.09), 0 0 0 22px rgba(0,0,0,.4), 0 80px 170px -40px #000, 0 0 170px -30px color-mix(in srgb,var(--np-a,#9328ff) 65%,transparent); }
@@ -9304,26 +9305,16 @@ html.theme-light .qx-sec h4 .qx-roll{ color:rgba(23,23,27,.7); background:rgba(0
 html.perf-mode #queue .queue-panel.drawer-out.nq-sw, html.a11y-reduce-motion #queue .queue-panel.drawer-out.nq-sw{ animation-duration:.01s !important; }
 
 /* ---------- P9zzzp: lyrics slide like the queue, in-player sheets (details, add to playlist), lyrics spotlight header ---------- */
-/* lyrics open / close */
-#np .np9 .npl-part.npl-in-r{ animation:nplInR .72s cubic-bezier(.22,1,.36,1) backwards; }
-#np .np9 .npl-part.npl-in-l{ animation:nplInL .75s cubic-bezier(.22,1,.36,1) backwards; }
+/* lyrics open / close: content rises, lyric lines cascade up one after another */
+#np .np9 .npl-part.npl-in-up{ animation:nplUp .62s cubic-bezier(.22,1,.36,1) backwards; animation-delay:calc(.04s + var(--i,0) * 55ms); }
+#np .np9 #np-lyrics .np-line.npl-line{ animation:nplLine .7s cubic-bezier(.22,1,.36,1) backwards; animation-delay:calc(.1s + var(--i,0) * 48ms); }
 #np .np9 .npl-ghost{ will-change:transform,opacity; }
-#np .np9 .npl-ghost.npl-out-l{ animation:nplOutL .75s cubic-bezier(.22,1,.36,1) forwards; }
-#np .np9 .npl-ghost.npl-out-r{ animation:nplOutR .42s cubic-bezier(.4,0,.8,.5) forwards; }
-@keyframes nplInR{ from{ opacity:0; transform:translate3d(100%,0,0); } 40%{ opacity:1; } to{ opacity:1; transform:none; } }
-@keyframes nplInL{ from{ opacity:0; transform:translate3d(-100%,0,0) scale(.94); filter:blur(4px); } to{ opacity:1; transform:none; filter:none; } }
-@keyframes nplOutL{ to{ opacity:0; transform:translate3d(-100%,0,0) scale(.94); filter:blur(4px); } }
-@keyframes nplOutR{ to{ opacity:0; transform:translate3d(100%,0,0); } }
-@media (min-width:1024px){
-  #np .np9 .npl-part.npl-in-r{ animation:nplInRD .75s cubic-bezier(.22,1,.36,1) backwards; }
-  #np .np9 .npl-part.npl-in-l{ animation:nplInLD .75s cubic-bezier(.22,1,.36,1) backwards; }
-  #np .np9 .npl-ghost.npl-out-l{ animation:nplOutLD .5s cubic-bezier(.4,0,.6,1) forwards; }
-  #np .np9 .npl-ghost.npl-out-r{ animation:nplOutRD .38s cubic-bezier(.4,0,.8,.5) forwards; }
-}
-@keyframes nplInRD{ from{ opacity:0; transform:translate3d(70px,0,0) scale(.97); } to{ opacity:1; transform:none; } }
-@keyframes nplInLD{ from{ opacity:0; transform:translate3d(-70px,0,0) scale(.97); } to{ opacity:1; transform:none; } }
-@keyframes nplOutLD{ to{ opacity:0; transform:translate3d(-60px,0,0) scale(.97); } }
-@keyframes nplOutRD{ to{ opacity:0; transform:translate3d(60px,0,0) scale(.98); } }
+#np .np9 .npl-ghost.npl-out-up{ animation:nplOutUp .42s cubic-bezier(.4,0,.6,1) forwards; }
+#np .np9 .npl-ghost.npl-out-down{ animation:nplOutDown .38s cubic-bezier(.4,0,.8,.5) forwards; }
+@keyframes nplUp{ from{ opacity:0; transform:translate3d(0,30px,0); } }
+@keyframes nplLine{ from{ opacity:0; transform:translate3d(0,38px,0); filter:blur(6px); } }
+@keyframes nplOutUp{ to{ opacity:0; transform:translate3d(0,-26px,0) scale(.98); } }
+@keyframes nplOutDown{ to{ opacity:0; transform:translate3d(0,34px,0); } }
 
 /* in-player sheets: same place, look and motion as the queue */
 #npx{ position:fixed; inset:0; z-index:81; pointer-events:none; }
@@ -9354,7 +9345,7 @@ html.theme-light #npx .npx-panel{ color:#17171b; }
 html.theme-light #npx .npx-head{ border-color:rgba(0,0,0,.08) !important; }
 html.theme-light #npx .pm-item{ background:rgba(0,0,0,.02); } html.theme-light #npx .pm-item.on{ border-color:rgba(0,0,0,.14); background:rgba(0,0,0,.05); }
 html.perf-mode #npx .npx-panel, html.a11y-reduce-motion #npx .npx-panel, html.perf-mode #npx .npx-scroll > *, html.a11y-reduce-motion #npx .npx-scroll > *,
-html.perf-mode #np .np9 :is(.npl-in-r,.npl-in-l,.npl-ghost), html.a11y-reduce-motion #np .np9 :is(.npl-in-r,.npl-in-l,.npl-ghost){ animation-duration:.01s !important; animation-delay:0s !important; }
+html.perf-mode #np .np9 :is(.npl-in-up,.npl-line,.npl-ghost), html.a11y-reduce-motion #np .np9 :is(.npl-in-up,.npl-line,.npl-ghost){ animation-duration:.01s !important; animation-delay:0s !important; }
 
 /* lyrics spotlight header */
 .lyh-cast{ display:none; }
@@ -9408,6 +9399,41 @@ html.perf-mode #np .np9 :is(.npl-in-r,.npl-in-l,.npl-ghost), html.a11y-reduce-mo
 html.theme-light .lyh-pill{ color:#17171b; background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.55)); border-color:rgba(0,0,0,.08); }
 html.theme-light #np .np9.dark-surface .lyh-pill{ color:#fff; background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05)); border-color:rgba(255,255,255,.14); }
 html.a11y-reduce-motion :is(.lyh-pill,.lyh-sec,.lyh-eq i,.lyh-sec::before){ animation:none !important; }
+
+/* ---------- P9zzzo: desktop player full screen ---------- */
+@media (min-width:1024px){
+  #np .np9.dnp.dnp-anim{ transition:left .6s cubic-bezier(.22,1,.36,1), top .6s cubic-bezier(.22,1,.36,1), right .6s cubic-bezier(.22,1,.36,1), bottom .6s cubic-bezier(.22,1,.36,1), border-radius .6s ease, border-color .4s ease !important; }
+  html:not(.npi-tv) #np .np9.dnp.dnp-full{ left:0 !important; top:0 !important; right:0 !important; bottom:0 !important; border-radius:0; border-color:transparent; }
+  .dnp-fullb{ display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:999px; color:rgba(255,255,255,.82); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); transition:background-color .2s ease, color .2s ease, transform .2s ease; }
+  .dnp-fullb:hover{ background:rgba(255,255,255,.13); color:#fff; }
+  .dnp-fullb svg{ width:17px; height:17px; }
+  .dnp-fullb[aria-pressed="true"]{ color:#fff; background:rgba(255,255,255,.14); }
+}
+@media (max-width:1023px){ .dnp-fullb{ display:none !important; } }
+html.theme-light .dnp-fullb{ color:rgba(23,23,27,.75); background:rgba(0,0,0,.04); border-color:rgba(0,0,0,.08); }
+html.dnp-full-on #app > aside, html.dnp-full-on #app .gl-main > header, html.dnp-full-on .topbar-surface{ opacity:0 !important; visibility:hidden !important; pointer-events:none !important; transition:opacity .3s ease, visibility 0s linear .3s !important; }
+/* copyright mark that shows while the controls are hidden (screenshots of the idle player carry it) */
+#np .np9 > .np-wm{ position:absolute; right:max(16px,env(safe-area-inset-right)); bottom:max(14px,env(safe-area-inset-bottom)); z-index:40; display:flex; align-items:center; gap:7px; padding:5px 11px 5px 6px; border-radius:999px; pointer-events:none;
+  font-size:11.5px; font-weight:800; letter-spacing:.04em; color:rgba(255,255,255,.82); background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.1); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); opacity:0; transform:translate3d(0,6px,0); transition:opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+#np .np9 > .np-wm img{ width:20px; height:20px; border-radius:6px; }
+#np .np9.np-idle > .np-wm{ opacity:.85; transform:none; transition-delay:.4s; }
+
+/* ---------- P9zzzn: desktop live lyrics window ---------- */
+#np .np9.dnp .dnp-sb.dly-win{ --dlyh:min(400px,50vh); position:relative; height:var(--dlyh); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding-block:calc(var(--dlyh) / 2 - 24px);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 78%,transparent); mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 78%,transparent); }
+#np .np9.dnp .dnp-sb.dly-win::-webkit-scrollbar{ display:none; }
+#np .np9.dnp .dly-win .dnp-ly-l{ transition:opacity .35s ease, transform .45s cubic-bezier(.22,1,.36,1), color .3s ease; transform-origin:left center; }
+#np .np9.dnp .dly-win .dnp-ly-l.is-now{ transform:scale(1.04); }
+
+/* ---------- P9zzzm: stuck profile tabs: tight under the close row, solid frosted pills ---------- */
+#profile-panel .pfp-tabs, #profile-panel .pf-tabs-sticky{ z-index:30 !important; }
+#profile-scroll > .pf-main{ position:relative; z-index:1; }
+#profile-scroll > .pf-main > .pf-tabs-sticky{ z-index:30 !important; }
+#profile-panel.pf-stuck :is(.pfp-tabs, .pf-tabs-sticky) > :first-child{ background-color:rgba(var(--gl-tint,18,16,28),.94) !important; -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); box-shadow:0 14px 30px -16px rgba(0,0,0,.8); transition:background-color .25s ease, box-shadow .25s ease; }
+html.theme-light #profile-panel.pf-stuck :is(.pfp-tabs, .pf-tabs-sticky) > :first-child{ background-color:rgba(248,248,251,.95) !important; }
+#profile-panel .pfp-tabs.is-stuck{ padding-left:14px !important; background:none !important; }
+#profile-panel .pfp-tabs.is-stuck .pfp-seg, #profile-panel.pf-stuck .pfp-seg{ background-color:rgba(var(--gl-tint,18,16,28),.94) !important; -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); box-shadow:0 14px 30px -16px rgba(0,0,0,.8); }
+html.theme-light #profile-panel .pfp-tabs.is-stuck .pfp-seg, html.theme-light #profile-panel.pf-stuck .pfp-seg{ background-color:rgba(248,248,251,.95) !important; }
 
 </style>
 </head>
@@ -10231,7 +10257,7 @@ function applyLabelStyle(){ const L=state.label||{}; const rs=document.documentE
 /* ---------- scroll lock (blocks background scroll under overlays on mobile) ---------- */
 let _locked=false, _scrollLockY=0;
 function overlaysOpen(){ const m=document.getElementById("modal"); const m2=document.getElementById("modal2"); return !!(state._lockActive||state.lsOpen||state.npOpen||state.queueOpen||state.profileOpen||state.umOpen||state.searchOpen||state.game||state.tot||state.sleep||(state.gameFrame&&!state.gameFrame.min)||(state.instrum&&state.instrum.fs)||(typeof listening!=="undefined"&&listening)||document.getElementById("voice-ov")||(m&&m.childElementCount>0)||(m2&&m2.childElementCount>0)); }
-function syncScrollLock(){ const on=overlaysOpen(); if(on===_locked) return; _locked=on; const b=document.body; if(on){ _scrollLockY=window.scrollY||window.pageYOffset||0; b.style.top="-"+_scrollLockY+"px"; b.style.left="0"; b.style.right="0"; b.style.width="100%"; b.style.position="fixed"; b.classList.add("tr-locked"); } else { b.classList.remove("tr-locked"); b.style.position=""; b.style.top=""; b.style.left=""; b.style.right=""; b.style.width=""; window.scrollTo(0,_scrollLockY); } }
+function syncScrollLock(){ const on=overlaysOpen(); if(on===_locked) return; _locked=on; const b=document.body, h=document.documentElement; if(on){ _scrollLockY=window.scrollY||window.pageYOffset||0; h.classList.add("tr-lock-html"); b.classList.add("tr-locked"); } else { h.classList.remove("tr-lock-html"); b.classList.remove("tr-locked"); b.style.position=""; b.style.top=""; b.style.left=""; b.style.right=""; b.style.width=""; if(Math.abs((window.scrollY||0)-_scrollLockY)>1) window.scrollTo(0,_scrollLockY); } }
 
 /* ---------- Starlites reward points ---------- */
 const STAR_AWARDS={ daily:50, streakBonus:25, newSong:15, listen30:100, game:25, beat:40, favSong:5, favLyric:5, note:5 };
@@ -12014,7 +12040,7 @@ function viewSettings(){
      </div>
      ${tsAboutRows()}
      <div class="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-       <div class="flex items-center gap-2 text-sm font-semibold"><i data-lucide="copyright" class="text-[color:var(--treesh-gold)]" style="width:16px;height:16px"></i>\u00A9 ${new Date().getFullYear()} Treesh Woodz</div>
+       <div class="flex items-center gap-2 text-sm font-semibold"><i data-lucide="copyright" class="text-[color:var(--treesh-gold)]" style="width:16px;height:16px"></i>\u00A9 ${new Date().getFullYear()} Treesh Woodz<span class="ml-auto rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white/75" data-testid="settings-app-version">Version 3.69</span></div>
        <p class="mt-1.5 text-xs leading-relaxed text-white/45">All rights reserved. All music, artwork and lyrics are the property of their respective owners and are used within the Treesh community for listening purposes only.</p>
      </div>
    </section>
@@ -24922,7 +24948,7 @@ document.addEventListener('click',e=>{ const t=e.target&&e.target.closest&&e.tar
     case 'pu-ask-no': puAskDone(); break; } });
 
 /* ---------- P9zzg: "new version" banner (version.json, written by the build), Treesh news in the notification center, Moderation → Announcements ---------- */
-const TREESH_VER='0b6ecded9c';
+const TREESH_VER='bb9714f949';
 const _ver={next:null,at:0,busy:false,tag:null};
 // version.json alone isn't trusted: if the page file itself hasn't changed since this tab loaded, a mismatch just means version.json is out of sync
 async function verTag(){ try{ const r=await fetch(location.pathname+'?vt='+Date.now(),{method:'HEAD',cache:'no-store'}); return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''; }catch(e){ return ''; } }
@@ -26708,8 +26734,8 @@ function dnpInk(){ const on=document.querySelector('#np .dnp-tab.is-on'), ink=do
 function dnpReveal(b,sid){ if(_dnp.io) _dnp.io.disconnect(); const secs=[...b.querySelectorAll('.dnp-sec')];
   if(dnpReduced()||!window.IntersectionObserver){ secs.forEach(x=>x.classList.add('is-in','no-anim')); return; }
   secs.forEach(x=>{ if(_dnp.seen.has(sid+':'+x.dataset.dnpSec)) x.classList.add('is-in','no-anim'); });
-  _dnp.io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; e.target.classList.add('is-in'); _dnp.seen.add(sid+':'+e.target.dataset.dnpSec); _dnp.io.unobserve(e.target); }),{root:b,threshold:0.06,rootMargin:'0px 0px -6% 0px'});
-  secs.filter(x=>!x.classList.contains('is-in')).forEach(x=>_dnp.io.observe(x)); }
+  _dnp.io=new IntersectionObserver(es=>es.forEach(e=>{ const t=e.target; if(e.isIntersecting){ t.classList.add('is-in'); _dnp.seen.add(sid+':'+t.dataset.dnpSec); } else if(e.intersectionRatio===0) t.classList.remove('is-in','no-anim'); }),{root:b,threshold:[0,0.06],rootMargin:'0px 0px -6% 0px'});
+  secs.forEach(x=>_dnp.io.observe(x)); }
 function dnpWire(b){ if(b._dnpW) return; b._dnpW=1; b.addEventListener('scroll',dnpOnScroll,{passive:true});
   b.addEventListener('wheel',e=>{ if(e.ctrlKey||e.metaKey||e.defaultPrevented||dnpReduced()||Math.abs(e.deltaX)>Math.abs(e.deltaY)) return; e.preventDefault();
     const d=e.deltaMode===1?e.deltaY*36:e.deltaMode===2?e.deltaY*b.clientHeight:e.deltaY; if(!_dnp.raf) _dnp.target=b.scrollTop; dnpScrollTo(_dnp.target+d); },{passive:false}); }
@@ -26746,7 +26772,7 @@ window.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.targe
   if(!document.documentElement.classList.contains('dnp-on')||!b.closest('#np')) return;
   if(act==='dnp-go'){ e.preventDefault(); e.stopImmediatePropagation(); dnpGo(b.dataset.sec); return; }
   if(b.hasAttribute('data-dnp-skip')) return;
-  const sec={'toggle-lyrics':'lyrics','open-queue':'queue','np-meta':'details'}[act]; if(!sec) return; e.preventDefault(); e.stopImmediatePropagation(); dnpGo(sec); },true);
+  const sec={'toggle-lyrics':'lyrics','np-meta':'details'}[act]; if(!sec) return; e.preventDefault(); e.stopImmediatePropagation(); dnpGo(sec); },true);
 audio.addEventListener('timeupdate',()=>{ if(document.documentElement.classList.contains('dnp-on')) dnpLyTick(); });
 audio.addEventListener('durationchange',()=>{ const d=state.duration||audio.duration; if(d&&isFinite(d)) document.querySelectorAll('#np [data-dnp-len]').forEach(b=>{ b.textContent=fmt(d); }); });
 ['play','pause'].forEach(ev=>audio.addEventListener(ev,()=>{ if(document.documentElement.classList.contains('dnp-on')) dnpPlayIcons(); }));
@@ -27242,7 +27268,7 @@ document.addEventListener('wheel',e=>{ if(!qsOpen()||QS) return; const pn=qsPane
 /* a finished entrance animation must not keep pinning the player content in place (it blocked the queue slide after lyrics were closed) */
 document.addEventListener('animationend',e=>{ const t=e.target; if(!t||!t.classList) return;
   if(e.animationName==='npContent') t.classList.remove('np-content-in');
-  else if(/^npl(In|Out)/.test(e.animationName)){ if(t.classList.contains('npl-ghost')) t.remove(); else t.classList.remove('npl-part','npl-in-r','npl-in-l'); } },true);
+  else if(/^npl(In|Out|Up|Line)/.test(e.animationName)){ if(t.classList.contains('npl-ghost')) t.remove(); else { t.classList.remove('npl-part','npl-in-up','npl-line'); t.style.removeProperty('--i'); } } },true);
 
 /* lyrics open / close: the old content slides off, the new one comes in from the side */
 const NPL={mode:null};
@@ -27256,6 +27282,7 @@ function nplVis(root,sel){ return [...root.querySelectorAll(sel)].filter(e=>e.ge
 function nplTextBox(e){ const rg=document.createRange(); rg.selectNodeContents(e); const q=rg.getClientRects()[0]; return q&&q.width?q:e.getBoundingClientRect(); }
 function nplSnap(root,mode){ const out={}; nplVis(root,NPL_KEEP).forEach(e=>{ out[e.dataset.testid]={el:e,r:e.getBoundingClientRect()}; });
   const S=NPL_SH[mode?1:0]; for(const k in S){ const e=nplVis(root,S[k])[0]; if(e) out[k]={el:e,r:e.getBoundingClientRect(),t:k==='cover'?null:nplTextBox(e),fs:parseFloat(getComputedStyle(e).fontSize)||16}; } return out; }
+function nplLines(region){ const R=region.getBoundingClientRect(), out=[]; for(const l of region.querySelectorAll('#np-lyrics .np-line')){ const b=l.getBoundingClientRect(); if(b.bottom<R.top) continue; if(b.top>R.bottom||out.length>=16) break; l.style.setProperty('--i',out.length); l.classList.add('npl-line'); out.push(l); } return out; }
 function nplParts(root,keep){ const out=[]; (function walk(el){ for(const c of el.children){ if(keep.includes(c)) continue; if(keep.some(k=>c.contains(k))) walk(c); else out.push(c); } })(root); return out; }
 function nplOpen(e,stop,undo){ for(let p=e.parentElement;p&&p!==stop.parentElement;p=p.parentElement){ const cs=getComputedStyle(p); if(cs.overflowX!=='visible'||cs.overflowY!=='visible'){ undo.push([p,p.style.overflow]); p.style.overflow='visible'; } } }
 function nplGo(e,tf,origin){ e.style.transition='none'; e.style.transformOrigin=origin; e.style.transform=tf; void e.offsetWidth;
@@ -27273,14 +27300,14 @@ const _rnp9zzzp=renderNP; renderNP=function(){ const r0=npiRoot(), ob=r0&&r0.que
   const res=_rnp9zzzp.apply(this,arguments); NPL.mode=state.npOpen?mode:null;
   try{ const r=npiRoot(); if(r){ r.classList.toggle('lyh',!!(state.lyHead&&state.showLyrics)); if(state.showLyrics) lyhMount(r); if(NPX.kind){ const h=document.getElementById('npx'); if(h) nqGeom(h); r.classList.add('nq-open'); } }
     if(ghost&&r){ const nb=r.querySelector('.np9-body'), sh=nb&&(nb.closest('.np9-shell')||r); if(nb&&sh){
-      nb.classList.remove('np-content-in'); const now=nplSnap(nb,mode), pairs=Object.keys(now).filter(k=>old[k]).map(k=>[now[k].el,old[k],k]), keep=pairs.map(p=>p[0]), parts=nplParts(nb,keep), cl=mode?'npl-in-r':'npl-in-l', undo=[];
-      parts.forEach(p=>p.classList.add('npl-part',cl));
-      ghost.classList.remove('np-content-in','npl-in-r','npl-in-l'); ghost.classList.add('npl-ghost',mode?'npl-out-l':'npl-out-r'); ghost.setAttribute('inert',''); ghost.setAttribute('aria-hidden','true');
+      nb.classList.remove('np-content-in'); const now=nplSnap(nb,mode), pairs=Object.keys(now).filter(k=>old[k]).map(k=>[now[k].el,old[k],k]), keep=pairs.map(p=>p[0]), parts=nplParts(nb,keep), undo=[], lines=[];
+      parts.forEach((p,i)=>{ if(mode&&p.querySelector('#np-lyrics')){ lines.push(...nplLines(p)); return; } p.classList.add('npl-part','npl-in-up'); p.style.setProperty('--i',i); });
+      ghost.classList.remove('np-content-in','npl-in-r','npl-in-l'); ghost.classList.add('npl-ghost',mode?'npl-out-up':'npl-out-down'); ghost.setAttribute('inert',''); ghost.setAttribute('aria-hidden','true');
       ghost.removeAttribute('data-testid'); ghost.querySelectorAll('[data-testid],[data-act]').forEach(e=>{ e.removeAttribute('data-testid'); e.removeAttribute('data-act'); });
       Object.assign(ghost.style,{position:'absolute',left:G.l+'px',top:G.t+'px',width:G.w+'px',height:G.h+'px',margin:'0',zIndex:'-1',pointerEvents:'none'});
       sh.appendChild(ghost); nplCopyScroll(src,ghost);
       pairs.forEach(([e,o,k])=>{ if(k==='title'||k==='artist'||k==='cover') nplOpen(e,nb,undo); }); pairs.forEach(([e,o,k])=>{ if(k==='title'||k==='artist') nplFlipText(e,o); else nplFlip(e,o.r); });
-      setTimeout(()=>{ ghost.remove(); parts.forEach(p=>p.classList.remove('npl-part','npl-in-r','npl-in-l')); undo.forEach(([p,v])=>{ p.style.overflow=v; }); },1000); } } }catch(e){ console.warn('npl',e); }
+      setTimeout(()=>{ ghost.remove(); parts.forEach(p=>{ p.classList.remove('npl-part','npl-in-up'); p.style.removeProperty('--i'); }); lines.forEach(l=>{ l.classList.remove('npl-line'); l.style.removeProperty('--i'); }); undo.forEach(([p,v])=>{ p.style.overflow=v; }); },1500); } } }catch(e){ console.warn('npl',e); }
   return res; };
 
 /* inside-the-player sheets: song details and add to playlist slide in from the right, like the queue */
@@ -27345,6 +27372,69 @@ const LYH_CARD=()=>toggleCard('ly-head','settings-ly-head',!!state.lyHead,'panel
 const _npsH9zzzp=npsHtml; npsHtml=function(){ const h=_npsH9zzzp.apply(this,arguments), sw=NPI_SW(), j=h.indexOf(sw); if(j>=0) return h.slice(0,j+sw.length)+LYH_SW()+h.slice(j+sw.length);
   const i=h.indexOf('<div class="nps-opts">'); return i<0?h:h.slice(0,i+22)+LYH_SW()+h.slice(i+22); };
 const _npSet9zzzp=npSettingsHtml; npSettingsHtml=function(){ const h=_npSet9zzzp.apply(this,arguments), i=h.indexOf('</div></section>'); return i<0?h:h.slice(0,i)+LYH_CARD()+h.slice(i); };
+
+/* ---------- P9zzzo: pages always open at the top (also after a modal), What's New comes back whenever a page or player gets new things, smooth desktop player open + full screen button ---------- */
+const _nav9zzzo=navigate; navigate=function(view){ const from=state.view, r=_nav9zzzo.apply(this,arguments); if(state.view!==from||view==='instrum'){ _scrollLockY=0; try{ if(!_locked) window.scrollTo(0,0); }catch(e){} } return r; };
+
+/* What's New: a page counts as seen only for the exact set of updates the person looked at */
+function wnSig(id){ const w=WHATS_NEW[id]; if(!w) return ''; const s=(w.v||0)+'|'+(w.date||'')+'|'+(w.items||[]).map(i=>i.title).join('~'); let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return 'h'+(h>>>0).toString(36); }
+wnUnseen=function(id){ if(state.whatsNewOff||!state.profile||!WHATS_NEW[id]) return false; return ((state.seenWN||{})[id])!==wnSig(id); };
+wnMarkSeen=function(id){ if(!WHATS_NEW[id]) return; state.seenWN=state.seenWN||{}; const g=wnSig(id); if(state.seenWN[id]===g) return; state.seenWN[id]=g; LS.set('treesh_seen_whatsnew',state.seenWN); };
+(function(){ const P=WHATS_NEW.player; if(P){ P.v=(P.v||0)+1; P.date='December 12, 2026'; P.sub='Smoother, smarter and more yours.';
+  P.items=[{icon:'list-music',title:'Swipe the queue away',desc:'Swipe or slide the queue to the right to close it. The player follows your finger back.'},
+    {icon:'radio',title:'Discovery that fits the song',desc:'Similar tracks, more of the same genre, featured spots, writing and mix credits right in the queue.'},
+    {icon:'info',title:'Details and playlists inside the player',desc:'Song details and Add to playlist now slide in from the right, just like the queue.'},
+    {icon:'mic-vocal',title:'Lyrics spotlight header',desc:'Big cover, the full title and singer pills with photos above the lyrics. Turn it on in Style.'},
+    {icon:'maximize-2',title:'Full screen on desktop',desc:'One tap fills the whole window with the player.'}].concat(P.items||[]).slice(0,9); }
+  const S=WHATS_NEW.settings; if(S){ S.v=(S.v||0)+1; S.date='December 12, 2026'; S.items=[{icon:'badge-info',title:'Version 3.69',desc:'See your Treesh version in System & About.'}].concat(S.items||[]).slice(0,8); } })();
+
+/* desktop player: no slide from full screen into the docked spot on open; optional full screen */
+state.npFull=LS.get('treesh_np_full',false);
+function dnpFullBtn(){ const on=!!state.npFull; return `<button type="button" data-act="dnp-full" data-testid="np-fullscreen-toggle" aria-pressed="${on}" aria-label="${on?'Exit full screen':'Full screen'}" title="${on?'Exit full screen':'Full screen'}" class="dnp-fullb press"><i data-lucide="${on?'minimize-2':'maximize-2'}"></i></button>`; }
+function dnpFullMount(r){ if(!r.classList.contains('dnp')||r.querySelector('[data-testid="np-fullscreen-toggle"]')) return; const st=r.querySelector('.np9-top [data-testid="np-style-btn"]');
+  if(st) st.insertAdjacentHTML('beforebegin',dnpFullBtn()); else { const row=r.querySelector('.np9-top > .relative'); if(row) row.insertAdjacentHTML('beforeend',dnpFullBtn()); } icons(); }
+function dnpFullToggle(){ state.npFull=!state.npFull; LS.set('treesh_np_full',state.npFull); const r=npiRoot(); if(!r) return;
+  r.classList.add('dnp-anim'); r.classList.toggle('dnp-full',!!state.npFull); document.documentElement.classList.toggle('dnp-full-on',!!state.npFull); clearTimeout(window._dnpFullT); window._dnpFullT=setTimeout(()=>{ const x=npiRoot(); if(x) x.classList.remove('dnp-anim'); try{ if(typeof nqGeom==='function'&&state.queueOpen) nqGeom(); const h=document.getElementById('npx'); if(h&&NPX.kind) nqGeom(h); }catch(e){} },640);
+  r.querySelectorAll('[data-testid="np-fullscreen-toggle"]').forEach(b=>{ b.outerHTML=dnpFullBtn(); }); icons(); }
+window.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-act="dnp-full"]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); dnpFullToggle(); },true);
+const _rnp9zzzo=renderNP; renderNP=function(){ const res=_rnp9zzzo.apply(this,arguments);
+  try{ const r=npiRoot(); if(r&&!r.querySelector(':scope > .np-wm')) r.insertAdjacentHTML('beforeend','<div class="np-wm" aria-hidden="true" data-testid="np-watermark"><img src="icons/icon-192.png" alt="" width="20" height="20" decoding="async"><span>Treesh Music</span></div>'); if(r){ const d=r.classList.contains('dnp'); r.classList.toggle('dnp-full',d&&!!state.npFull); document.documentElement.classList.toggle('dnp-full-on',d&&!!state.npFull&&state.npOpen); if(d){ dnpFullMount(r); if(!r.classList.contains('dnp-set')) requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(r.isConnected) r.classList.add('dnp-set'); })); } } }catch(e){ console.warn('dnpfull',e); }
+  return res; };
+const _cnp9zzzo=closeNP; closeNP=function(){ document.documentElement.classList.remove('dnp-full-on'); return _cnp9zzzo.apply(this,arguments); };
+
+/* ---------- P9zzzn: desktop player sections: discovery rows live in the player (scroll down), Up Next stays in the queue, lyrics become a live auto-scrolling window ---------- */
+const DNP_X=[['genre','disc-3',s=>'More '+esc(qxTitle(s.genre)),'Same genre'],['feat','mic-vocal',s=>'Featuring '+esc(s.artist),'Other tracks they appear on'],['written','pen-line',s=>'Written by '+esc(s.artist),'Writing credits'],['mixed','sliders-horizontal',s=>'Mixed &amp; mastered by '+esc(s.artist),'Mix and master credits']];
+(function(){ const i=DNP_TABS.findIndex(t=>t[0]==='queue'); if(i>=0) DNP_TABS.splice(i,1); DNP_TABS.push(['genre','Genre'],['feat','Features'],['written','Writing'],['mixed','Mixing']); })();
+const _dsec9zzzn=dnpSections; dnpSections=function(s){ let h=_dsec9zzzn.apply(this,arguments);
+  h=h.replace(/<section class="dnp-sec" id="dnp-queue"[\s\S]*?<\/section>/,'').replace('<i data-lucide="maximize-2"></i>Full screen</button>','<i data-lucide="maximize-2"></i>Expand</button>');
+  const L=qxLists(s), sim=new Set(dnpSimilar(s).map(x=>x.id)); L.genre=L.genre.filter(x=>!sim.has(x.id));
+  const add=DNP_X.map(([id,ic,tf,sub])=>{ const items=(L[id]||[]).slice(0,12); return items.length?dnpSec(id,ic,tf(s),sub+' \u00b7 '+items.length+' track'+(items.length!==1?'s':''),'',`<div class="dnp-grid">${items.map((x,i)=>dnpCard(x,id,s,i)).join('')}</div>`):''; }).join('');
+  const j=h.lastIndexOf('<p class="dnp-end">'); return j<0?h+add:h.slice(0,j)+add+h.slice(j); };
+const qxDesk=matchMedia('(min-width:1024px)');
+const _qxm9zzzn=qxMount; qxMount=function(){ if(qxDesk.matches){ const m=document.querySelector('#queue .qx-more'); if(m) m.remove(); return; } return _qxm9zzzn.apply(this,arguments); };
+/* live lyrics window */
+const DLY={user:0};
+function dlyBox(){ return document.querySelector('#np .np9.dnp .dnp-sec[data-dnp-sec="lyrics"] .dnp-sb'); }
+function dlyFollow(instant){ const c=dlyBox(); if(!c||Date.now()-DLY.user<2600) return; const l=c.querySelector('.dnp-ly-l.is-now')||c.querySelector('.dnp-ly-l'); if(!l) return;
+  const y=l.offsetTop-c.clientHeight/2+l.offsetHeight/2; if(Math.abs(c.scrollTop-y)<2) return; c.scrollTo({top:Math.max(0,y),behavior:instant||dnpReduced()?'auto':'smooth'}); }
+const _dlt9zzzn=dnpLyTick; dnpLyTick=function(){ const was=_dnp.li, r=_dlt9zzzn.apply(this,arguments); if(_dnp.li!==was) dlyFollow(false); return r; };
+const _rnp9zzzn=renderNP; renderNP=function(){ const r=_rnp9zzzn.apply(this,arguments); try{ const c=dlyBox(); if(c&&c.querySelector('.dnp-ly-l')){ c.classList.add('dly-win'); c.setAttribute('data-testid','dnp-lyrics-window'); requestAnimationFrame(()=>dlyFollow(true)); } }catch(e){} return r; };
+window.addEventListener('wheel',e=>{ const c=e.target&&e.target.closest&&e.target.closest('#np .dly-win'); if(!c) return; const dn=e.deltaY>0, can=dn?c.scrollTop+c.clientHeight<c.scrollHeight-1:c.scrollTop>0; if(!can) return; DLY.user=Date.now(); e.stopPropagation(); },{capture:true,passive:true});
+window.addEventListener('pointerdown',e=>{ if(e.target&&e.target.closest&&e.target.closest('#np .dly-win')) DLY.user=Date.now(); },true);
+
+/* ---------- P9zzzm: profile tabs stick right under the close row, on a frosted strip ---------- */
+function pfScroller(el){ for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowY; if(o==='auto'||o==='scroll') return p; } return null; }
+function pfStick(){ const p=document.getElementById('profile-panel'); if(!p) return; const t1=p.querySelector('.pfp-tabs'), t2=p.querySelector('.pf-tabs-sticky'), x=p.querySelector('.pf-close'); if(!t1||!x||!t1.getClientRects().length) return;
+  const sc=pfScroller(t1); if(!sc) return; const cs=getComputedStyle(sc), base=sc.getBoundingClientRect().top+(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.paddingTop)||0), c1=getComputedStyle(t1);
+  const top1=Math.max(0,Math.round(x.getBoundingClientRect().bottom+4-base-(parseFloat(c1.paddingTop)||0)));
+  t1.style.setProperty('top',top1+'px','important'); let end=top1+t1.offsetHeight;
+  if(t2&&t2.getClientRects().length){ const c2=getComputedStyle(t2), top2=Math.round(end-(parseFloat(c1.paddingBottom)||0)-(parseFloat(c2.paddingTop)||0)+2); t2.style.setProperty('top',top2+'px','important'); end=top2+t2.offsetHeight; }
+  const stuck=t1.getBoundingClientRect().top<=base+top1+1&&sc.scrollTop>0; p.classList.toggle('pf-stuck',stuck); t1.style.setProperty('--pf-up',Math.round(top1+(parseFloat(cs.paddingTop)||0))+'px'); t1.style.setProperty('--pf-down',Math.round(end-top1-t1.offsetHeight+10)+'px'); }
+let _pfStickRaf=0; const pfStickSoon=()=>{ if(_pfStickRaf) return; _pfStickRaf=requestAnimationFrame(()=>{ _pfStickRaf=0; try{ pfStick(); }catch(e){} }); };
+document.addEventListener('scroll',e=>{ if(e.target&&e.target.closest&&e.target.closest('#profile-panel')) pfStickSoon(); },true);
+window.addEventListener('resize',pfStickSoon,{passive:true});
+const _opf9zzzm=openProfile; openProfile=function(){ const r=_opf9zzzm.apply(this,arguments); pfStickSoon(); setTimeout(pfStickSoon,420); return r; };
+document.addEventListener('click',e=>{ if(e.target&&e.target.closest&&e.target.closest('#profile-panel')) setTimeout(pfStickSoon,60); },true);
 
 /* ---------- boot hook (called from init) ---------- */
 function mkInit(){ glApply(); mkS();

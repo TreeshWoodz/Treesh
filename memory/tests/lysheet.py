@@ -10,7 +10,7 @@ SONG='savionce-talk-about-me'
 BODY="""()=>{ const b=document.querySelector('#np .np9-body'), d=[...b.querySelectorAll('[data-testid="np-dock"]')].filter(e=>e.getClientRects().length)[0], a=[...b.querySelectorAll('[data-testid="np-actions"]')][0], g=document.querySelector('#np .npl-ghost');
  const parts=[...b.querySelectorAll('.npl-part')]; const gd=g&&g.querySelector('.np9-dock');
  return {t:getComputedStyle(b).transform,cls:b.className,ghost:document.querySelectorAll('#np .npl-ghost').length,parts:parts.length,partCls:parts.map(p=>p.className.split(' ')[0]).slice(0,5), partL:parts.length?Math.round(parts[0].getBoundingClientRect().left):null,
-  dock:d?[Math.round(d.getBoundingClientRect().left),Math.round(d.getBoundingClientRect().top),getComputedStyle(d).opacity]:null, dockInParts:parts.some(p=>p.contains(d)), ghostDock:gd?getComputedStyle(gd).visibility:'none'}; }"""
+  dock:d?[Math.round(d.getBoundingClientRect().left),Math.round(d.getBoundingClientRect().top),getComputedStyle(d).opacity]:null, dockInParts:parts.some(p=>p.contains(d)), ghostDock:gd?getComputedStyle(gd).visibility:'none', lines:document.querySelectorAll('#np #np-lyrics .np-line.npl-line').length, upParts:[...b.querySelectorAll('.npl-in-up')].length}; }"""
 SHEET="""()=>{ const h=document.getElementById('npx'), p=h&&h.querySelector('.npx-panel'), r=document.querySelector('#np .np9'); if(!p) return null; const P=p.getBoundingClientRect();
   const c=p.querySelector('[data-testid="np-sheet-close"]'), t=p.querySelector('[data-testid="np-sheet-title"]'), C=c.getBoundingClientRect(), T=t.getBoundingClientRect();
   return {tid:p.dataset.testid, l:Math.round(P.left), w:Math.round(P.width), open:r.classList.contains('nq-open'), closeLeft:C.left<T.left, title:t.textContent.trim(), modal:document.querySelector('#modal').children.length, x:!!p.querySelector('[data-act="modal-close"]')}; }"""
@@ -27,13 +27,13 @@ async def phone(b):
     # lyrics slide in from the right
     await pg.locator('#np [data-testid="now-playing-lyrics-tab"]').first.tap(); await pg.wait_for_timeout(120)
     m=await pg.evaluate(BODY); print('lyr mid',m); await pg.screenshot(path='/app/memory/tests/_lt_m_in.jpg',quality=40)
-    ck('phone lyrics content comes in from the right',m['ghost']==1 and m['parts']>=1 and m['partL'] is not None and m['partL']>40 and 'npl' not in m['cls'],m)
+    ck('phone lyric lines cascade up into view',m['ghost']==1 and m['lines']>=4 and 'npl' not in m['cls'],m)
     ck('phone controls stay on screen while lyrics come in',m['dock'] and abs(m['dock'][0]-20)<=2 and 600<=m['dock'][1]<=640 and m['dock'][2]=='1' and not m['dockInParts'] and m['ghostDock']=='hidden',m)
-    await pg.wait_for_timeout(1200); m=await pg.evaluate(BODY)
-    ck('phone lyrics settle, ghost gone, no leftover classes',m['ghost']==0 and m['parts']==0 and 'np-content-in' not in m['cls'] and m['t'] in ('none','matrix(1, 0, 0, 1, 0, 0)'),m)
+    await pg.wait_for_timeout(1700); m=await pg.evaluate(BODY)
+    ck('phone lyrics settle, ghost gone, no leftover classes',m['ghost']==0 and m['parts']==0 and m['lines']==0 and 'np-content-in' not in m['cls'] and m['t'] in ('none','matrix(1, 0, 0, 1, 0, 0)'),m)
     ck('phone lyric ids unique after transition',await pg.evaluate("()=>document.querySelectorAll('#np-lyrics').length")==1)
     await pg.evaluate("()=>{ const e=[...document.querySelectorAll('#np [data-testid=\"now-playing-lyrics-tab\"]')].filter(e=>e.getClientRects().length)[0]; e.click(); }"); await pg.wait_for_timeout(120)
-    m=await pg.evaluate(BODY); print('back mid',m); ck('phone closing lyrics slides content back in, controls stay',m['parts']>=1 and m['ghost']==1 and m['dock'] and m['dock'][2]=='1' and not m['dockInParts'],m)
+    m=await pg.evaluate(BODY); print('back mid',m); ck('phone closing lyrics: content rises back, controls stay',m['upParts']>=1 and m['ghost']==1 and m['dock'] and m['dock'][2]=='1' and not m['dockInParts'],m)
     await pg.wait_for_timeout(1200)
     # queue after lyrics closed: content moves out of the way (bug)
     await pg.locator('#np [data-testid="now-playing-queue-button"]').first.tap(); await pg.wait_for_timeout(1500)
@@ -96,7 +96,7 @@ async def desk(b):
     d0=await pg.evaluate(BODY); await pg.evaluate("()=>{ state.showLyrics=true; renderNP(); }"); await pg.wait_for_timeout(60)
     m=await pg.evaluate(BODY); print('d lyr mid',d0['dock'],m)
     ck('desk controls glide (not slide out) into the lyrics layout',m['dock'] and m['dock'][2]=='1' and not m['dockInParts'] and m['ghostDock']=='hidden',m)
-    await pg.wait_for_timeout(1300); m2=await pg.evaluate(BODY); ck('desk controls settle, no inline leftovers',m2['parts']==0 and m2['ghost']==0 and await pg.evaluate("()=>{ const d=document.querySelector('#np [data-testid=\"np-dock\"]'); return !d.style.transform; }"),m2)
+    await pg.wait_for_timeout(1700); m2=await pg.evaluate(BODY); ck('desk controls settle, no inline leftovers',m2['parts']==0 and m2['ghost']==0 and await pg.evaluate("()=>{ const d=document.querySelector('#np [data-testid=\"np-dock\"]'); return !d.style.transform; }"),m2)
     await pg.evaluate("()=>openAddToPlaylist(curSong().id)"); await pg.wait_for_timeout(1300)
     sh=await pg.evaluate(SHEET); print('d atp',sh); await pg.screenshot(path='/app/memory/tests/_sh_d_atp.jpg',quality=45)
     ck('desk add to playlist opens on the right of the player',sh and sh['tid']=='np-sheet-atp' and sh['l']>900 and sh['open'],sh)

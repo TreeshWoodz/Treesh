@@ -82,7 +82,7 @@ async def desk(b):
     ck('desk close on the left, title right',h and h['cBeforeT'] and h['tr']<=24,h)
     await pg.screenshot(path='/app/memory/tests/_qs_d_open.jpg',quality=45)
     sec=await pg.evaluate(SECS); print('d secs',json.dumps(sec)[:1200])
-    ck('desk featuring/written/mixed sections where credits exist',all(k in sec['out'] for k in ('more','similar','written')),list(sec['out']))
+    ck('desk queue has no discovery rows (they live in the player)',not sec['out'],list(sec['out']))
     # mouse drag
     p=g0['panel']; x0=p['l']+120; y0=p['t']+300
     await pg.mouse.move(x0,y0); await pg.mouse.down()
@@ -106,17 +106,16 @@ async def desk(b):
     await pg.evaluate("([x,y])=>new Promise(res=>{ const el=document.elementFromPoint(x,y); let i=0; const t=setInterval(()=>{ el.dispatchEvent(new WheelEvent('wheel',{deltaX:-30,deltaY:0,bubbles:true,cancelable:true})); if(++i>=14){ clearInterval(t); res(); } },16); })",[x0,y0])
     await pg.wait_for_timeout(1300)
     g=await pg.evaluate(GEO); ck('desk trackpad slide right closes',not g['qOpen'],g['qOpen'])
-    # click on a card still plays it
-    await openq()
-    cid=await pg.evaluate("()=>{ const c=document.querySelector('#queue .qx-sec[data-sec=\"similar\"] .dnp-card'); c.scrollIntoView({block:'center'}); return c.dataset.id; }")
-    await pg.wait_for_timeout(300); await pg.locator(f'#queue .qx-sec[data-sec="similar"] [data-id="{cid}"]').click(); await pg.wait_for_timeout(900)
-    ck('desk clicking a similar card plays it',await pg.evaluate("()=>curSong().id")==cid)
-    # refresh similar
-    await pg.wait_for_timeout(600); a=await pg.evaluate(SECS)
-    rb=pg.locator('#queue [data-testid="queue-similar-refresh"]')
-    if await rb.count():
-        await rb.scroll_into_view_if_needed(); await rb.click(); await pg.wait_for_timeout(500); bb=await pg.evaluate(SECS)
-        ck('desk refresh shows other similar tracks',a['out']['similar'][1]!=bb['out']['similar'][1],(a['out']['similar'][1],bb['out']['similar'][1]))
+    # discovery rows are in the docked player instead
+    await pg.evaluate("()=>{ state.queueOpen=false; renderQueue(); state.showLyrics=false; renderNP(); }"); await pg.wait_for_timeout(1500)
+    ps=await pg.evaluate("()=>[...document.querySelectorAll('#np [data-dnp-sec]')].map(e=>e.dataset.dnpSec)")
+    ck('desk player shows discovery sections, no Up Next',('similar' in ps) and ('written' in ps) and ('queue' not in ps),ps)
+    cid=await pg.evaluate("()=>{ const c=document.querySelector('#np [data-dnp-sec=\"written\"] .dnp-card'); return c&&c.dataset.id; }")
+    if cid:
+        await pg.evaluate("(id)=>{ document.querySelector(`#np [data-dnp-sec=\"written\"] [data-id=\"${id}\"]`).click(); }",cid); await pg.wait_for_timeout(900)
+        ck('desk clicking a Written-by card plays it',await pg.evaluate("()=>curSong().id")==cid)
+    await pg.locator('#np [data-testid="now-playing-queue-button"]').first.click(); await pg.wait_for_timeout(1300)
+    ck('desk queue button opens the queue',await pg.evaluate("()=>state.queueOpen&&!!document.querySelector('#queue .queue-panel')"))
     ck('desk no page errors',not errs,errs)
     await ctx.close()
 async def main():

@@ -43,8 +43,8 @@ async def main():
                 await pg.evaluate("playSong(SONGS[3],SONGS); state.npOpen=true; renderNP();"); await pg.wait_for_timeout(1800)
                 d=await pg.evaluate("()=>({dnp:document.documentElement.classList.contains('dnp-on'), aside:(()=>{const e=document.querySelector('#app > aside');return e&&e.getBoundingClientRect().width>0})(), header:!!document.querySelector('#app header .topbar-surface')&&document.querySelector('#app header .topbar-surface').getBoundingClientRect().height>0, secs:['lyrics','details','queue','more','similar'].filter(s=>document.querySelector('[data-testid=dnp-sec-'+s+']'))})")
                 chk('desk NP docked w/ top bar+sidebar', d['dnp'] and d['aside'] and d['header'], d)
-                chk('desk NP 5 sections', len(d['secs'])==5, d['secs'])
-                for btn,sec in (('now-playing-lyrics-tab','lyrics'),('now-playing-info-button','details'),('now-playing-queue-button','queue')):
+                chk('desk NP sections (no Up Next)', len(d['secs'])>=4 and 'queue' not in d['secs'], d['secs'])
+                for btn,sec in (('now-playing-lyrics-tab','lyrics'),('now-playing-info-button','details')):
                     await pg.evaluate("dnpScrollTo(0,true)"); await pg.wait_for_timeout(300)
                     await pg.locator(f'[data-testid="{btn}"]').first.click(); await pg.wait_for_timeout(1600)
                     r=await pg.evaluate(f"()=>{{const b=dnpBody(), s=document.querySelector('[data-testid=dnp-sec-{sec}]'); return {{st:Math.round(b.scrollTop), off:s.offsetTop, lyr:!!state.showLyrics, q:!!state.queueOpen}}}}")

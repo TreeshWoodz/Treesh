@@ -86,3 +86,33 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 2. P0 bugs: double-tap, scrubber, lyric tap-to-seek, resume last song, profile sheet animates from the bottom nav on mobile.
 3. P1: Urias polish, Zodiac flick-to-close.
 4. LAST: update the Support page with detailed explanations + screenshots of everything.
+
+## Dec 2026 – Phase 9 player/queue batch (done, verified with local Playwright suites)
+- Queue: swipe/mouse-drag/trackpad-slide right to close (player follows the drag), back arrow left + "Up Next" right; discovery rows (more from, similar (rebuilt scoring + refresh), same genre, featuring, written by, mixed & mastered by) on phones; refresh on song change; queue scroll kept on re-render. (p9zzzq)
+- Lyrics: dock + action row stay put (FLIP glide), cover/title/artist morph into lyrics header, other content rises, lyric lines cascade upward; bug fixed where queue could not push content aside after closing lyrics (npContent fill). (p9zzzp)
+- In-player sheets (Song details, Add to playlist) open like the queue, swipe-to-close, back arrow. (p9zzzp)
+- Lyrics spotlight header (big cover, full title, singer photo pills under it) in idle + optional always-on setting (Style panel + Settings). (p9zzzp)
+- Desktop player: no full-screen->docked slide on open (dnp-set), full screen toggle (np-fullscreen-toggle, remembered). (p9zzzo)
+- What's New: seen state is now a signature of the items, so any update shows the button again unless turned off. Version 3.69 in Settings > System & About. (p9zzzo)
+- Pages always open at scrollTop 0 (instrum fix: scroll-lock restore reset on navigate). Scroll lock no longer uses body position:fixed (iPhone height shrink fix, untested on real device). (p9zzzo, base syncScrollLock)
+- Desktop docked player: discovery sections moved into the player (genre/featuring/writing/mixing + tabs), Up Next section removed (queue button opens the queue), queue has no discovery rows on desktop, lyrics section = live auto-scrolling window with Expand, section entrance animations replay every time they scroll into view. (p9zzzn, p9zzzw)
+- Profile: page tabs + section tabs stick tight under the close row with solid pills. (p9zzzm)
+- Tests: memory/tests/qswipe.py, lysheet.py, _morph.py, dfull.py, t10_regress.py all pass. dnp.py has outdated expectations (Up Next section, wheel over the lyrics window now scrolls the lyrics).
+
+## Open request queue (Dec 2026, newest last) – NOT done yet
+1. Settings/options taps "blink" (full re-render) and shift scroll of current div.
+2. Iframe windows (minimized) resizable in any direction like the games window.
+3. Icons cover banner: honor MAD tools reposition/resize (reference: uploaded mad.html.txt artifact 62597262-c05e-4aab-83bb-d1a830594fa2).
+4. Models pages (md* in index.before_p9.html ~10843): design features, user is about to launch them.
+5. Photocap modal overhaul: more features/effects, reorganized tabs.
+6. Astrology/Zodiac modal in Games & Things > Things tab with cover + logo (like Hoops) and an "at a glance" card.
+7. Starlites reward notification reported persistent (could not reproduce with normal toasts; need screenshot) + top bar padding around it.
+8. Mobile bottom bar should shrink back when no mini player (esp. after opening a user profile).
+9. Search > Users tab: list all users (12+ per screen), infinite scroll, filters.
+10. Sidebar "View profile" on desktop reported not clickable (could not reproduce at 1440/1280 widths).
+11. THE REPLAY: year-in-review modal (Dec 1–31 only), from profile/home, shareable infographic, start tracking needed stats now.
+12. Screenshot watermark on player: browsers cannot detect screenshots; option = always-on subtle "Treesh Music" mark in auto-hide mode.
+13. Music Studio (rename from "Your Music Studio", custom music): redesign, collapse the many upload buttons into one clear flow.
+14. Instrum: import Treesh Music tracks or own custom music as audio tracks; DAW edits (trim, reverb, slowed/sped up, etc.).
+15. Player EQ: playback speed (slowed / sped up) + effects (reverb etc.) right inside the EQ.
+- Also done late in this batch: idle-player copyright mark "Treesh Music" + logo (bottom-right, only while controls are hidden) – real screenshot detection is not possible in browsers. Desktop queue button now opens the real queue (window-capture interception removed in p9zzzw).
