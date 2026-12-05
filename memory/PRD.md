@@ -116,3 +116,4 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 14. Instrum: import Treesh Music tracks or own custom music as audio tracks; DAW edits (trim, reverb, slowed/sped up, etc.).
 15. Player EQ: playback speed (slowed / sped up) + effects (reverb etc.) right inside the EQ.
 - Also done late in this batch: idle-player copyright mark "Treesh Music" + logo (bottom-right, only while controls are hidden) – real screenshot detection is not possible in browsers. Desktop queue button now opens the real queue (window-capture interception removed in p9zzzw).
+16. (DO LAST) Desktop sidebar + top bar fully customizable (order, show/hide, pin items, style) and editable through Magic Markup.
