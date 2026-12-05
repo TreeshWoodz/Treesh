@@ -80,13 +80,19 @@ const _rnpC9zzzs6=renderNP; renderNP=function(){ const r=_rnpC9zzzs6.apply(this,
 const _upiC9zzzs6=updatePlayIcons; updatePlayIcons=function(){ const r=_upiC9zzzs6.apply(this,arguments); try{ dnpCtlSync(); }catch(e){} return r; };
 audio.addEventListener('timeupdate',()=>{ const b=document.querySelector('#np .dnp-scrolled .dnp-ctl-bar i, #np.dnp-scrolled .dnp-ctl-bar i, #np .dnp-ctl-bar i'); if(b&&audio.duration) b.style.width=(audio.currentTime/audio.duration*100)+'%'; });
 /* sidebar: the active page highlight slides smoothly between pages, like the player's section tabs */
-let _gnpLast=null;
-function gnpBox(){ const a=document.querySelector('aside .gl-nav-item.is-active, nav .gl-nav-item.is-active'); if(!a||!a.offsetParent) return null; return {a,host:a.parentElement}; }
-function gnpPlace(from){ const B=gnpBox(); if(!B) return; const {a,host}=B; host.classList.add('gnp-has'); if(getComputedStyle(host).position==='static') host.style.position='relative';
+let _gnpLast=null, _gnpLastB=null; const GNP_B='#mobile-nav .gl-bnav-item.is-active';
+function gnpBox(sel){ const a=document.querySelector(sel||'aside .gl-nav-item.is-active, nav .gl-nav-item.is-active'); if(!a||!a.offsetParent) return null; return {a,host:a.parentElement}; }
+function gnpPlace(from,sel){ const B=gnpBox(sel); if(!B) return; const {a,host}=B; host.classList.add('gnp-has'); if(getComputedStyle(host).position==='static') host.style.position='relative';
   let p=host.querySelector(':scope > .gnp-pill'); if(!p){ p=document.createElement('span'); p.className='gnp-pill'; p.setAttribute('aria-hidden','true'); p.setAttribute('data-testid','sidebar-active-pill'); host.insertBefore(p,host.firstChild); }
   const to={x:a.offsetLeft,y:a.offsetTop,w:a.offsetWidth,h:a.offsetHeight}, set=r=>{ p.style.transform=`translate(${r.x}px,${r.y}px)`; p.style.width=r.w+'px'; p.style.height=r.h+'px'; };
   if(from&&(from.y!==to.y||from.x!==to.x)){ p.style.transition='none'; set(from); p.getBoundingClientRect(); p.style.transition=''; p.classList.add('is-moving'); requestAnimationFrame(()=>{ set(to); }); clearTimeout(p._t); p._t=setTimeout(()=>p.classList.remove('is-moving'),520); } else { if(!p.style.width){ p.style.transition='none'; set(to); p.getBoundingClientRect(); p.style.transition=''; } else set(to); }
-  _gnpLast=to; }
-const _navG9zzzs6=navigate; navigate=function(){ const B=gnpBox(), from=B?{x:B.a.offsetLeft,y:B.a.offsetTop,w:B.a.offsetWidth,h:B.a.offsetHeight}:_gnpLast; const r=_navG9zzzs6.apply(this,arguments); try{ gnpPlace(from); requestAnimationFrame(()=>gnpPlace(null)); }catch(e){} return r; };
-new MutationObserver(()=>{ clearTimeout(gnpPlace._d); gnpPlace._d=setTimeout(()=>{ try{ const B=gnpBox(); if(B&&!B.host.querySelector(':scope > .gnp-pill')) gnpPlace(_gnpLast); }catch(e){} },30); }).observe(document.body,{childList:true,subtree:true});
-window.addEventListener('resize',()=>{ try{ gnpPlace(null); }catch(e){} });
+  if(sel) _gnpLastB=to; else _gnpLast=to; }
+const gnpR=B=>B?{x:B.a.offsetLeft,y:B.a.offsetTop,w:B.a.offsetWidth,h:B.a.offsetHeight}:null;
+const _navG9zzzs6=navigate; navigate=function(){ const from=gnpR(gnpBox())||_gnpLast, fromB=gnpR(gnpBox(GNP_B))||_gnpLastB; const r=_navG9zzzs6.apply(this,arguments); try{ gnpPlace(from); gnpPlace(fromB,GNP_B); requestAnimationFrame(()=>{ gnpPlace(null); gnpPlace(null,GNP_B); }); }catch(e){} return r; };
+new MutationObserver(()=>{ clearTimeout(gnpPlace._d); gnpPlace._d=setTimeout(()=>{ try{ const B=gnpBox(); if(B&&!B.host.querySelector(':scope > .gnp-pill')) gnpPlace(_gnpLast); const C=gnpBox(GNP_B); if(C&&!C.host.querySelector(':scope > .gnp-pill')) gnpPlace(_gnpLastB,GNP_B); }catch(e){} },30); }).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('resize',()=>{ try{ gnpPlace(null); gnpPlace(null,GNP_B); }catch(e){} });
+/* THE REPLAY slide shows up first as soon as the account is known (sign-in finishes after the home page draws) */
+let _wnrTry=0;
+setInterval(()=>{ try{ if(state.view!=='library'||!rpAvail()||!state.profile) return; const W=state._wnBuilt; if(W){ const i=W.findIndex(x=>x&&x.kind==='replay'); if(i>0){ W.unshift(W.splice(i,1)[0]); } else if(i<0) W.unshift({kind:'replay'}); }
+  if(!document.querySelector('[data-testid="whats-new-replay"]')&&_wnrTry<3&&!document.querySelector('#modal > *, #modal2 > *')&&!state.npOpen&&!state.profileOpen){ _wnrTry++; state.wnIndex=0; renderView(); } }catch(e){} },1500);
+const _rpE9zzzs6=rpEligible; rpEligible=function(){ try{ if(typeof stRole==='function'&&(stRole()==='admin'||stRole()==='moderator')&&sbUser()) return true; }catch(e){} return _rpE9zzzs6.apply(this,arguments); };

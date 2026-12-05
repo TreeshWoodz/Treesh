@@ -1,0 +1,24 @@
+{
+  "summary": "Frontend-only verification of the sidebar sliding active pill (gnp) on the preview URL. Desktop 1440x900: Home/Icons/Studios/Game each animate the single data-testid=sidebar-active-pill through 5-8 intermediate positions (e.g. 110->139.5->152->156->158) with a 0.48s transform/width/height transition, and it ends exactly over .gl-nav-item.is-active (to within 1.5px on l/t/w/h). The active item's own background is transparent (no double highlight), its text is white, and there is only ever one pill. Rapid clicking (7 clicks 60ms apart), reversing direction mid-animation, resizing to 1200 and 1920, console navigate('artists'), artist detail via card (Icons stays lit) and artist->game all ended aligned. Settings opens from the top bar and has no sidebar item; the pill is removed there (nothing stale is left), and going Settings->Studios slides correctly. Mobile 390x844: the bottom nav (nav-mobile-*) taps navigate correctly and no pill shows. No page errors. 41/41 checks passed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Desktop sidebar", "issues": ["Minor: a frame recorder in the page showed the pill sitting still for about 200-330ms after the click before it starts moving. This is the time the heavy view render takes inside navigate(); the slide is queued in requestAnimationFrame after the original navigate returns. The container is a slow headless ARM machine (about 10fps), so real devices will lag less, but the highlight still trails the click. Optional fix: work out the target item from the view (data-testid=nav-<view>) and start moving the pill before calling the original navigate, or set it in a pointerdown handler on .gl-nav-item."]}
+    ]
+  },
+  "test_report_links": ["/app/memory/tests/t_gnp_pill.py", "/app/memory/tests/_dbg_gnp2.py"],
+  "action_items": ["Optional: start the pill slide before the synchronous page render (pointerdown or pre-navigate target lookup) so the movement starts right away on click."],
+  "critical_code_review_comments": [
+    "The review request lists nav-settings, but the sidebar has no such item. Settings is the top-bar open-settings-button. On that view gnpBox() returns null and the pill element is gone, which is fine.",
+    "The MutationObserver watches the whole document.body subtree with a 30ms debounce. That is cheap, but it fires on every DOM change. Consider observing only the sidebar host.",
+    "navigate wrapper: gnpPlace(from) followed by rAF gnpPlace(null) is correct. When a re-render recreates the host, _gnpLast is used as the start position, which works."
+  ],
+  "updated_files": ["/app/memory/tests/t_gnp_pill.py (new test)", "/app/memory/tests/_dbg_gnp.py", "/app/memory/tests/_dbg_gnp2.py"],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "seed_data_creation": "None (localStorage profile seeded per browser context via INIT script)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: cd /app/memory/tests && python3 t_gnp_pill.py (uses preview URL). Sidebar items: nav-library, nav-artists, nav-studios, nav-game only; settings = open-settings-button. Mobile bottom nav testids: nav-mobile-{game,studios,library,artists,profile}."
+}
