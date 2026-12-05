@@ -32,8 +32,15 @@ function npiWatch(r){ if(NPI.mo) NPI.mo.disconnect(); const pk=r.querySelector('
 function npiChrome(r){ if(!r.querySelector('.npi-shield')) r.insertAdjacentHTML('beforeend','<div class="npi-shield" data-testid="np-idle-shield" aria-hidden="true"></div>');
   const n=+LS.get('treesh_np_idle_hint',0)||0; if(n<3&&!r.querySelector('.npi-hint')){ LS.set('treesh_np_idle_hint',n+1); r.insertAdjacentHTML('beforeend',`<p class="npi-hint" data-testid="np-idle-hint">${dnpMQ.matches?'Move the mouse or click to bring the controls back':'Tap anywhere to bring the controls back'}</p>`); } }
 function npiSleep(){ NPI.t=0; if(NPI.on) return; if(!npiCan()){ npiArm(); return; } const r=npiRoot();
-  NPI.on=true; r.classList.add('np-idle'); document.documentElement.classList.add('npi-on'); npiChrome(r); npiLayout(r,false); npiWatch(r); }
-function npiWake(fromTap){ const r=npiRoot(); NPI.on=false; NPI.lines=[]; if(NPI.mo){ NPI.mo.disconnect(); NPI.mo=null; } document.documentElement.classList.remove('npi-on'); if(!r) return;
+  NPI.on=true; r.classList.add('np-idle'); document.documentElement.classList.add('npi-on'); npiChrome(r); npiWatch(r);
+  /* desktop: the docked player becomes a screen in the middle of a dark (or accent) room, then the song settles into its centre */
+  if(r.classList.contains('dnp')){ npiTvBg(); document.documentElement.classList.add('npi-tv'); npiAfterTv(r,()=>{ if(NPI.on) npiLayout(r,false); }); } else npiLayout(r,false); }
+function npiTvBg(){ document.documentElement.classList.toggle('npi-tv-accent',LS.get('treesh_np_tv','black')==='accent'); if(!document.getElementById('npi-tvbg')) document.body.insertAdjacentHTML('beforeend','<div id="npi-tvbg" aria-hidden="true" data-testid="np-idle-backdrop"><i class="npi-led"></i></div>'); }
+function npiAfterTv(r,fn){ let done=false; const te=e=>{ if(e.target===r&&(e.propertyName==='top'||e.propertyName==='left')) go(); }; const go=()=>{ if(done) return; done=true; r.removeEventListener('transitionend',te); fn(); };
+  r.addEventListener('transitionend',te); setTimeout(go,1400); }
+function npiTvHtml(pfx){ const v=LS.get('treesh_np_tv','black'), b=(id,l)=>`<button type="button" data-act="npi-tv" data-val="${id}" data-testid="${pfx}-tv-${id}" aria-pressed="${v===id}" class="npi-tvb press${v===id?' is-on':''}"><span class="npi-tvd is-${id}"></span>${l}</button>`;
+  return `<div class="npi-tvopt" data-testid="${pfx}-tv-backdrop"><span class="min-w-0"><b>Desktop screen backdrop</b><small>While hidden, the player becomes a screen in the middle</small></span><div>${b('black','Black')}${b('accent','Accent')}</div></div>`; }
+function npiWake(fromTap){ const r=npiRoot(); NPI.on=false; NPI.lines=[]; if(NPI.mo){ NPI.mo.disconnect(); NPI.mo=null; } document.documentElement.classList.remove('npi-on','npi-tv'); if(!r) return;
   r.classList.remove('np-idle'); r.querySelectorAll('.npi-mv').forEach(e=>{ e.style.transition=''; e.style.transform=''; }); r.querySelectorAll('.npi-hint').forEach(h=>h.remove());
   /* the tap that wakes the player only wakes it: the shield takes that click, then steps aside */
   const sh=r.querySelector('.npi-shield'); if(sh){ sh.classList.add('is-eat'); setTimeout(()=>{ if(!NPI.on||!sh.closest('.np-idle')) sh.remove(); },fromTap?700:350); } }
@@ -50,8 +57,9 @@ const _cnp9zzzu=closeNP; closeNP=function(){ clearTimeout(NPI.t); NPI.t=0; if(NP
 function npiToggle(){ state.npIdle=!state.npIdle; LS.set('treesh_np_idle',state.npIdle); if(!state.npIdle){ clearTimeout(NPI.t); NPI.t=0; if(NPI.on) npiWake(false); }
   const r=npiRoot(); if(r) r.classList.toggle('npi-arm',state.npIdle); document.documentElement.classList.toggle('npi-arm-on',!!state.npIdle); npiArm(); npsSync(); if(state.view==='settings') renderView();
   toast(state.npIdle?'Auto-hide on':'Auto-hide off',state.npIdle?'After 6 seconds without a touch, the song takes centre stage':'Controls stay on screen'); }
-window.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-act="np-idle"]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); npiToggle(); },true);
+window.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-act="np-idle"],[data-act="npi-tv"]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation();
+  if(b.dataset.act==='np-idle'){ npiToggle(); return; } LS.set('treesh_np_tv',b.dataset.val==='accent'?'accent':'black'); document.documentElement.classList.toggle('npi-tv-accent',b.dataset.val==='accent'); npsSync(); if(state.view==='settings') renderView(); },true);
 const NPI_SW=()=>npsSwitch('np-idle','np-style-idle-toggle',!!state.npIdle,'eye-off','Auto-hide controls','After 6 seconds idle only the cover and song info stay, centred');
-const _npsH9zzzu=npsHtml; npsHtml=function(){ const h=_npsH9zzzu.apply(this,arguments), i=h.indexOf('<div class="nps-opts">'); return i<0?h:h.slice(0,i+22)+NPI_SW()+h.slice(i+22); };
+const _npsH9zzzu=npsHtml; npsHtml=function(){ const h=_npsH9zzzu.apply(this,arguments), i=h.indexOf('<div class="nps-opts">'); return i<0?h:h.slice(0,i+22)+NPI_SW()+(state.npIdle?npiTvHtml('np-style'):'')+h.slice(i+22); };
 const _npSet9zzzu=npSettingsHtml; npSettingsHtml=function(tab){ const h=_npSet9zzzu.apply(this,arguments), i=h.indexOf('</div></section>');
-  return i<0?h:h.slice(0,i)+toggleCard('np-idle','settings-np-idle',!!state.npIdle,'eye-off','Auto-hide controls','After 6 seconds without a touch, the controls fade and the cover and song info move to the centre. Tap to bring them back')+h.slice(i); };
+  return i<0?h:h.slice(0,i)+toggleCard('np-idle','settings-np-idle',!!state.npIdle,'eye-off','Auto-hide controls','After 6 seconds without a touch, the controls fade and the cover and song info move to the centre. Tap to bring them back')+(state.npIdle?npiTvHtml('settings'):'')+h.slice(i); };
