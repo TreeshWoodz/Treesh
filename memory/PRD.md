@@ -135,3 +135,14 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 - PhotoCap: Stickers tab merged into "Text & Stickers" (text, Treesh pack, emoji, Add image); old stickers route redirects. Test _pcm.py 14/0.
 - Instrum mobile: sticky transport gets solid band when stuck so page content no longer peeks around the top bar.
 - Profile: docked bottom bar collapses (no empty mini-player gap) while profile open; sticky page tabs hug top bar (6px) with solid backing band when stuck.
+
+## Dec 5 2026 — big polish batch (all built via patch_p9.py, focused Playwright suites in /app/memory/tests)
+- PhotoCap: pixelate fixed (averaged blocks, stronger) things_pc 22/0; Text & Stickers merged + Recently used row; brush default black + desktop brush tip preview (pstip 5/0); desktop layout = grids + sliders, no sideways scrolling; filter stacking via "Set filter" with undo (psset 6/0); double-click/tap text to edit inline; Original view hides text/sticker layers (pstxt 8/0).
+- Player: song details sheet shows full song-page content (batch_dec2); Song map (tap verse tag → jump to any part, p9zzzs2, lyt 20/0); lyrics-only desktop centred header + theatrical singer stage with real spotlights, no flicker (p9zzzs3, lyst 15/0); side-by-side lyrics keeps cover style + view-transition morph; full track name wraps, E tag glued; lyric theme merged into Player style sheet (separate button removed); resume auto-scroll button more robust.
+- Equalizer 2.0 in-player sheet: curve, speed (keep pitch), reverb/echo/8D/lo-fi/bass (p9zzzs4, eqx 18/0). Instrum presets in toolbar behind Presets button (ixpr 12/0). Instrum mobile sticky transport backing.
+- Weather: 7 more optional details (all OFF by default) + widget scrolls when content overflows.
+- Splash: shiny accent-tinted chrome title + random "Welcome back, name" greetings after title.
+- Profiles: sticky tabs hug top bar; bottom bar no longer stays tall when mini player hidden; desktop profile grows from sidebar button; admins can change join dates (p9zzzs5 + supabase_update_p9zzzs5.sql must be run in Supabase; jdx 6/0).
+- Game windows: minimized bar = maximize + menu only; resize from edges/corners; Win11-style snap (halves/quarters desktop, top/bottom phone) (p9zzzs6, gfw 13/0).
+- THE REPLAY: only Icons + custom-music artists counted; Replay is now its own interactive What's New slide (wnr 8/0, replay 34/0). Removed "Sing, write..." subtitle.
+- Backlog: Instrum full DAW (import/edit tracks + custom music, premium DAW features); icons profile banner image issue (needs details/screenshot); Magic Markup sidebar/top-bar customisation (last).

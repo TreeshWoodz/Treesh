@@ -61,7 +61,7 @@ window.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.targe
   mkRefreshW('weather'); },true);
 
 /* more optional details: what to wear, best time outside, rain timeline, golden hour, feels-like, snow, pollutants */
-WXO.push(['wear','What to wear','shirt',1],['best','Best time outside','footprints',1],['rainline','Rain timeline','chart-column',0],['golden','Golden hour','camera',0],['feels','Feels-like breakdown','thermometer',0],['snow','Snowfall','snowflake',0],['pollut','Air pollutants','factory',0]);
+WXO.push(['wear','What to wear','shirt',0],['best','Best time outside','footprints',0],['rainline','Rain timeline','chart-column',0],['golden','Golden hour','camera',0],['feels','Feels-like breakdown','thermometer',0],['snow','Snowfall','snowflake',0],['pollut','Air pollutants','factory',0]);
 function wxiWear(fl,f,pp,uv,g){ const C=f?(fl-32)*5/9:fl, L=[]; L.push(C<0?['Heavy coat, hat and gloves','snowflake']:C<8?['Warm coat and layers','shirt']:C<15?['Light jacket or hoodie','shirt']:C<22?['Tee and a light layer','shirt']:['Shorts and a tee','sun']); if(pp>=40) L.push(['Rain jacket or umbrella','umbrella']); if(uv>=6) L.push(['Sunglasses and sunscreen','glasses']); if(g>=(f?25:40)) L.push(['Something windproof','wind']); return L; }
 const _mkw9zzzi2=mkWWeather; mkWWeather=function(){ const h=_mkw9zzzi2.apply(this,arguments), w=wxS(), D=w.data; if(!D||!D.v2||w.mode==='opts'||!h.includes('class="wxi-foot"')) return h;
   const c=D.cur||{}, dd=D.daily||{}, H=D.hourly||{}, f=w.unit==='f', r=v=>Math.round(+v||0), X=[];

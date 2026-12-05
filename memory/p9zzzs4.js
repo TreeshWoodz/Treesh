@@ -58,3 +58,13 @@ openEqualizer=function(){ const s=curSong();
   if(npxCan()&&s){ npxOpen('eq',s.id,eqxHtml(),'Equalizer','sliders-vertical'); const root=document.querySelector('#npx .eqx'); if(root){ root.classList.toggle('is-off',!state.eq.enabled); eqxWire(root); } return; }
   $("#modal").innerHTML=modalWrap(`<div class="relative flex max-h-[84vh] flex-col"><div class="mb-2 flex items-center justify-between"><h2 class="text-lg font-bold">Equalizer</h2><button type="button" data-act="modal-close" aria-label="Close" data-testid="eq-close" class="press grid h-9 w-9 place-items-center rounded-full border border-white/12 bg-white/5"><i data-lucide="x" style="width:17px;height:17px"></i></button></div><div class="min-h-0 flex-1 overflow-y-auto no-scrollbar">${eqxHtml()}</div></div>`,"equalizer-modal","lg");
   icons(); syncScrollLock(); const root=document.querySelector('#modal .eqx'); if(root){ root.classList.toggle('is-off',!state.eq.enabled); eqxWire(root); } };
+/* Instrum: presets tucked into the toolbar behind a Presets button */
+function ixprSync(){ const tp=document.querySelector('[data-testid="ix-transport"]'), pr=document.querySelector('[data-testid="instrum-presets"]'); if(!tp||!pr) return; const blk=pr.closest('.mx-3')||pr.parentElement; const S=state.instrum||{};
+  let tray=tp.querySelector('.ixpr-tray'); if(!tray){ tray=document.createElement('div'); tray.className='ixpr-tray'; tray.setAttribute('data-testid','ix-presets-tray'); tp.appendChild(tray); }
+  if(blk.parentElement!==tray){ tray.innerHTML=''; tray.appendChild(blk); }
+  const main=tp.querySelector('.ix-tp-main')||tp.firstElementChild; let b=tp.querySelector('[data-testid=ix-presets-toggle]');
+  if(!b&&main){ main.insertAdjacentHTML('beforeend',`<button type="button" data-act="ixpr-toggle" data-testid="ix-presets-toggle" class="ixpr-btn press" aria-expanded="false"><i data-lucide="wand-sparkles"></i><span>Presets</span><i data-lucide="chevron-down" class="ixpr-chev"></i></button>`); icons(); b=tp.querySelector('[data-testid=ix-presets-toggle]'); }
+  const on=!!S._prOpen; tp.classList.toggle('ixpr-open',on); if(b){ b.setAttribute('aria-expanded',String(on)); b.classList.toggle('is-on',on); } }
+const _ri9zzzs4=renderInstrum; renderInstrum=function(){ const r=_ri9zzzs4.apply(this,arguments); try{ ixprSync(); }catch(e){ console.warn('ixpr',e); } return r; };
+const _irps9zzzs4=iRenderPresetStrip; iRenderPresetStrip=function(){ const r=_irps9zzzs4.apply(this,arguments); try{ ixprSync(); }catch(e){} return r; };
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-act="ixpr-toggle"]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); const S=state.instrum; if(!S) return; S._prOpen=!S._prOpen; ixprSync(); },true);
