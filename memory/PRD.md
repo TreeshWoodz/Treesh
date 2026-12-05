@@ -130,3 +130,8 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 17. What's New carousel on desktop: redesign NEW MUSIC / NEW ARTIST slides (use the empty right side, e.g. up to 3 latest tracks for artists), center the content vertically, label artists that aren't new "ESTABLISHED".
 18. Home: merge "Welcome to the Woodz" into the What's New section (remove its container/background), put Shuffle all + Custom music buttons under the carousel.
 19. Weather widget upgrade with many more info options (do after the current tasks).
+
+## Dec 2026 — PhotoCap / Instrum / Profile polish (p9zzzf.js/.css)
+- PhotoCap: Stickers tab merged into "Text & Stickers" (text, Treesh pack, emoji, Add image); old stickers route redirects. Test _pcm.py 14/0.
+- Instrum mobile: sticky transport gets solid band when stuck so page content no longer peeks around the top bar.
+- Profile: docked bottom bar collapses (no empty mini-player gap) while profile open; sticky page tabs hug top bar (6px) with solid backing band when stuck.

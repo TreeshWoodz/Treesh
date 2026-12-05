@@ -9814,6 +9814,11 @@ html.pfb-on #mobile-nav .nav-pf .nav-pf-av{ box-shadow:0 0 0 2px #fff, 0 0 0 5px
 .ix-root.is-ph:not(.is-fs) .ixp-tp.is-stuck::before{ content:''; position:absolute; left:-14px; right:-14px; bottom:calc(100% + 1px); height:calc(var(--ixtp,84px) + 2px); background:linear-gradient(180deg,rgba(8,8,10,.97) 0%,rgba(8,8,10,.93) 85%,rgba(8,8,10,0) 100%); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); pointer-events:none; z-index:-1; }
 html.theme-light .ix-root.is-ph:not(.is-fs) .ixp-tp.is-stuck{ background:rgba(250,250,252,.97); box-shadow:0 14px 30px -14px rgba(0,0,0,.25); }
 html.theme-light .ix-root.is-ph:not(.is-fs) .ixp-tp.is-stuck::before{ background:linear-gradient(180deg,rgba(246,246,249,.97) 0%,rgba(246,246,249,.93) 85%,rgba(246,246,249,0) 100%); }
+/* profile open: mini player is hidden, so the docked bottom bar collapses back to its normal height */
+@media (max-width:1023px){ html.mdk.pf-open #mobile-nav, html.mdk.pfb-on #mobile-nav{ padding-top:0 !important; } html.mdk.pf-open #mobile-nav.nnr-host.nnr-open, html.mdk.pfb-on #mobile-nav.nnr-host.nnr-open{ padding-top:calc(var(--nnr-h,52px) + 8px) !important; } }
+:is(#profile-scroll, #sx-scroll) > .pfp-tabs.pft-stuck{ padding-top:6px !important; padding-bottom:8px !important; }
+:is(#profile-panel, #sx-root .sx-panel).is-max :is(#profile-scroll, #sx-scroll) > .pfp-tabs.pft-stuck::before{ content:''; position:absolute; left:-100vw; right:-100vw; bottom:-6px; height:calc(var(--pff-t,78px) + 80px); background:linear-gradient(180deg,rgba(10,9,15,.96) calc(100% - 14px),rgba(10,9,15,0)); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); pointer-events:none; z-index:-1; }
+html.theme-light :is(#profile-panel, #sx-root .sx-panel).is-max :is(#profile-scroll, #sx-scroll) > .pfp-tabs.pft-stuck::before{ background:linear-gradient(180deg,rgba(248,248,251,.97) calc(100% - 14px),rgba(248,248,251,0)); }
 
 /* PhotoCap upgrade */
 .pcx-looks{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; margin-bottom:6px; scroll-snap-type:x proximity; }
@@ -25394,7 +25399,7 @@ document.addEventListener('click',e=>{ const t=e.target&&e.target.closest&&e.tar
     case 'pu-ask-no': puAskDone(); break; } });
 
 /* ---------- P9zzg: "new version" banner (version.json, written by the build), Treesh news in the notification center, Moderation → Announcements ---------- */
-const TREESH_VER='c868adc5c4';
+const TREESH_VER='519b24f44f';
 const _ver={next:null,at:0,busy:false,tag:null};
 // version.json alone isn't trusted: if the page file itself hasn't changed since this tab loaded, a mismatch just means version.json is out of sync
 async function verTag(){ try{ const r=await fetch(location.pathname+'?vt='+Date.now(),{method:'HEAD',cache:'no-store'}); return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''; }catch(e){ return ''; } }
@@ -28406,6 +28411,8 @@ const _psRT9zzzf=psRenderTool; psRenderTool=function(){ if(_cv&&_cv.tool==='stic
 /* Instrum: sticky transport gets a solid band behind it once stuck so the page does not peek around the top bar */
 function ixTpStuck(){ const r=document.querySelector('.ix-root.is-ph:not(.is-fs)'), tp=r&&r.querySelector('.ixp-tp'); if(!tp) return; const v=parseFloat(r.style.getPropertyValue('--ixtp'))||84; tp.classList.toggle('is-stuck',tp.getBoundingClientRect().top<=v+1&&(document.scrollingElement||document.documentElement).scrollTop>4); }
 window.addEventListener('scroll',()=>{ try{ ixTpSync(); ixTpStuck(); }catch(e){} },{passive:true});
+/* Profile: sticky page tabs hug the top bar and get a solid band once stuck */
+document.addEventListener('scroll',e=>{ const sc=e.target; if(!sc||!sc.id||!/^(profile|sx)-scroll$/.test(sc.id)) return; const T=sc.querySelector(':scope > .pfp-tabs'); if(!T) return; const t=parseFloat(getComputedStyle(T).top)||0, r=T.getBoundingClientRect().top-sc.getBoundingClientRect().top; T.classList.toggle('pft-stuck',sc.scrollTop>8&&r<=t+(parseFloat(getComputedStyle(sc).paddingTop)||0)+2); },true);
 
 /* ---------- boot hook (called from init) ---------- */
 function mkInit(){ glApply(); mkS();
