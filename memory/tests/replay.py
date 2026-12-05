@@ -1,0 +1,50 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+from t11_queue import EXE, URL, INIT
+R=[]
+def ck(n,c,i=''):
+    R.append((n,bool(c))); print(('PASS' if c else 'FAIL'),n,i)
+async def run(b,w,h,mob,tag):
+    ctx=await b.new_context(viewport={'width':w,'height':h},is_mobile=mob,has_touch=mob,accept_downloads=True); await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+    await pg.goto(URL, wait_until='domcontentloaded'); await pg.wait_for_timeout(4500)
+    await pg.evaluate("()=>{ SONGS.slice(0,9).forEach((s,i)=>{ for(let k=0;k<12-i;k++) bumpPlayCount(s.id); }); const Y=rpY(); Y.hours[23]+=5000; Y.sec+=36000; Y.days['2026-12-01']=900; }")
+    ck(f'{tag} plays tracked for this year',await pg.evaluate("()=>Object.values(rpY().plays).reduce((a,b)=>a+b,0)>=60"))
+    ck(f'{tag} hidden for guests / new accounts',await pg.evaluate("()=>{ const k=state.sbUser; state.sbUser=null; const a=rpEligible(); state.sbUser={id:'u',created_at:new Date(Date.now()-5*864e5).toISOString()}; const b=rpEligible(); state.sbUser={id:'u',created_at:new Date(Date.now()-60*864e5).toISOString()}; const c=rpEligible(); state.sbUser=k; return !a&&!b&&c; }"))
+    await pg.evaluate("()=>{ state.sbUser=state.sbUser||{id:'u',created_at:'2025-01-01T00:00:00Z'}; }")
+    ck(f'{tag} hidden outside December',await pg.evaluate("()=>{ const D=Date; window.Date=class extends D{ constructor(...a){ super(...(a.length?a:[2026,5,10])); } }; const v=rpAvail(); window.Date=D; return !v; }"))
+    ck(f'{tag} shown in December',await pg.evaluate("()=>{ const D=Date; window.Date=class extends D{ constructor(...a){ super(...(a.length?a:[2026,11,5])); } }; const v=rpAvail(); window.Date=D; return v; }"))
+    await pg.evaluate("()=>{ localStorage.setItem('treesh_replay_preview','1'); state.sbUser=state.sbUser||{id:'u',created_at:'2025-01-01T00:00:00Z'}; navigate('library'); renderView(); }"); await pg.wait_for_timeout(1200)
+    bn=pg.locator('[data-testid="replay-open-home"]'); ck(f'{tag} home banner',await bn.count()==1)
+    await bn.first.click(); await pg.wait_for_timeout(1500)
+    ck(f'{tag} replay opens on the intro',await pg.locator('[data-testid="replay-slide-intro"]').count()==1)
+    await pg.screenshot(path=f'/app/memory/tests/_rp_{tag}_1.jpg',quality=45)
+    await pg.locator('[data-testid="replay-next"]').click(); await pg.wait_for_timeout(1600)
+    await pg.locator('[data-testid="replay-quiz-0"]').click(); await pg.wait_for_timeout(500)
+    ck(f'{tag} quiz reveals the answer',await pg.evaluate("()=>!!document.querySelector('.rp-qo.right')&&/Nailed|twist/.test(document.querySelector('.rp-qr').textContent)"))
+    await pg.screenshot(path=f'/app/memory/tests/_rp_{tag}_q.jpg',quality=45)
+    await pg.evaluate("()=>rpGo(RP.L.findIndex(s=>s.k==='mins'),1)"); await pg.wait_for_timeout(2200)
+    ck(f'{tag} minutes count up',await pg.evaluate("()=>{ const e=document.querySelector('[data-testid=\"replay-slide-mins\"] [data-rp-count]'); return e&&e.textContent!=='0'; }"))
+    await pg.screenshot(path=f'/app/memory/tests/_rp_{tag}_2.jpg',quality=45)
+    await pg.wait_for_timeout(5600); ck(f'{tag} auto-advances',await pg.evaluate("()=>RP.i")==await pg.evaluate("()=>RP.L.findIndex(s=>s.k==='mins')+1"),await pg.evaluate("()=>RP.i"))
+    await pg.screenshot(path=f'/app/memory/tests/_rp_{tag}_3.jpg',quality=45)
+    await pg.locator('[data-testid="replay-pause"]').click(); i0=await pg.evaluate("()=>RP.i"); await pg.wait_for_timeout(7600); ck(f'{tag} pause holds the slide',await pg.evaluate("()=>RP.i")==i0)
+    await pg.locator('[data-testid="replay-prev"]').click(); await pg.wait_for_timeout(700); ck(f'{tag} back goes back',await pg.evaluate("()=>RP.i")==i0-1)
+    n=await pg.evaluate("()=>RP.L.length"); ks=await pg.evaluate("()=>RP.L.map(s=>s.k)"); print(ks)
+    ck(f'{tag} has the full story',all(k in ks for k in ['intro','quiz','equiv','explore','aura','mins','top','songs','artist','genre','clock','more','pers','card']),ks)
+    for k in ['equiv','explore','aura']:
+        await pg.evaluate("(k)=>rpGo(RP.L.findIndex(s=>s.k===k),1)",k); await pg.wait_for_timeout(1700); await pg.screenshot(path=f'/app/memory/tests/_rp_{tag}_{k}.jpg',quality=45)
+    await pg.evaluate("(n)=>rpGo(n-1,1)",n); await pg.wait_for_timeout(1800); await pg.screenshot(path=f'/app/memory/tests/_rp_{tag}_5.jpg',quality=45)
+    async with pg.expect_download() as d: await pg.locator('[data-testid="replay-save"]').click()
+    dl=await d.value; ck(f'{tag} saves an infographic png',dl.suggested_filename.endswith('.png'),dl.suggested_filename)
+    await pg.locator('[data-testid="replay-showcase"]').click(); await pg.wait_for_timeout(400); ck(f'{tag} showcase saved',await pg.evaluate("()=>rpShown()"))
+    await pg.locator('[data-testid="replay-close"]').click(); await pg.wait_for_timeout(700); ck(f'{tag} closes',await pg.evaluate("()=>!document.getElementById('rp-root')&&!RP.open"))
+    await pg.evaluate("()=>openProfile()"); await pg.wait_for_timeout(1500)
+    ck(f'{tag} profile shows the showcased replay',await pg.locator('[data-testid="replay-open-showcase"]').count()==1)
+    ck(f'{tag} no errors',not errs,errs)
+    await ctx.close()
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=EXE)
+        await run(b,390,844,True,'m'); await run(b,1440,900,False,'d'); await b.close()
+    print('RESULT',sum(1 for _,c in R if c),'pass',sum(1 for _,c in R if not c),'fail')
+asyncio.run(main())

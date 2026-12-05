@@ -117,3 +117,16 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 15. Player EQ: playback speed (slowed / sped up) + effects (reverb etc.) right inside the EQ.
 - Also done late in this batch: idle-player copyright mark "Treesh Music" + logo (bottom-right, only while controls are hidden) – real screenshot detection is not possible in browsers. Desktop queue button now opens the real queue (window-capture interception removed in p9zzzw).
 16. (DO LAST) Desktop sidebar + top bar fully customizable (order, show/hide, pin items, style) and editable through Magic Markup.
+
+## Dec 2026 – THE REPLAY (done, memory/tests/replay.py 34/34)
+- p9zzzl.js/.css. Year-round tracker in LS `treesh_replay_v1` (listening seconds per day/hour/song, plays per song, first play). Before enough data exists it uses all-time play counts.
+- Visible Dec 1–31 only, and only for a signed-in account (sbUser) that is at least 30 days old. LS `treesh_replay_preview`='1' previews outside December (account rules still apply); 'force' skips everything (testing only).
+- 17 story slides: intro, guess-your-#1 quiz, minutes count-up, song of the year (play button), top 5, #1 artist, genre bars, listening clock, mood, fun equivalents, first song, biggest day + streak + weekend share, catalog explored ring + explicit share, aura orb, more stats, personality, infographic card.
+- Story controls: auto-advance with progress bars, hold or the pause button to pause, tap or swipe to move, keyboard arrows, Esc to close.
+- Card actions: save as PNG (canvas), share (Web Share), show on profile (LS `treesh_replay_show`), watch again.
+- Entry points: banner at the top of Library, plus own profile (marked "Showcased" when pinned).
+
+## Newest requests (not done)
+17. What's New carousel on desktop: redesign NEW MUSIC / NEW ARTIST slides (use the empty right side, e.g. up to 3 latest tracks for artists), center the content vertically, label artists that aren't new "ESTABLISHED".
+18. Home: merge "Welcome to the Woodz" into the What's New section (remove its container/background), put Shuffle all + Custom music buttons under the carousel.
+19. Weather widget upgrade with many more info options (do after the current tasks).
