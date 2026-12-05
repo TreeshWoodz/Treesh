@@ -51,11 +51,11 @@ function renderNP(){
      </div>
      <div class="np9-vol"><button data-act="mute" aria-label="Mute" class="press"><i data-lucide="${state.volume>0?'volume-1':'volume-x'}"></i></button><input id="np-vol" class="tr np9-range flex-1" type="range" min="0" max="100" step="1" value="${state.volume*100}"><i data-lucide="volume-2"></i></div>
    </div>`;
-  const acts=`<div class="np9-acts" data-testid="np-actions">${state.showLyrics?favCycleBtn(s):''}${ib('toggle-lyrics','quote',state.showLyrics,'Lyrics','now-playing-lyrics-tab')}${ib('open-queue','list-music',false,'Queue','now-playing-queue-button')}${ib('np-add','list-plus',false,'Add to playlist','np-add-button')}${ib('np-meta','info',false,'Song details','now-playing-info-button')}${ib('open-eq','sliders-vertical',!!(state.eq&&state.eq.enabled),'Equalizer','now-playing-eq-button')}</div>`;
+  const acts=`<div class="np9-acts" data-testid="np-actions">${state.showLyrics?ib('np-share','share-2',false,'Share','np-share-button')+favCycleBtn(s):''}${ib('toggle-lyrics','quote',state.showLyrics,'Lyrics','now-playing-lyrics-tab')}${ib('open-queue','list-music',false,'Queue','now-playing-queue-button')}${ib('np-add','list-plus',false,'Add to playlist','np-add-button')}${ib('np-meta','info',false,'Song details','now-playing-info-button')}${ib('open-eq','sliders-vertical',!!(state.eq&&state.eq.enabled),'Equalizer','now-playing-eq-button')}</div>`;
   let mainInner;
   if(state.showLyrics){
     const lyricTools=lyricToolsHtml(s), lyricBody=lyricBodyHtml(s);
-    mainInner=`<div class="flex min-h-0 flex-1 flex-col pt-1 lg:flex-row lg:gap-12 lg:pt-3">
+    mainInner=`<div class="np9-lyr-main flex min-h-0 flex-1 flex-col pt-1 lg:flex-row lg:gap-12 lg:pt-3">
       <div class="flex shrink-0 flex-col lg:w-[330px] lg:min-h-0 lg:overflow-y-auto no-scrollbar np-side">
         <div class="mb-3 flex shrink-0 items-center justify-between gap-2 lg:mb-0 lg:my-auto lg:flex-col lg:items-stretch lg:gap-5">
           <button data-act="toggle-lyrics" class="flex min-w-0 items-center gap-3 text-left lg:flex-col lg:items-start lg:gap-4"><div class="h-11 w-11 shrink-0 overflow-hidden rounded-lg shadow-lg lg:aspect-square lg:h-auto lg:w-[min(300px,26vh)] lg:rounded-3xl">${img(s.coverArt,'h-full w-full object-cover')}</div><div class="min-w-0 lg:mt-1"><p class="clamp-1 text-base font-bold lg:text-2xl">${esc(s.title)}</p><p class="clamp-1 text-sm text-white/60 lg:text-base">${esc(s.artist)}</p></div></button>
@@ -70,7 +70,7 @@ function renderNP(){
     </div><div class="np9-lyr-foot">${dock}${acts}</div>`;
   } else {
     const feat=s.featuring?` <span class="np9-feat">feat. ${esc(s.featuring)}</span>`:'';
-    const meta=`<div class="np9-meta"><div class="min-w-0 flex-1"><div class="flex min-w-0 items-center gap-2"><h1 class="np9-title clamp-1" data-testid="np-title">${esc(s.title)}</h1>${s.explicit?'<span class="np9-e">E</span>':''}</div><p class="np9-artist clamp-1" data-testid="np-artist">${esc(s.artist)}${feat}</p>${s.producer?`<p class="np9-prod clamp-1">Prod. ${esc(s.producer)}</p>`:''}</div>${favCycleBtn(s)}</div>`;
+    const meta=`<div class="np9-meta"><div class="min-w-0 flex-1"><div class="flex min-w-0 items-center gap-2"><h1 class="np9-title clamp-1" data-testid="np-title">${esc(s.title)}</h1>${s.explicit?'<span class="np9-e">E</span>':''}</div><p class="np9-artist clamp-1" data-testid="np-artist">${esc(s.artist)}${feat}</p>${s.producer?`<p class="np9-prod clamp-1">Prod. ${esc(s.producer)}</p>`:''}</div><button data-act="np-share" aria-label="Share" title="Share" data-testid="np-share-button" class="np9-share press grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/5 text-white/85"><i data-lucide="share-2" style="width:17px;height:17px"></i></button>${favCycleBtn(s)}</div>`;
     mainInner=`<div class="np9-main"><div class="np9-stage" data-testid="np-stage">${npArtHtml(s,pal)}</div><div class="np9-col">${meta}${npPeekHtml(s)}${dock}${acts}</div></div>`;
   }
   const ctx=s.album||'';
@@ -82,7 +82,7 @@ function renderNP(){
         <div class="relative flex items-center justify-between">
           <button data-act="np-close" aria-label="Close" data-testid="now-playing-close-button" class="press grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/5 text-white/85"><i data-lucide="chevron-down" style="width:22px;height:22px"></i></button>
           <div class="np9-kick pointer-events-none"><span>Now Playing</span>${ctx?`<b class="clamp-1">${esc(ctx)}</b>`:''}</div>
-          <div class="flex items-center gap-2"><button data-act="np-style-open" aria-label="Player style" data-testid="np-style-btn" title="Player style" class="press grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/5 text-white/85"><i data-lucide="palette" style="width:18px;height:18px"></i></button><button data-act="np-share" aria-label="Share" data-testid="np-share-button" class="press grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/5 text-white/85"><i data-lucide="share-2" style="width:18px;height:18px"></i></button></div>
+          <div class="flex items-center gap-2"><button data-act="np-style-open" aria-label="Player style" data-testid="np-style-btn" title="Player style" class="press grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/5 text-white/85"><i data-lucide="palette" style="width:18px;height:18px"></i></button></div>
         </div>
       </div>
       <div class="np9-body flex min-h-0 flex-1 flex-col ${state.showLyrics?'overflow-hidden':''} ${modeChanged?'np-content-in':''}">${mainInner}</div>

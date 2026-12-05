@@ -57,3 +57,8 @@ Photocap first tools = layers (add/reorder/hide/opacity/blend) + adjustments (br
 4b. NEW: Admins can edit any user's Starlites balance (incl. their own) from Moderation (user sheet). Ask set/add details when starting.
 5. Photocap Pro (p9zzu.js already has ~27KB: layers, blends, hue/blur, history, fill, remove bg, wheel + gestures) -> review/finish/test.
 6. Icon MAD check; small fixes (Instrum glow, Auto theme, mini-player swipe memory); test; export_main.py.
+
+## Fork 6 (Dec 2026) Phase 9 UX batch
+- DONE (self + testing agent iteration_36): phone startup bottom bar empty/expanded (p9zzzw mdkSync layout values), Settings 'Your profile' button removed, resume restarts at 0 after >5 min closed, player control designs (12) + colour (p9zzzv), auto-hide idle mode (p9zzzu).
+- DONE (self-tested, needs testing agent): queue opens inside the player (p9zzzt: phones slide content off, desktop shifts content left; scrolls to current song), desktop auto-hide 'TV screen' mode with Black/Accent backdrop (p9zzzu), most-played flame mark next to the title (p9zzzt), playlist cover stacks capped + detail hero no longer covers the name (p9zzzt.css).
+- TODO (user asked to add): Desktop sidebar fully customizable (order, show/hide items, sections, width/compact etc. - ask details when starting).

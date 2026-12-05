@@ -8,10 +8,10 @@ function wireNPSwipe(){ const root=$("#np [data-np-root]"); if(!root||root._sw) 
     if(!S.on){ if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){ S.dead=true; return; } if(dy<-6){ S.dead=true; return; } if(dy<8) return; if(S.sc&&S.sc.scrollTop>2){ S.dead=true; return; }
       S.on=true; S.y0=tc.clientY; root.classList.remove('np-entering'); root.style.animation='none'; root.style.transition='none'; root.style.willChange='transform'; }
     if(e.cancelable) e.preventDefault(); const d=Math.max(0,tc.clientY-S.y0), n=performance.now(); S.dy=d; S.pts.push([n,tc.clientY]); while(S.pts.length>2&&n-S.pts[0][0]>90) S.pts.shift();
-    root.style.transform='translate3d(0,'+d+'px,0)'; },{passive:false});
+    root.style.transform='translate3d(0,'+d+'px,0)'; if(window.npmDrag) npmDrag(d); },{passive:false});
   const end=()=>{ const s=S; S=null; if(!s||!s.on) return; const a=s.pts[0], b=s.pts[s.pts.length-1]; const v=(b[1]-a[1])/Math.max(1,b[0]-a[0]);
-    if(s.dy>110||(v>.45&&s.dy>24)){ const h=root.offsetHeight||window.innerHeight; const ms=Math.round(Math.max(120,Math.min(230,(h-s.dy)/Math.max(v,1.4)))); root.style.transition='transform '+ms+'ms cubic-bezier(.2,.7,.3,1)'; root.style.transform='translate3d(0,'+h+'px,0)'; setTimeout(()=>{ closeNP(); if(!state.npOpen) $("#np").innerHTML=''; },ms); }
-    else { root.style.transition='transform .38s cubic-bezier(.34,1.4,.64,1)'; root.style.transform=''; setTimeout(()=>{ root.style.transition=''; root.style.willChange=''; },400); } };
+    if(s.dy>110||(v>.45&&s.dy>24)){ if(window.npmSwipeClose&&npmSwipeClose(root)) return; const h=root.offsetHeight||window.innerHeight; const ms=Math.round(Math.max(120,Math.min(230,(h-s.dy)/Math.max(v,1.4)))); root.style.transition='transform '+ms+'ms cubic-bezier(.2,.7,.3,1)'; root.style.transform='translate3d(0,'+h+'px,0)'; setTimeout(()=>{ closeNP(); if(!state.npOpen) $("#np").innerHTML=''; },ms); }
+    else { root.style.transition='transform .38s cubic-bezier(.34,1.4,.64,1)'; root.style.transform=''; if(window.npmDrag) npmDrag(-1); setTimeout(()=>{ root.style.transition=''; root.style.willChange=''; },400); } };
   root.addEventListener('touchend',end,{passive:true}); root.addEventListener('touchcancel',end,{passive:true}); }
 
 /* ---------- P9h: voice, "change theme to blue" tints the accent, "dark mode" / "light mode" switch the app ---------- */

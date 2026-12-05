@@ -138,7 +138,7 @@ const _smh9zzzw=syncMiniH; syncMiniH=function(){ if(document.documentElement.cla
 const DL_SETS=[
   ['header .topbar-surface',':scope > button',{'topbar-markup-button':b=>b.getAttribute('aria-pressed')==='true'?'Finish Markup':'Magic Markup','open-search-overlay-button':'Search','voice-mic-button':'Voice','header-notifications-bell-btn':'Notifications','open-settings-button':'Settings'}],
   ['#np .np9-acts',':scope > button',{'now-playing-lyrics-tab':'Lyrics','now-playing-queue-button':'Queue','np-add-button':'Add','now-playing-info-button':'Details','now-playing-eq-button':'EQ'}],
-  ['#np .np9-top .relative > div.flex.items-center.gap-2',':scope > button',{'np-style-btn':'Style','np-share-button':'Share'}],
+  ['#np .np9-top .relative > div.flex.items-center.gap-2',':scope > button',{'np-style-btn':'Style'}],
   ['#game-frame .gf-shell:not(.gf-min) .gf-head',':scope > a, :scope > button',{'game-frame-newtab':'New tab','game-frame-music':'Music','game-frame-reload':'Refresh','game-frame-min':'Shrink','game-frame-fs':'Fullscreen','game-frame-close':'Exit'}]
 ];
 function dlApply(){ const desk=dnpMQ.matches;

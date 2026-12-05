@@ -2,7 +2,7 @@
 function nqOn(){ return !!(state.npOpen&&!(state.karaoke&&state.karFull)&&npiRoot()); }
 function nqQ(){ return document.getElementById('queue'); }
 /* where the panel sits: phones fill the player below its top row, desktop takes the right side of the player */
-function nqGeom(){ const q=nqQ(), r=npiRoot(); if(!q||!r) return; const R=r.getBoundingClientRect(), T=r.querySelector('.np9-top'), tb=T?T.getBoundingClientRect().bottom:R.top+12, desk=dnpMQ.matches;
+function nqGeom(host){ const q=host||nqQ(), r=npiRoot(); if(!q||!r) return; const R=r.getBoundingClientRect(), T=r.querySelector('.np9-top'), tb=T?T.getBoundingClientRect().bottom:R.top+12, desk=dnpMQ.matches;
   const S=(k,v)=>q.style.setProperty(k,Math.round(v)+'px'); S('--nq-t',desk?tb+8:tb+2); S('--nq-b',innerHeight-R.bottom+(desk?18:0)); S('--nq-r',innerWidth-R.right+(desk?18:0)); S('--nq-l',R.left);
   const w=Math.min(460,Math.max(340,R.width*.36)); S('--nq-w',w);
   if(!desk) return; const b=r.querySelector('.np9-body'), m=b&&(b.querySelector(':scope > .np9-main')||b); if(!b||!m) return;
