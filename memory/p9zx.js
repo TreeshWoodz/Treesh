@@ -13,7 +13,7 @@ function bnPosPct(v,iw,ih,cw,ch){ const t=String(v||'center').trim().toLowerCase
 function arHeroFitOne(bg){ const im=bg.querySelector('.ar-hero-photo'); if(!im) return;
   if(!im.complete||!im.naturalWidth){ if(!im._arw){ im._arw=1; im.addEventListener('load',()=>arHeroFitOne(bg),{once:true}); } return; }
   const cw=bg.clientWidth, ch=bg.clientHeight; if(!cw||!ch) return; const iw=im.naturalWidth, ih=im.naturalHeight, phone=innerWidth<640, r=(iw/ih)/(cw/ch);
-  const whole=!phone&&(r<0.87||r>1.15), p=bnPosPct(phone?(bg.dataset.posM||bg.dataset.pos):bg.dataset.pos,iw,ih,cw,ch);
+  const whole=false, p=bnPosPct(phone?(bg.dataset.posM||bg.dataset.pos):bg.dataset.pos,iw,ih,cw,ch);
   bg.classList.toggle('is-whole',whole); bg.dataset.fit=whole?'whole':'fill'; bg.dataset.shown=p[0]+'% '+(whole?50:p[1])+'%';
   const S=im.style, M='linear-gradient('+(r<1?'90deg':'180deg')+',transparent,#000 9%,#000 91%,transparent)';
   if(whole){ const w=r<1?ch*iw/ih:cw, h=r<1?ch:cw*ih/iw; Object.assign(S,{position:'absolute',width:w+'px',height:h+'px',left:((cw-w)*p[0]/100)+'px',top:((ch-h)*(r<1?0.5:p[1]/100))+'px',objectFit:'cover',objectPosition:'50% 50%',webkitMaskImage:M,maskImage:M}); }
