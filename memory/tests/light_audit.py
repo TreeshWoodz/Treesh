@@ -2,7 +2,7 @@ import asyncio, sys, json, os
 from playwright.async_api import async_playwright
 # Light-theme audit: opens every page / modal / sheet in light mode, scans contrast + dark surfaces, saves screenshots.
 # python3 light_audit.py d|m [name-filter] [--sat]  (--sat: simulates a 47px iOS status bar to catch content hidden under it)   -> /tmp/light_audit/<vp>/*.jpg + results.json
-EXE = "/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE = "/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 SCAN = open('/app/memory/tests/light_scan.js').read()
 DB = {"users": {"a@test.com": {"id": "ua1", "email": "a@test.com", "password": "secret123", "confirmed": True}, "b@test.com": {"id": "ub1", "email": "b@test.com", "password": "secret123", "confirmed": True}, "s@test.com": {"id": "us1", "email": "s@test.com", "password": "secret123", "confirmed": True}},
       "profiles": {"ua1": {"id": "ua1", "username": "alice", "display_name": "Alice A"}, "ub1": {"id": "ub1", "username": "chellyoance", "display_name": "Verse Queen", "verified": True}, "us1": {"id": "us1", "username": "staffy", "display_name": "Staff S"}},

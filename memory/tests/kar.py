@@ -1,6 +1,6 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=EXE, args=['--autoplay-policy=no-user-gesture-required'])

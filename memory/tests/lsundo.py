@@ -1,6 +1,6 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 LIVE={'songs':'/tmp/live_songs.dot.html','lyrics':'/tmp/live_lyrics.dot.html','icons':'/tmp/live_icons.dot.html'}
 MOB=len(sys.argv)>1 and sys.argv[1]=='m'
 ok=0; bad=0
@@ -28,6 +28,19 @@ async def main():
         hd = await pg.evaluate("()=>{ const h=document.querySelector('.lsx-head'); const t=h.querySelector('.min-w-0.flex-1'); return {sw:h.scrollWidth,cw:h.clientWidth,tw:t.getBoundingClientRect().width}; }")
         chk('header fits', hd['sw']<=hd['cw']+1 and hd['tw']>=70, hd)
         await pg.screenshot(path=f'/tmp/lfh_head_{"m" if MOB else "d"}.png')
+        if MOB:
+            chk('phone: import/export folded into More', not await pg.locator('.lsx-head > [data-testid=ls-import]').is_visible() and await pg.locator('[data-testid=ls-more]').is_visible())
+            await pg.locator('[data-testid=ls-more]').click(); await pg.wait_for_timeout(300)
+            chk('More menu opens', await pg.locator('[data-testid=ls-more-menu]').is_visible())
+            await pg.screenshot(path='/tmp/lfh_more_m.png')
+            await pg.mouse.click(200,600); await pg.wait_for_timeout(250)
+            chk('tap outside closes', not await pg.locator('[data-testid=ls-more-menu]').is_visible())
+            await pg.locator('[data-testid=ls-more]').click(); await pg.wait_for_timeout(250)
+            await pg.locator('[data-testid=ls-more-export]').click(); await pg.wait_for_timeout(500)
+            chk('Export from More opens export', not await pg.locator('[data-testid=ls-more-menu]').is_visible() and await pg.evaluate("()=>!!document.querySelector('#modal *')"))
+            await pg.keyboard.press('Escape'); await pg.evaluate("()=>{ try{ closeModal(); }catch(e){} }"); await pg.wait_for_timeout(300)
+        else:
+            chk('desktop: import/export visible, no More', await pg.locator('.lsx-head > [data-testid=ls-import]').is_visible() and not await pg.locator('[data-testid=ls-more]').is_visible())
         # real typing at the end of line 2
         await pg.evaluate("""()=>{ const ta=document.getElementById('ls-write'); ta.focus(); const row=ta.children[1]; const r=document.createRange(); r.selectNodeContents(row); r.collapse(false); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }""")
         await pg.keyboard.type(' hello world', delay=40); await pg.wait_for_timeout(900)
@@ -51,7 +64,7 @@ async def main():
         await pg.keyboard.type(' yo', delay=40); await pg.wait_for_timeout(100)
         await pg.keyboard.press('Control+z'); await pg.wait_for_timeout(300)
         vd = await pg.evaluate("()=>document.getElementById('ls-write').value")
-        chk('Ctrl+Z undoes pending typing', 'yo' not in vd.split('\n')[1] and vd.split('\n')[1].rstrip()==vc.split('\n')[1].rstrip(), vd.split('\n')[1])
+        chk('Ctrl+Z undoes the word and its space', vd==vc, vd.split('\n')[1])
         await pg.keyboard.press('Control+Shift+z'); await pg.wait_for_timeout(300)
         ve = await pg.evaluate("()=>document.getElementById('ls-write').value")
         chk('Ctrl+Shift+Z redoes', ' yo' in ve.split('\n')[1], ve.split('\n')[1])

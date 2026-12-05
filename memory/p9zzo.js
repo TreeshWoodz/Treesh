@@ -128,7 +128,7 @@ document.addEventListener('click',e=>{ const t=e.target&&e.target.closest&&e.tar
   if(a==='sgp-ly-more'){ state._sgpLy=state._sgpLy===id?null:id; renderView(); return; }
   if(a==='sgp-sing'){ const cur=curSong(); if(!(cur&&cur.id===id)) playSong(s,[s,...sgpMore(s)]); state.showLyrics=true; state.npOpen=true; renderNP(); return; }
   if(a==='sgp-shuffle'){ const list=[s,...sgpMore(s)]; state.shuffle=true; playSong(s,list); toast('Shuffling '+s.artist,'Starting with '+s.title); return; }
-  if(a==='sgp-share'){ const url=location.origin+location.pathname+'#/song/'+encodeURIComponent(id), text=`Listen to \u201c${s.title}\u201d by ${s.artist} on Treesh`;
+  if(a==='sgp-share'){ const url=shareUrl('page',id), text=`Listen to \u201c${s.title}\u201d by ${s.artist} on Treesh`;
     if(navigator.share){ navigator.share({title:s.title,text,url}).catch(()=>{}); } else copyText(text+'\n'+url).then(ok=>toast(ok?'Song link copied':'Couldn\u2019t copy the link',s.title)); return; }
   if(a==='sgp-video'){ window.open('https://www.youtube.com/watch?v='+encodeURIComponent(s.videoId),'_blank','noopener'); return; } });
 

@@ -1,6 +1,6 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 MOBILE = len(sys.argv)>1 and sys.argv[1]=='m'
 STY = sys.argv[2].split(',') if len(sys.argv)>2 else ['chat','neon','type','note','term','comic','pola']
 async def main():

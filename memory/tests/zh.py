@@ -1,6 +1,6 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 async def drag(cdp, pg, x, y0, y1, steps, dt, dx=0):
     await cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y0}]})
     for i in range(1, steps+1):

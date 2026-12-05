@@ -1,0 +1,107 @@
+import asyncio, sys, json, time
+from playwright.async_api import async_playwright
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
+MOBILE = len(sys.argv)>1 and sys.argv[1]=='m'; T='m' if MOBILE else 'd'
+ok=0; bad=0
+def chk(n,c,x=''):
+    global ok,bad
+    if c: ok+=1; print('PASS',n)
+    else: bad+=1; print('FAIL',n,x)
+OB="()=>!!document.querySelector('#modal [data-ob-shell]')"
+BASE='http://localhost:3000/'
+async def ctxp(b,p,seed=''):
+    ctx = await (b.new_context(**p.devices['iPhone 13']) if MOBILE else b.new_context(viewport={'width':1400,'height':850}))
+    await ctx.add_init_script("if(!sessionStorage.getItem('__s')){ sessionStorage.setItem('__s','1'); localStorage.setItem('treesh_eco_ask','1'); %s }" % seed)
+    pg = await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); return ctx, pg, errs
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=EXE, args=['--autoplay-policy=no-user-gesture-required'])
+        ctx, pg, errs = await ctxp(b,p,"localStorage.setItem('treesh_profile',JSON.stringify({nickname:'Tess',birthday:'1990-01-01'}));")
+        await pg.goto(BASE); await pg.wait_for_timeout(4000)
+        ids = await pg.evaluate("()=>{ const s=SONGS.filter(x=>x.artistIds&&x.artistIds.length&&ARTIST_BY_ID[x.artistIds[0]]).slice(0,3); return {s:s.map(x=>[x.id,x.title,x.artist]), a:s[0].artistIds[0], an:ARTIST_BY_ID[s[0].artistIds[0]].name}; }")
+        # titles for a regular user
+        await pg.evaluate(f"()=>navigate('song','{ids['s'][0][0]}')"); await pg.wait_for_timeout(700)
+        chk('tab title on song page', await pg.title()==f"{ids['s'][0][1]} \u00b7 {ids['s'][0][2]} | Treesh", await pg.title())
+        await pg.evaluate(f"()=>navigate('artist','{ids['a']}')"); await pg.wait_for_timeout(700)
+        chk('tab title on Icon page', await pg.title()==f"{ids['an']} | Treesh", await pg.title())
+        await pg.evaluate("()=>navigate('library')"); await pg.wait_for_timeout(600)
+        chk('tab title back to Treesh', await pg.title()=='Treesh', await pg.title())
+        await pg.evaluate(f"()=>{{ playSong(SONG_BY_ID['{ids['s'][1][0]}'],SONGS); audio.muted=true; state.npOpen=true; renderNP(); }}"); await pg.wait_for_timeout(900)
+        chk('tab title while Now Playing is open', await pg.title()==f"{ids['s'][1][1]} \u00b7 {ids['s'][1][2]} | Treesh", await pg.title())
+        await pg.evaluate("()=>closeNP()"); await pg.wait_for_timeout(500)
+        chk('title resets after closing player', await pg.title()=='Treesh', await pg.title())
+        # share links
+        await pg.evaluate("()=>{ window.__sh=[]; navigator.share=d=>{ window.__sh.push(d.url); return Promise.resolve(); }; }")
+        await pg.evaluate(f"()=>navigate('song','{ids['s'][0][0]}')"); await pg.wait_for_timeout(700)
+        await pg.locator('[data-act=sgp-share]').first.click(); await pg.wait_for_timeout(300)
+        await pg.evaluate(f"()=>navigate('artist','{ids['a']}')"); await pg.wait_for_timeout(700)
+        await pg.locator('[data-act=ar-share]').first.click(); await pg.wait_for_timeout(300)
+        sh = await pg.evaluate("()=>window.__sh")
+        chk('song page shares a previewable link', any(u.endswith(f"?song={ids['s'][0][0]}&view=details") for u in sh), sh)
+        chk('Icon page shares a previewable link', any(u.endswith(f"?artist={ids['a']}") for u in sh), sh)
+        chk('regular user: no reminder ever', await pg.locator('[data-testid=guest-reminder]').count()==0)
+        await ctx.close()
+        # plain first visit still gets the welcome
+        ctx, pg, errs = await ctxp(b,p); await pg.goto(BASE); await pg.wait_for_timeout(3500)
+        chk('normal first visit: welcome shows as before', await pg.evaluate(OB)); await ctx.close()
+        # ---- guest from a song link
+        sid, stitle, sart = ids['s'][0]
+        ctx, pg, errs = await ctxp(b,p); await pg.goto(BASE+'?song='+sid); await pg.wait_for_timeout(4000)
+        chk('song link: no welcome on arrival', not await pg.evaluate(OB))
+        chk('song link: player open on that song', await pg.evaluate(f"()=>state.npOpen&&curSong()&&curSong().id==='{sid}'"))
+        chk('song link: tab title is the song', await pg.title()==f"{stitle} \u00b7 {sart} | Treesh", await pg.title())
+        await pg.evaluate("()=>{ audio.muted=true; }")
+        await pg.locator('[data-testid=now-playing-close-button]').click(); await pg.wait_for_timeout(300)
+        chk('closing the player brings the welcome back', await pg.evaluate(OB))
+        chk('welcome slides in (animated)', await pg.evaluate("()=>document.querySelector('#modal [data-ob-shell]').classList.contains('gs-in')"))
+        chk('player stays put underneath', await pg.evaluate("()=>state.npOpen"))
+        await pg.wait_for_timeout(500); await pg.screenshot(path=f'/app/memory/tests/_gs_welcome_{T}.jpg', quality=45)
+        await pg.locator('[data-testid=onboarding-skip]').click(); await pg.wait_for_timeout(900)
+        chk('Skip: welcome gone, then the close they asked for happens', not await pg.evaluate(OB) and not await pg.evaluate("()=>state.npOpen"))
+        chk('Skip: guest profile made', await pg.evaluate("()=>!!state.profile"))
+        await pg.evaluate("()=>nextTrack(true)"); await pg.wait_for_timeout(800)
+        chk('after Skip: next works (no full screen)', not await pg.evaluate(OB) and await pg.evaluate(f"()=>curSong().id!=='{sid}'"))
+        chk('after Skip: gentle reminder instead', await pg.locator('[data-testid=guest-reminder]').is_visible())
+        await pg.screenshot(path=f'/app/memory/tests/_gs_remind_{T}.jpg', quality=45)
+        await pg.locator('[data-testid=guest-reminder-dismiss]').click(); await pg.wait_for_timeout(600)
+        g = await pg.evaluate("()=>LS.get('treesh_gs',null)")
+        chk('dismiss snoozes 15 minutes', g and abs(g['snooze']-time.time()*1000-15*60e3)<60e3 and await pg.locator('[data-testid=guest-reminder]').count()==0, g)
+        await pg.evaluate("()=>nextTrack(true)"); await pg.wait_for_timeout(600)
+        chk('snoozed: no reminder on the next skip', await pg.locator('[data-testid=guest-reminder]').count()==0)
+        await pg.evaluate("()=>LS.set('treesh_gs',{on:1,snooze:Date.now()-1000})"); await pg.wait_for_timeout(21500)
+        chk('after 15 minutes it comes back by itself', await pg.locator('[data-testid=guest-reminder]').is_visible())
+        await pg.locator('[data-testid=guest-reminder-signup]').click(); await pg.wait_for_timeout(700)
+        chk('Sign up opens the account sheet', await pg.evaluate("()=>!!document.querySelector('[data-testid^=sb-auth], [data-testid=sb-auth-sheet], #modal [data-testid*=auth]')") , await pg.evaluate("()=>document.querySelector('#modal').innerHTML.slice(0,200)"))
+        chk('no page errors (song guest)', not errs, errs[:3]); await ctx.close()
+        # ---- guest from a song page link (?song=&view=details)
+        ctx, pg, errs = await ctxp(b,p); await pg.goto(BASE+'?song='+sid+'&view=details'); await pg.wait_for_timeout(4000)
+        chk('details link opens the Song Page', await pg.evaluate(f"()=>state.view==='song'&&state.param==='{sid}'") and '#/song/' in pg.url, pg.url)
+        chk('details link: no welcome, no auto play', not await pg.evaluate(OB) and not await pg.evaluate("()=>state.npOpen"))
+        await pg.evaluate("()=>navigate('library')"); await pg.wait_for_timeout(400)
+        chk('leaving the shared page brings the welcome', await pg.evaluate(OB) and await pg.evaluate("()=>state.view==='song'"))
+        await pg.locator('[data-testid=onboarding-skip]').click(); await pg.wait_for_timeout(900)
+        chk('Skip: then it goes where they tapped', await pg.evaluate("()=>state.view==='library'"))
+        await ctx.close()
+        # ---- guest from an Icon link: first play ok, next/queue gate
+        ctx, pg, errs = await ctxp(b,p); await pg.goto(BASE+'?artist='+ids['a']); await pg.wait_for_timeout(4000)
+        chk('Icon link opens the Icon page', await pg.evaluate(f"()=>state.view==='artist'&&state.param==='{ids['a']}'"))
+        chk('Icon link: tab title', await pg.title()==f"{ids['an']} | Treesh", await pg.title())
+        await pg.evaluate(f"()=>{{ const l=SONGS.filter(s=>(s.artistIds||[]).includes('{ids['a']}')); playSong(l[0],SONGS); audio.muted=true; }}"); await pg.wait_for_timeout(800)
+        chk('first play from the Icon page is fine', not await pg.evaluate(OB) and await pg.evaluate("()=>!!curSong()"))
+        cur = await pg.evaluate("()=>curSong().id")
+        await pg.evaluate("()=>{ state.npOpen=true; renderNP(); }"); await pg.wait_for_timeout(700)
+        await pg.evaluate("()=>{ const i=(state.index+1)%state.queue.length; loadIndex(i,state.queue,true); }"); await pg.wait_for_timeout(400)
+        chk('picking another song from the queue brings the welcome', await pg.evaluate(OB) and await pg.evaluate(f"()=>curSong().id==='{cur}'"))
+        await ctx.close()
+        ctx, pg, errs = await ctxp(b,p); await pg.goto(BASE+'?song='+sid); await pg.wait_for_timeout(4000)
+        await pg.evaluate("()=>{ audio.muted=true; }")
+        await pg.locator('[data-testid=now-playing-next-button]').first.click(); await pg.wait_for_timeout(400)
+        chk('Next button brings the welcome', await pg.evaluate(OB) and await pg.evaluate(f"()=>curSong().id==='{sid}'"))
+        await ctx.close()
+        # ---- old hash link
+        ctx, pg, errs = await ctxp(b,p); await pg.goto(BASE+'#/song/'+sid); await pg.wait_for_timeout(4000)
+        chk('old #/song link: no welcome on arrival', not await pg.evaluate(OB) and await pg.evaluate("()=>state.view==='song'"))
+        await ctx.close()
+        print('RESULT', ok, 'pass', bad, 'fail')
+        await b.close()
+asyncio.run(main())

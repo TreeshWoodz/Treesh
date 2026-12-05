@@ -1,6 +1,6 @@
 import asyncio, sys, json, time
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 MOBILE = len(sys.argv)>1 and sys.argv[1]=='m'
 async def main():
     async with async_playwright() as p:

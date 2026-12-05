@@ -7,7 +7,7 @@ LOG = """()=>{ window.__ev=[]; const rec=(n)=>window.addEventListener(n,e=>{ con
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell")
+        b = await p.chromium.launch(executable_path="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell")
         dev = p.devices['iPhone 13']
         ctx = await b.new_context(**dev)
         pg = await ctx.new_page()

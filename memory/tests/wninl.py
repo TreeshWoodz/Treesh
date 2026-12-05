@@ -1,6 +1,6 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 LIVE = {'songs':open('/tmp/live_songs.html').read(),'lyrics':open('/tmp/live_lyrics.html').read(),'icons':open('/tmp/live_icons.html').read()}
 MOBILE = len(sys.argv)>1 and sys.argv[1]=='m'
 SID = sys.argv[2] if len(sys.argv)>2 else 'marq-c-cherry'

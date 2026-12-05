@@ -1,6 +1,6 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 MOBILE = len(sys.argv)>1 and sys.argv[1]=='m'
 TAG='m' if MOBILE else 'd'
 TXT = "[Intro]\nYeah yeah\n\n[Hook: Chelly]\nWe up all night\nLights on bright\n\n[Verse 1: Chelly]\nFirst line here\nSecond line here\nThird one\n\n[Hook: Sav]\nWe up all night\nLights on bright\n\n[Verse 2: Sav]\nThird line\nFourth line\n\n[Bridge]\nSlow it down\n\n[Hook]\nWe up all night\n\n[Outro]\nBye"

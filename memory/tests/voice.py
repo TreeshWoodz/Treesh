@@ -1,6 +1,6 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 FAKE = """
 window.__sr={starts:0,stops:0,aborts:0,inst:0,live:null};
 class FakeSR{ constructor(){ __sr.inst++; this.continuous=false; this.interimResults=true; __sr.live=this; this._on=false; }

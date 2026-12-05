@@ -1,6 +1,6 @@
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 DB={"users":{"a@test.com":{"id":"ua1","email":"a@test.com","password":"secret123","confirmed":True}},"profiles":{"ua1":{"id":"ua1","username":"alice","display_name":"Alice A"}},"files":{}}
 SESS={"access_token":"tok_ua1","refresh_token":"ref_ua1","user":{"id":"ua1","email":"a@test.com"}}
 SNAP="()=>{ const p=state.profile||{}; const S=spNorm(p.space); return {nick:p.nickname, theme:S.theme, about:S.about, mood:S.mood.k, layout:S.layout, bg:S.bg.type+'/'+S.bg.local, card:S.card.style, blocks:S.blocks.length, hide:Object.keys(S.hide), font:S.font.h, spaceBg:(state.spaceBg||'').slice(0,22), lsProf:!!localStorage.getItem('treesh_profile'), user:!!sbUser()}; }"

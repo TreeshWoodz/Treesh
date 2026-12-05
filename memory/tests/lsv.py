@@ -1,6 +1,6 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 MOBILE = len(sys.argv)>1 and sys.argv[1]=='m'
 LIGHT = '--light' in sys.argv
 TAG = ('m' if MOBILE else 'd')+('l' if LIGHT else '')

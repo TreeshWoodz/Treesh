@@ -1,6 +1,6 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 LIVE = {'songs':open('/tmp/live_songs.dot.html').read(),'lyrics':open('/tmp/live_lyrics.dot.html').read(),'icons':open('/tmp/live_icons.dot.html').read()}
 ROWS="()=>[...document.querySelectorAll('#np-lyrics .wc-row, #np-lyrics .lyt-sec')].map(r=>r.classList.contains('lyt-sec')?'SEC '+r.textContent.trim().slice(0,40)+' vis='+(getComputedStyle(r).display!=='none'):(r.querySelector('.wc-name')||{}).textContent+' | '+((r.querySelector('.wc-av img')||{}).src?'IMG':'INI:'+(r.querySelector('.wc-av b')||{}).textContent)+' | '+((r.querySelector('.np-line')||{}).textContent||'').slice(0,50)).join('\\n')"
 async def main():

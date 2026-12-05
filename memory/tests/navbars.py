@@ -1,0 +1,100 @@
+import asyncio, sys
+from playwright.async_api import async_playwright
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
+ok=0; bad=0
+def chk(n,c,x=''):
+    global ok,bad
+    if c: ok+=1; print('PASS',n)
+    else: bad+=1; print('FAIL',n,x)
+INIT="localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem('treesh_eco_ask','1'); localStorage.setItem('treesh_profile',JSON.stringify({nickname:'Tess',birthday:'1990-01-01'}));"
+CLEAR="()=>{ document.querySelectorAll('#toast > *').forEach(e=>e.remove()); clearNavNotify(); }"
+async def page(b, mobile):
+    ctx = await (b.new_context(**b._pw.devices['iPhone 13']) if mobile else b.new_context(viewport={'width':1400,'height':850}))
+    await ctx.add_init_script(INIT)
+    pg = await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.goto('http://localhost:3000/'); await pg.wait_for_timeout(9000)
+    await pg.evaluate(CLEAR); await pg.wait_for_timeout(700)
+    return ctx, pg, errs
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=EXE); b._pw=p
+        # ---------- phone ----------
+        ctx, pg, errs = await page(b, True)
+        h0 = await pg.evaluate("()=>document.querySelector('header .topbar-surface').getBoundingClientRect().height")
+        await pg.evaluate("()=>toast('Saved to Liked','Talk About Me')"); await pg.wait_for_timeout(700)
+        chk('phone: alert shows in the top bar by default', await pg.locator('#nav-notif-row [data-testid=nav-notif-card]').is_visible())
+        chk('phone: no floating toast', await pg.locator('#toast [data-testid=toast]').count()==0)
+        await pg.evaluate(CLEAR); await pg.wait_for_timeout(700)
+        # player open covers the bars -> floating toast
+        await pg.evaluate("()=>{ playSong(SONGS[0],SONGS); state.npOpen=true; renderNP(); }"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("()=>toast('Queued','Next up')"); await pg.wait_for_timeout(500)
+        chk('phone: with the player covering the bars, alert floats on top instead', await pg.locator('#toast [data-testid=toast]').count()==1)
+        await pg.evaluate("()=>{ closeNP(); }"); await pg.wait_for_timeout(1200)
+        await pg.evaluate(CLEAR); await pg.wait_for_timeout(700)
+        # settings toggle
+        await pg.evaluate("()=>navigate('settings')"); await pg.wait_for_timeout(900)
+        chk('settings: old top-bar toggle is gone', await pg.locator('[data-testid=settings-toggle-notif-nav]').count()==0)
+        tg = pg.locator('[data-testid=settings-toggle-notif-bottom]')
+        chk('settings: bottom bar toggle exists', await tg.count()==1)
+        await tg.scroll_into_view_if_needed(); await tg.click(); await pg.wait_for_timeout(800)
+        chk('toggle saved', await pg.evaluate("()=>JSON.parse(localStorage.getItem('treesh_notif_bottom'))")==True)
+        chk('confirmation itself shows in the bottom bar', await pg.locator('#nav-notif-row-bottom [data-testid=nav-notif-card]').is_visible())
+        await pg.evaluate(CLEAR); await pg.wait_for_timeout(800)
+        await pg.evaluate("()=>navigate('home')"); await pg.wait_for_timeout(900)
+        nb0 = await pg.evaluate("()=>document.getElementById('mobile-nav').getBoundingClientRect()")
+        mini0 = await pg.evaluate("()=>{ const m=document.querySelector('#mini [data-mini-root]'); return m?m.getBoundingClientRect().top:null }")
+        await pg.evaluate("()=>toast('Added to playlist','Late Night')"); await pg.wait_for_timeout(800)
+        nb1 = await pg.evaluate("()=>document.getElementById('mobile-nav').getBoundingClientRect()")
+        card = pg.locator('#nav-notif-row-bottom [data-testid=nav-notif-card]')
+        chk('bottom: alert visible in the bottom bar', await card.is_visible())
+        cb = await card.bounding_box()
+        chk('bottom: bar grew upward, bottom edge stayed', nb1['top']<nb0['top']-30 and abs(nb1['bottom']-nb0['bottom'])<2, [nb0, nb1])
+        btn = await pg.evaluate("()=>document.querySelector('#mobile-nav .gl-bnav-item').getBoundingClientRect().top")
+        chk('bottom: card sits above the bar buttons, full width', cb['y']+cb['height']<=btn+1 and cb['width']>nb1['width']-50, [cb, nb1, btn])
+        mini1 = await pg.evaluate("()=>{ const m=document.querySelector('#mini .gl-mini'); return m?[m.getBoundingClientRect().top,m.getBoundingClientRect().bottom]:null }")
+        chk('bottom: alert sits above the docked mini player, which stays above the tabs', mini1 is None or (cb['y']+cb['height']<=mini1[0]+2 and mini1[1]<=btn+2), [cb, mini1, btn])
+        chk('top bar stays collapsed', abs(await pg.evaluate("()=>document.querySelector('header .topbar-surface').getBoundingClientRect().height")-h0)<3)
+        await pg.screenshot(path='/app/memory/tests/_nb_bottom.jpg', quality=50)
+        await pg.wait_for_timeout(4600)
+        nb2 = await pg.evaluate("()=>document.getElementById('mobile-nav').getBoundingClientRect()")
+        chk('bottom: closes by itself and bar shrinks back', abs(nb2['top']-nb0['top'])<3, [nb0, nb2])
+        # update banner goes to the chosen bar and stays
+        await pg.evaluate("()=>{ _ver.next={v:'zz9',notes:'Smoother player'}; verShow(); }"); await pg.wait_for_timeout(800)
+        up = pg.locator('#nav-notif-row-bottom [data-testid=update-banner]')
+        chk('update notice shows in the bottom bar', await up.is_visible())
+        chk('no separate floating update banner', await pg.locator('body > #vb-root').count()==0)
+        await pg.wait_for_timeout(5000)
+        chk('update notice stays until dismissed', await up.is_visible())
+        await pg.locator('[data-testid=update-banner-dismiss]').click(); await pg.wait_for_timeout(700)
+        chk('Later hides it', await pg.locator('[data-testid=update-banner]').count()==0 or not await pg.locator('[data-testid=update-banner]').is_visible())
+        chk('Later remembered for this session', await pg.evaluate("()=>sessionStorage.getItem('treesh_ver_later')")=='zz9')
+        chk('phone: no page errors', not errs, errs[:3])
+        await ctx.close()
+        # phone, default (top) update notice + toast while it's showing
+        ctx, pg, errs = await page(b, True)
+        await pg.evaluate("()=>{ _ver.next={v:'zz8',notes:'Smoother player'}; verShow(); }"); await pg.wait_for_timeout(800)
+        chk('update notice shows in the top bar by default', await pg.locator('#nav-notif-row [data-testid=update-banner]').is_visible())
+        await pg.screenshot(path='/app/memory/tests/_nb_upd_m.jpg', quality=50, clip={'x':0,'y':0,'width':390,'height':220})
+        await pg.evaluate("()=>toast('Saved to Liked','Talk About Me')"); await pg.wait_for_timeout(600)
+        chk('a new alert takes the spot for a moment', await pg.locator('#nav-notif-row [data-testid=nav-notif-card]').is_visible())
+        await pg.wait_for_timeout(4800)
+        chk('then the update notice comes back', await pg.locator('#nav-notif-row [data-testid=update-banner]').is_visible())
+        chk('phone 2: no page errors', not errs, errs[:3])
+        await ctx.close()
+        # ---------- desktop ----------
+        ctx, pg, errs = await page(b, False)
+        await pg.evaluate("()=>toast('Saved to Liked','Talk About Me')"); await pg.wait_for_timeout(600)
+        chk('desktop: alert in the top bar', await pg.locator('#nav-notif .nav-notif-card').is_visible())
+        chk('desktop: no floating toast', await pg.locator('#toast [data-testid=toast]').count()==0)
+        await pg.evaluate(CLEAR); await pg.wait_for_timeout(600)
+        await pg.evaluate("()=>{ state.notifInBottom=true; toast('Queued','Next up'); }"); await pg.wait_for_timeout(600)
+        chk('desktop: bottom-bar setting still uses the top bar', await pg.locator('#nav-notif .nav-notif-card').is_visible())
+        await pg.evaluate(CLEAR); await pg.wait_for_timeout(600)
+        await pg.evaluate("()=>{ _ver.next={v:'zz7',notes:'Smoother player'}; verShow(); }"); await pg.wait_for_timeout(900)
+        chk('desktop: update notice in the top bar', await pg.locator('#nav-notif-row [data-testid=update-banner]').is_visible())
+        await pg.screenshot(path='/app/memory/tests/_nb_upd_d.jpg', quality=50, clip={'x':240,'y':0,'width':1160,'height':220})
+        chk('desktop: no page errors', not errs, errs[:3])
+        await ctx.close()
+        await b.close()
+    print('RESULT', ok, 'pass', bad, 'fail')
+asyncio.run(main())

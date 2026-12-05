@@ -1,6 +1,6 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE='/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell'
+EXE='/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell'
 MOB=len(sys.argv)>1 and sys.argv[1]=='m'
 S='''() => { const h=document.querySelector('[data-testid="artist-hero"]'); if(!h) return 'no hero'; const bg=h.querySelector('.ar-hero-bg'), im=bg&&bg.querySelector('.ar-hero-photo'); const r=e=>{const b=e.getBoundingClientRect(); return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)];};
  const cs=im?getComputedStyle(im):null; return {hero:r(h),bg:r(bg),img:im?r(im):null,nat:im?[im.naturalWidth,im.naturalHeight]:null,pos:cs&&cs.objectPosition,fit:cs&&cs.objectFit,h:cs&&cs.height,tr:cs&&cs.transform,bgtr:getComputedStyle(bg).transform,cls:h.className,fit2:bg.dataset.fit,shown:bg.dataset.shown,pm:bg.dataset.posM,src:im&&im.currentSrc.slice(0,90)}; }'''

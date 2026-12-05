@@ -1,6 +1,6 @@
 import asyncio, json, sys, time
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 U=lambda i,e:{"id":i,"email":e,"password":"secret123","confirmed":True}
 now=int(time.time()*1000)
 iso=lambda ms:time.strftime('%Y-%m-%dT%H:%M:%S.000Z',time.gmtime(ms/1000))

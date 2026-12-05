@@ -1,6 +1,6 @@
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 DB={"users":{"a@test.com":{"id":"ua1","email":"a@test.com","password":"secret123","confirmed":True},"b@test.com":{"id":"ub1","email":"b@test.com","password":"secret123","confirmed":True},"s@test.com":{"id":"us1","email":"s@test.com","password":"secret123","confirmed":True}},
     "profiles":{"ua1":{"id":"ua1","username":"alice","display_name":"Alice A"},"ub1":{"id":"ub1","username":"bobby","display_name":"Bobby B"},"us1":{"id":"us1","username":"staffy","display_name":"Staff S"}},"files":{},"mod":{"us1":{"role":"admin"}}}
 SESS={"access_token":"tok_ua1","refresh_token":"ref_ua1","user":{"id":"ua1","email":"a@test.com"}}

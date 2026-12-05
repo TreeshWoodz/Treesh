@@ -1,7 +1,7 @@
 import asyncio, sys, json, urllib.request
 from playwright.async_api import async_playwright
 # Push UI self-test. Needs: node /app/memory/tests/push_dev.mjs (port 8791) + the static server on :3000
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 DEV='http://localhost:8791'
 DB={"users":{"a@test.com":{"id":"ua1","email":"a@test.com","password":"secret123","confirmed":True},"s@test.com":{"id":"us1","email":"s@test.com","password":"secret123","confirmed":True}},
     "profiles":{"ua1":{"id":"ua1","username":"alice","display_name":"Alice A"},"us1":{"id":"us1","username":"staffy","display_name":"Staff S"}},"files":{},"mod":{"us1":{"role":"admin"}},

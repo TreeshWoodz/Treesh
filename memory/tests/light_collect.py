@@ -1,7 +1,7 @@
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 # Collects every class (and id) used inside each dark-by-design panel, in dark mode, across its states -> /app/memory/light_classes.json
-EXE = "/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE = "/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 DB = {"users": {"a@test.com": {"id": "ua1", "email": "a@test.com", "password": "secret123", "confirmed": True}, "b@test.com": {"id": "ub1", "email": "b@test.com", "password": "secret123", "confirmed": True}, "s@test.com": {"id": "us1", "email": "s@test.com", "password": "secret123", "confirmed": True}},
       "profiles": {"ua1": {"id": "ua1", "username": "alice", "display_name": "Alice A"}, "ub1": {"id": "ub1", "username": "chellyoance", "display_name": "Verse Queen", "verified": True}, "us1": {"id": "us1", "username": "staffy", "display_name": "Staff S"}},
       "files": {}, "mod": {"us1": {"role": "admin"}}}

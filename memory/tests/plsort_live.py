@@ -1,7 +1,7 @@
 # Playlist sort & filters (local build, guest profile, catalog from /content).
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-EXE = "/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE = "/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 fails = []
 def ok(c, m):
     print(('  ok   ' if c else '  FAIL ') + m)

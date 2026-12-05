@@ -1,7 +1,7 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
 # Voice mic regression: mock SpeechRecognition that (like iOS/Android) hangs when an instance is reused; Type/Tips clickable over the orb.
-EXE="/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell"
+EXE="/pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell"
 MOCK = r"""
 window.__sr={made:0,starts:0,live:null};
 class FakeSR{ constructor(){ this.used=false; this.on=false; __sr.made++; }
