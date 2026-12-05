@@ -33,7 +33,7 @@ async def run(b,w,h,mob,tag):
     await pg.locator('[data-testid="ps-look-clear"]').click(); await pg.wait_for_timeout(500)
     await pg.locator('[data-testid="ps-fx-pixel"]').click(); await pg.wait_for_timeout(400)
     await pg.evaluate("()=>{ psSet('pixel',60); psQueue(); }"); await pg.wait_for_timeout(900)
-    ck(f'{tag} pixelate works',await pg.evaluate("()=>{ const c=document.getElementById('cv-canvas'), x=c.getContext('2d'), a=x.getImageData(10,10,1,1).data.join(), b2=x.getImageData(11,11,1,1).data.join(); return a===b2; }"))
+    ck(f'{tag} pixelate works',await pg.evaluate("()=>{ const c=document.getElementById('cv-canvas'), x=c.getContext('2d'), a=x.getImageData(2,2,1,1).data.join(), b2=x.getImageData(9,9,1,1).data.join(), f=x.getImageData(2,2,1,1).data.join()!==x.getImageData(c.width-3,c.height-3,1,1).data.join(); return a===b2&&f; }"))
     await pg.evaluate("()=>{ psSet('pixel',0); psQueue(); }")
     ck(f'{tag} no errors',not errs,errs[:3])
     await ctx.close()
