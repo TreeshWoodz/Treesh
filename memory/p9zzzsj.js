@@ -32,3 +32,5 @@ document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.tar
   if(b.dataset.act==='setj-go'){ e.preventDefault(); e.stopImmediatePropagation(); state.setQ=''; state.settingsTab=b.dataset.val; renderView(); scrollTo({top:0,behavior:'smooth'}); return; }
   if(b.dataset.act==='setj-clear'){ e.preventDefault(); e.stopImmediatePropagation(); state.setQ=''; renderView(); return; }
   if(state.setQ){ state.setQ=''; } },true);
+/* Surface colors were removed from Settings: clear any saved ones so they don't stick with no way to change them */
+try{ if(state.navColor||state.topbarColor||state.rowColor){ state.navColor=state.topbarColor=state.rowColor=''; LS.set('treesh_nav_color',''); LS.set('treesh_topbar_color',''); LS.set('treesh_row_color',''); applyCustomColors(); } }catch(e){}

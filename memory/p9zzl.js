@@ -1,3 +1,4 @@
+function pfaFH(){ let d=pfaFH.d; if(!d||!d.isConnected){ d=pfaFH.d=document.createElement('div'); d.setAttribute('aria-hidden','true'); d.style.cssText='position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none'; document.body.appendChild(d); } return d.offsetHeight||innerHeight; }
 /* ---------- P9zzl: profiles — every profile opens as a sheet between the top bar and the nav bar (the profile itself), full screen fills the page with Profile / Stats / Activity (swipe on phones), public Magic Markup ---------- */
 const PFP_PAGES=[['profile','Profile','user-round'],['stats','Stats','chart-no-axes-column'],['activity','Activity','activity']];
 const PFP_ACT=['favorites','lyrics','disliked','playlists'], SXP_STATS=['listening','badges'];
@@ -20,7 +21,7 @@ function pfBarRect(el){ if(!el||getComputedStyle(el).display==='none') return nu
   const hit=document.elementsFromPoint(x,y).find(e=>!e.closest('#profile,#sx-root,#ntb-root,#toast'));
   return hit&&el.contains(hit)?r:null; }
 function pfBars(){ const de=document.documentElement, hb=pfBarRect(document.querySelector('#app .gl-main > header')), nb=pfBarRect(document.getElementById('mobile-nav')), ab=innerWidth>=1024?pfBarRect(document.querySelector('#app aside.nav-glass')):null;
-  de.style.setProperty('--pfa-t',(hb?Math.max(0,Math.round(hb.bottom)):0)+'px'); de.style.setProperty('--pfa-b',(nb?Math.max(0,Math.round(innerHeight-nb.top)):0)+'px'); de.style.setProperty('--pfa-l',(ab?Math.round(ab.right):0)+'px'); }
+  de.style.setProperty('--pfa-t',(hb?Math.max(0,Math.round(hb.bottom)):0)+'px'); de.style.setProperty('--pfa-b',(nb?Math.max(0,Math.round(pfaFH()-nb.top)):0)+'px'); de.style.setProperty('--pfa-l',(ab?Math.round(ab.right):0)+'px'); }
 /* grow / shrink smoothly between the sheet and full screen, even when the panel is rebuilt */
 function pfxMorph(sel,fn){ const el=document.querySelector(sel), r=el&&el.getBoundingClientRect(), rad=el?getComputedStyle(el).borderRadius:''; fn(); const n=document.querySelector(sel);
   if(!r||!n||matchMedia('(prefers-reduced-motion: reduce)').matches) return; const W=document.documentElement.clientWidth, H=document.documentElement.clientHeight, s=n.style, P={top:r.top,left:r.left,bottom:H-r.bottom,right:W-r.right};

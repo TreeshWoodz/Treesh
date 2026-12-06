@@ -41,7 +41,7 @@ function appEnter(swap){
 hideSplash=function(){
   const s=document.getElementById('app-splash'); if(!s||s._hiding) return; s._hiding=true;
   const wait=Math.max(0,500-(Date.now()-__splashStart));
-  const go=()=>{ s.classList.add('splash-hide'); window.__aeRan=true; try{ appEnter(false); }catch(e){} setTimeout(()=>{ try{ s.remove(); }catch(e){} const q=window.__nbQ; window.__nbQ=null; if(q) setTimeout(()=>{ try{ if(!navNotify(q[0],q[1],q[2])) toast(q[0],q[1],q[2]); }catch(e){} },260); },620); };
+  const go=()=>{ s.classList.add('splash-hide'); window.__aeRan=true; requestAnimationFrame(()=>requestAnimationFrame(()=>{ try{ appEnter(false); }catch(e){} })); setTimeout(()=>{ try{ s.remove(); }catch(e){} const q=window.__nbQ; window.__nbQ=null; if(q) setTimeout(()=>{ try{ if(!navNotify(q[0],q[1],q[2])) toast(q[0],q[1],q[2]); }catch(e){} },260); },620); };
   setTimeout(()=>{ if(window.__splashDone) window.__splashDone(go); else go(); },wait);
 };
 const _init9zzzx=init;
