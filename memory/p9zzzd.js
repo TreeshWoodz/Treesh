@@ -8,7 +8,7 @@ function zhtGlance(){ const i=zhSignIdx(), m=zhMoon(); if(i==null) return `<div 
     <div class="zht-chips"><span><i data-lucide="moon"></i>${esc(m.name)} \u00b7 ${Math.round(m.illum*100)}%</span><span><i data-lucide="hash"></i>Lucky ${num}</span><span><i class="zht-dot" style="background:${col[1]}"></i>${esc(col[0])}</span></div></div>`; }
 function zhtCard(){ return `<div class="zht" data-testid="thing-spotlight-zodiac"><button type="button" data-act="zh-open" data-testid="game-open-zodiac" class="zht-hit press" aria-label="Open Stars by Treesh"></button>
   <div class="zht-cover">${img(ZHT_ART.cover,'h-full w-full object-cover')}</div>
-  <div class="zht-body"><div class="zht-top"><span class="zht-logo">${img(ZHT_ART.logo,'h-full w-full object-cover')}</span><span class="min-w-0"><small>Treesh Mystic</small><h3>Stars by Treesh</h3></span></div>
+  <div class="zht-body"><div class="zht-top"><span class="zht-logo">${img(ZHT_ART.logo,'h-full w-full object-cover')}</span><span class="min-w-0"><h3>Stars by Treesh</h3></span></div>
    <p class="zht-d">Daily readings, moon phases, numerology, fortunes and compatibility. Written in the stars, made for you.</p>
    <p class="zht-k">At a glance \u00b7 ${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</p>${zhtGlance()}
    <span class="zht-cta"><i data-lucide="sparkles"></i>Open your stars</span></div></div>`; }

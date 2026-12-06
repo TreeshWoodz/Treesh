@@ -1,0 +1,42 @@
+import asyncio, json
+from modpow import db, init, chk, newpage, EXE
+import modpow
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=EXE)
+        ctx, pg = await newpage(b,p,init(db(),'us1','s@test.com',{"nickname":"Staff S","username":"staffy","usernameSynced":"staffy","birthday":"1990-01-01"}))
+        await pg.evaluate("()=>sxOpenProfile('alice')"); await pg.wait_for_timeout(2000)
+        await pg.screenshot(path='/tmp/lim_0.png'); await pg.evaluate("()=>document.querySelector('[data-testid=user-profile-edit]').click()"); await pg.wait_for_timeout(900)
+        chk('limits tile', await pg.locator('[data-testid=mod-quick-action-limits]').count()==1)
+        await pg.locator('[data-testid=mod-quick-action-limits]').click(); await pg.wait_for_timeout(1200)
+        chk('limits panel', await pg.locator('[data-testid=mod-panel-limits] [data-testid=lim-toggle-studios]').count()==1)
+        for k in ['studios','eq','search']:
+            await pg.locator(f'[data-testid=lim-toggle-{k}]').click(); await pg.wait_for_timeout(250)
+        chk('toggles on', await pg.locator('.lim-chip.on').count()==3)
+        r=pg.locator('#mod-lim-reason')
+        if await r.count(): await r.fill('Spamming the studio')
+        await pg.screenshot(path='/tmp/lim_admin.png')
+        await pg.locator('[data-testid=lim-save]').click(); await pg.wait_for_timeout(1500)
+        d=await pg.evaluate("()=>JSON.parse(localStorage.getItem('__mock_sb_db')).mod.ua1")
+        chk('saved', d and d.get('limits') and sorted(d['limits']['keys'])==['eq','search','studios'], d)
+        chk('current banner', await pg.locator('[data-testid=lim-current]').count()==1)
+        dbv=await pg.evaluate("()=>localStorage.getItem('__mock_sb_db')")
+        await ctx.close()
+        ctx2, pg2 = await newpage(b,p,init(json.loads(dbv),'ua1','a@test.com',{"nickname":"Alice A","username":"alice","usernameSynced":"alice","birthday":"1990-01-01"}))
+        await pg2.wait_for_timeout(2500)
+        chk('user gets limits', await pg2.evaluate("()=>!!limCur()&&limCur().keys.length===3"))
+        await pg2.evaluate("()=>navigate('studios')"); await pg2.wait_for_timeout(700)
+        chk('studios blocked', await pg2.evaluate("()=>state.view!=='studios'") and await pg2.locator('[data-testid=restricted-modal]').count()==1)
+        chk('reason shown', 'Spamming' in (await pg2.locator('[data-testid=restricted-reason]').inner_text()))
+        await pg2.screenshot(path='/tmp/lim_user.png')
+        await pg2.locator('[data-testid=restricted-ok]').click(); await pg2.wait_for_timeout(500)
+        await pg2.evaluate("()=>openSearch()"); await pg2.wait_for_timeout(500)
+        chk('search blocked', await pg2.evaluate("()=>!state.searchOpen") and await pg2.locator('[data-testid=restricted-modal]').count()==1)
+        await pg2.evaluate("()=>limClose()"); await pg2.wait_for_timeout(400)
+        await pg2.evaluate("()=>navigate('artists')"); await pg2.wait_for_timeout(600)
+        chk('other pages fine', await pg2.evaluate("()=>state.view==='artists'"))
+        chk('nav marked', await pg2.locator('.lim-locked').count()>=1)
+        print('RESULT',modpow.ok,'pass',modpow.bad,'fail')
+        await b.close()
+asyncio.run(main())

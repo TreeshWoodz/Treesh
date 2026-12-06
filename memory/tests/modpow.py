@@ -99,4 +99,4 @@ async def main():
         chk('their device applies all edits', r[0]=='1999-07-04' and r[1]==['pl_y'] and r[2]==['s2'] and r[3]=='me' and r[4] is None and r[5] is None and r[6]=='1', r)
         await ctx.close(); await b.close()
     print('RESULT',ok,'pass',bad,'fail')
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())

@@ -7,7 +7,7 @@ const _rslSb=rpSlides; rpSlides=function(S){ const L=_rslSb.apply(this,arguments
     const notes=Array.from({length:7},(_,k)=>`<i style="--x:${8+k*13}%;--t:${7+R(k+21)*5}s;--d:${-R(k+31)*10}s;--r:${(R(k+41)*40-20).toFixed(0)}deg" data-lucide="${['music-2','music','music-4','sparkle'][k%4]}"></i>`).join('');
     const word=(w,o)=>[...w].map((c,j)=>`<span style="--j:${j+o}">${c}</span>`).join('');
     L[i].h=`<div class="rpw" data-testid="replay-intro">
-      <div class="rpw-rays" aria-hidden="true"></div><div class="rpw-stars" aria-hidden="true">${stars}</div><div class="rpw-notes" aria-hidden="true">${notes}</div>
+      <div class="rpw-rays" aria-hidden="true"></div><div class="rpw-stars" aria-hidden="true">${stars}</div>
       <div class="rpw-stagearea" aria-hidden="true"><div class="rpw-vinyl"><span class="rpw-groove"></span><span class="rpw-label">${cov?img(cov,'h-full w-full object-cover','loading="eager" alt=""').replace('loading="lazy" ',''):''}</span><span class="rpw-shine"></span></div>
         <div class="rpw-orbit">${faces.map((f,k)=>`<span style="--i:${k};--n:${faces.length}">${img(f,'h-full w-full object-cover','alt=""').replace('loading="lazy"','loading="eager"')}</span>`).join('')}</div></div>
       <div class="rpw-copy"><p class="rpw-kick">${esc(S.name||'Hey')}, it&rsquo;s time.</p>

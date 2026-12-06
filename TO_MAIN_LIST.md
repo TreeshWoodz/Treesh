@@ -1,23 +1,22 @@
 # Files to copy into treeshwoodz/treesh, branch main
 
-Made 2026-10-15 18:24 UTC, against main at `f5c5228 2026-10-15 11:14:45 -0400 Update song: Cherry — Marq C x Chelly Banqz`.
+Made 2026-12-06 17:17 UTC, against main at `5e5e42a 2026-12-05 17:36:29 -0500 Update version.json`.
 Copy everything inside `to_main/` into the root of main, keeping the folders. Paths below are the same on main.
 
-## New on main (0)
-- (none)
+## New on main (1)
+- `netlify/edge-functions/share-preview.mjs`
 
 ## Replace the version on main (2)
 - `index.html`
 - `version.json`
 
 
-## Already the same on main, nothing to do (117)
+## Already the same on main, nothing to do (116)
 - `apple-touch-icon.png`
 - `favicon.ico`
 - `manifest.webmanifest`
 - `netlify/functions/deploy-succeeded.mjs`
 - `netlify/functions/icon.mjs`
-- `netlify/functions/push.mjs`
 - `netlify/push-lib.mjs`
 - `privacy.html`
 - `support.html`
@@ -28,8 +27,8 @@ Copy everything inside `to_main/` into the root of main, keeping the folders. Pa
 - `content/help/m/` (49 files)
 - `icons/` (7 files)
 
-## Changed on main since the last export: NOT included, needs a hand merge (0)
-- (none)
+## Changed on main since the last export: NOT included, needs a hand merge (1)
+- `netlify/functions/push.mjs`
 
 ## Not shipped on purpose
 - `_sbtest.html`: test page for the mock database
