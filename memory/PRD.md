@@ -175,3 +175,13 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Last: Magic Markup desktop sidebar/top-bar customization.
 
 - 2026-12: Quick sign in redesigned Snapchat-style: the saved-account picker fills the sign-in popup, swipe sideways through up to 3 recent accounts, tap one and enter the password only (p9zzzsg). Sign-in/out loading screen uses the Treesh top-bar logo (p9zzzse). Test: tests/_qs.py 15/15.
+
+## Dec 2026 update
+- Mobile popups (p9zzzso): queue-style sheets between top/bottom bars, back arrow + cover/icon + title, own scroll body, page slides out left, swipe right / bar tap close, top bar pinned, tracks toast height, player-aware (sits under NP header). Desktop unchanged.
+- Treesh Connect (p9zzzsq): Cast Web Sender SDK (Default Media Receiver, sender-driven queue), AirPlay (webkitShowPlaybackTargetPicker), Remote Playback API fallback, in-player sheet, unsupported/mirroring help, cast metadata + absolute mediaSession artwork. Tests: tests/_tc.py (stubbed SDK) 31/31.
+- Double-tap own profile name/bio/avatar/banner/status/song to edit (p9zzzsr). tests/_pfq.py.
+- Settings: Surface colors removed, transparent tabs bar. Magic Markup More menu labels fixed. Splash greeting fades out; smoother splash exit. Instrum sticky transport: no black block. iOS PWA profile bottom offset uses fixed-layer height.
+- OG/Twitter preview image -> https://ik.imagekit.io/treesh/IMG_7897.png (1254x1254).
+## Backlog
+- P0: PhotoCap -> full photo+video media studio (multi-track timeline, trims/splits, transitions, titles, keyframes, color looks, speed, music, export) — designed, NOT built yet.
+- P1: Face ID password fill; Remaining popups with duplicate headers (iteration_41); Song info popup title outside player.
