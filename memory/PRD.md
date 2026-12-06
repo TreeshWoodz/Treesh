@@ -147,3 +147,31 @@ Seed: `localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem(
 - THE REPLAY: only Icons + custom-music artists counted; Replay is now its own interactive What's New slide (wnr 8/0, replay 34/0). Removed "Sing, write..." subtitle.
 - Backlog: Instrum full DAW (import/edit tracks + custom music, premium DAW features); icons profile banner image issue (needs details/screenshot); Magic Markup sidebar/top-bar customisation (last).
 - Dec 5 2026: Sticky notes 2.0 (p9zzzs7): stick many notes anywhere on screen (per page or every page), drag + resize, persist; double click/tap any note (or the Sticky note widget) opens the Sticky notes board (new/edit/colour/page/unstick/delete, "stick a copy" for widget notes). stk.py 24/0.
+
+## Session 2026-12-06 (p9zzzs9 → p9zzzsh)
+Done (self-tests + testing agent iteration_40 ≈95% pass):
+- p9zzzs9: admin "Limits" tile restricts pages/tools/features per user (SQL supabase_update_p9zzzs9.sql: moderation.limits, staff_get_limits/staff_set_limits/my_limits); restricted modal + locked nav.
+- Weather widget two-column layout when wide (container queries, p9zzzi.css).
+- p9zzzsa: Magic Markup polish: tap section → tap again edits element, Esc steps back, undo/redo (Ctrl+Z), coach chip, calmer section chrome, looks grid.
+- p9zzzsb: Replay slide fills What's New row; new wondrous intro (vinyl, rays, orbit faces, letter reveal); no music-note icons.
+- p9zzzsc: Profile settings in a popup (Change theme at top); decor item list with remove / remove all / remove code; mobile bottom bar stays (hidden only when maximized), dims except profile pic, shows the viewed person's avatar, tapping a page closes the profile first.
+- p9zzzsd: game/thing like-dislike + filters; Library "Top songs"; Icons sort/filter chips; Top Tracks week/month/year dropdown.
+- p9zzzse: Style-my-space popup draggable + minimize + put-back; sign in/out curtain; hideable Models teaser; zodiac uses accent (toggle to sign color); "Treesh Mystic" removed.
+- p9zzzsf: PhotoCap Set-filter black bug fixed; drawings become their own layers (on top of stickers), New drawing layer button, live stroke overlay; draw layers named.
+- p9zzzsg: People search: recent people, filters, quick Add, exact match.
+- p9zzzsh: PhotoCap Cards (postcard/wall/page): animated text, effects, Magic Ink replay, Treesh song or audio link, share live link #/card/ID (SQL supabase_update_p9zzzsh.sql: public.cards), save video (MediaRecorder).
+- Live site = GitHub main (treeshwoodz/treesh); latest export in /app/to_main (see /app/TO_MAIN_LIST.md). User must upload it + run the two new SQL files.
+
+## Backlog (user asked, not done yet)
+- P0 Mobile profiles: back button inside someone's activity/stats should go back, not close profile.
+- P0 Space popup drag: only top blank area moves it; grab line drags down to minimize/close; snap-back/close indicator when moved.
+- P0 Games filters missing on What's Next / This or That heroes; allow like/dislike for them.
+- P1 Magic Markup: apply theme to ALL or selected pages; mobile toolbar tooltips + labels in overflow menu.
+- P1 Settings page reorganization (customizations scattered).
+- P1 Instrum: audio tracks above beat tracks; full DAW mode (import/cut/arrange).
+- P1 Numerology: ask for full real name (first/middle/last) with accuracy warning.
+- P1 Users tab: browse grid of all accounts, new/old filters, add/block from list, block + report functions.
+- P2 Test-report leftovers: Models teaser X overlaps "Take a peek"; Replay mobile cropping; use display name in Replay kicker.
+- Last: Magic Markup desktop sidebar/top-bar customization.
+
+- 2026-12: Quick sign in redesigned Snapchat-style: the saved-account picker fills the sign-in popup, swipe sideways through up to 3 recent accounts, tap one and enter the password only (p9zzzsg). Sign-in/out loading screen uses the Treesh top-bar logo (p9zzzse). Test: tests/_qs.py 15/15.

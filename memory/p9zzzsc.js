@@ -25,3 +25,14 @@ document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.tar
   if(a==='dcx-code'){ L.html=''; L.css=''; dcRefresh(true); toast('Code removed','Tap Save to keep the change'); return; } },true);
 /* tapping your own sticker outside the editor opens it, ready to move or remove */
 document.addEventListener('click',e=>{ const st=e.target&&e.target.closest&&e.target.closest('#profile-scroll:not(.dc-editing) .dc-st'); if(!st||!state.profileOpen||document.getElementById('sx-root')) return; e.preventDefault(); e.stopPropagation(); const i=+st.dataset.i, v=document.getElementById('profile-scroll').dataset.dcView||dcView(); spEdOpen('decor'); setTimeout(()=>{ _dcEdDev=v; _dcSel=i; dcRefresh(true); },60); },true);
+/* mobile: while a profile is open the bottom bar dims (your/their picture stays bright); tapping a page closes the profile first */
+function pfnOpen(){ return !!(document.getElementById('profile-panel')||document.getElementById('sx-root')); }
+document.addEventListener('click',e=>{ if(innerWidth>1023) return; const b=e.target&&e.target.closest&&e.target.closest('#mobile-nav [data-testid^="nav-mobile-"]'); if(!b||!pfnOpen()||b.dataset.testid==='nav-mobile-profile') return; e.preventDefault(); e.stopImmediatePropagation();
+  try{ if(document.getElementById('sx-root')) sxClose(); }catch(x){} try{ if(state.profileOpen) closeProfile(); }catch(x){} setTimeout(pfnSync,300); },true);
+function pfnSync(){ const nb=document.querySelector('#mobile-nav [data-testid="nav-mobile-profile"]'); if(!nb) return; let o=nb.querySelector('.pfn-them'); const d=document.getElementById('sx-root')&&typeof _sxV!=='undefined'&&_sxV&&_sxV.d;
+  if(d&&d.username){ const h=sxAv(d,'pfn-av'); if(!o){ nb.style.position='relative'; nb.insertAdjacentHTML('beforeend',`<span class="pfn-them" data-testid="nav-mobile-profile-them">${h}</span>`); } else if(o.dataset.u!==d.username) o.innerHTML=h; o=nb.querySelector('.pfn-them'); if(o) o.dataset.u=d.username; }
+  else if(o) o.remove(); document.documentElement.classList.toggle('pfn-lock',pfnOpen()); }
+const _sxRSc=sxRender; sxRender=function(){ const r=_sxRSc.apply(this,arguments); pfnSync(); return r; };
+const _sxCSc=sxClose; sxClose=function(){ const r=_sxCSc.apply(this,arguments); setTimeout(pfnSync,320); return r; };
+const _rpfSc2=renderProfile; renderProfile=function(){ const r=_rpfSc2.apply(this,arguments); pfnSync(); return r; };
+const _cpSc2=closeProfile; closeProfile=function(){ const r=_cpSc2.apply(this,arguments); setTimeout(pfnSync,320); return r; };
