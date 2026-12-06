@@ -32,7 +32,27 @@ document.addEventListener('click',e=>{ if(innerWidth>1023) return; const b=e.tar
 function pfnSync(){ const nb=document.querySelector('#mobile-nav [data-testid="nav-mobile-profile"]'); if(!nb) return; let o=nb.querySelector('.pfn-them'); const d=document.getElementById('sx-root')&&typeof _sxV!=='undefined'&&_sxV&&_sxV.d;
   if(d&&d.username){ const h=sxAv(d,'pfn-av'); if(!o){ nb.style.position='relative'; nb.insertAdjacentHTML('beforeend',`<span class="pfn-them" data-testid="nav-mobile-profile-them">${h}</span>`); } else if(o.dataset.u!==d.username) o.innerHTML=h; o=nb.querySelector('.pfn-them'); if(o) o.dataset.u=d.username; }
   else if(o) o.remove(); document.documentElement.classList.toggle('pfn-lock',pfnOpen()); }
-const _sxRSc=sxRender; sxRender=function(){ const r=_sxRSc.apply(this,arguments); pfnSync(); return r; };
+const _sxRSc=sxRender; sxRender=function(){ const r=_sxRSc.apply(this,arguments); pfnSync(); requestAnimationFrame(pftTop); return r; };
 const _sxCSc=sxClose; sxClose=function(){ const r=_sxCSc.apply(this,arguments); setTimeout(pfnSync,320); return r; };
-const _rpfSc2=renderProfile; renderProfile=function(){ const r=_rpfSc2.apply(this,arguments); pfnSync(); return r; };
+const _rpfSc2=renderProfile; renderProfile=function(){ const r=_rpfSc2.apply(this,arguments); pfnSync(); requestAnimationFrame(pftTop); return r; };
 const _cpSc2=closeProfile; closeProfile=function(){ const r=_cpSc2.apply(this,arguments); setTimeout(pfnSync,320); return r; };
+/* Profile back stack: back returns to the profile (and spot) you came from instead of closing everything */
+let _sxStk=[], _sxBackGo=false;
+const _sxOPsc=sxOpenProfile; sxOpenProfile=function(u){ const cur=_sxV&&_sxV.d&&_sxV.d.username, nu=String(u||'').replace(/^@+/,'').toLowerCase();
+  if(!_sxBackGo){ if(cur&&nu&&cur.toLowerCase()!==nu&&document.getElementById('sx-root')){ const s=document.getElementById('sx-scroll'); _sxStk.push({u:cur,tab:_sxV.tab,y:s?s.scrollTop:0}); if(_sxStk.length>12) _sxStk.shift(); } else if(!cur) _sxStk=[]; }
+  return _sxOPsc.apply(this,arguments); };
+function sxBack(){ if(_sxV&&_sxV.pl){ _sxV.pl=null; sxRender(); return true; } const p=_sxStk.pop(); if(!p) return false; _sxBackGo=true; try{ sxOpenProfile(p.u); }finally{ _sxBackGo=false; }
+  let n=0; const t=setInterval(()=>{ n++; if(_sxV&&_sxV.d&&_sxV.d.username===p.u){ clearInterval(t); if(p.tab&&_sxV.tab!==p.tab){ _sxV.tab=p.tab; sxRender(); } const s=document.getElementById('sx-scroll'); if(s) s.scrollTop=p.y; } else if(n>40) clearInterval(t); },100); return true; }
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-act="sx-close"]'); if(!b||!document.getElementById('sx-root')) return; if(sxBack()){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+const _sxCSc3=sxClose; sxClose=function(){ if(!_sxBackGo) _sxStk=[]; return _sxCSc3.apply(this,arguments); };
+/* Sticky profile tabs sit right under the top bar, and full screen always starts at the top */
+function pftTop(){ const bar=document.getElementById('pfb')||document.querySelector('#app header .topbar-surface'); document.querySelectorAll('#profile-scroll, #sx-scroll').forEach(s=>{ const b=bar&&bar.offsetHeight?bar.getBoundingClientRect().bottom:0, t=s.getBoundingClientRect().top+(parseFloat(getComputedStyle(s).paddingTop)||0); const top=Math.round(Math.max(b,t)-t+6), tb=s.querySelector(':scope > .pfp-tabs'); s.style.setProperty('--pft-top',top+'px'); s.style.setProperty('--pft-sub',(top+(tb&&tb.offsetHeight?tb.offsetHeight+2:0))+'px'); }); }
+document.addEventListener('scroll',e=>{ const s=e.target; if(s&&(s.id==='profile-scroll'||s.id==='sx-scroll')&&!s._pft){ s._pft=1; requestAnimationFrame(()=>{ s._pft=0; pftTop(); }); } },true);
+addEventListener('resize',()=>requestAnimationFrame(pftTop));
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-act="pfx-max"]'); if(!b) return; const top=()=>{ document.querySelectorAll('#profile-scroll, #sx-scroll').forEach(s=>{ s.scrollTop=0; }); pftTop(); }; [0,60,200,420,700,1000].forEach(d=>setTimeout(top,d)); },true);
+/* belt and braces: the profile button in the bottom bar is never dimmed, whatever else is styling the bar */
+function pfnLit(){ const nb=document.querySelector('#mobile-nav [data-testid="nav-mobile-profile"]'); if(!nb) return; const on=pfnOpen()||document.documentElement.classList.contains('pfb-on');
+  [nb,...nb.querySelectorAll('*')].forEach(x=>{ if(on){ x.style.setProperty('opacity','1','important'); x.style.setProperty('filter','none','important'); } else { x.style.removeProperty('opacity'); x.style.removeProperty('filter'); } }); nb.classList.toggle('pfn-lit',on); }
+const _pfnSyncLit=pfnSync; pfnSync=function(){ const r=_pfnSyncLit.apply(this,arguments); pfnLit(); return r; };
+new MutationObserver(()=>pfnLit()).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+setTimeout(()=>{ const n=document.getElementById('mobile-nav'); if(n) new MutationObserver(()=>{ if(!n._pfl){ n._pfl=1; requestAnimationFrame(()=>{ n._pfl=0; pfnLit(); }); } }).observe(n,{childList:true,subtree:true}); },1500);

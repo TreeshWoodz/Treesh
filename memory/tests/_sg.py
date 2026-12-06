@@ -7,7 +7,7 @@ async def main():
         b = await p.chromium.launch(executable_path=EXE)
         ctx, pg = await newpage(b,p,init(db(),'ua1','a@test.com',{"nickname":"Alice A","username":"alice","usernameSynced":"alice","birthday":"1990-01-01"}))
         await pg.evaluate("()=>{ openSearch(); state.searchTab='users'; state.searchQuery=''; refreshSearchResults(); }"); await pg.wait_for_timeout(800)
-        chk('tips on empty', await pg.locator('[data-testid=users-search-tips]').count()==1)
+        chk('browse on empty', await pg.locator('[data-testid=users-browse]').count()==1)
         await pg.evaluate("()=>{ state.searchQuery='s'; refreshSearchResults(); }"); await pg.wait_for_timeout(1500)
         await pg.evaluate("()=>{ refreshSearchResults(); }"); await pg.wait_for_timeout(500)
         chk('filters', await pg.locator('[data-testid=users-search-filters]').count()==1)

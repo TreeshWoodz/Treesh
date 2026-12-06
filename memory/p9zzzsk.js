@@ -1,0 +1,28 @@
+/* ---------- P9zzzsk: Style my space becomes a full-screen editing studio. Tabs live in the top bar menu (phone) or a floating pill (desktop), Save floats at the bottom, the tools tray floats above it ---------- */
+let _spk={wasMax:null};
+function spkOn(){ return !!(document.getElementById('sp-ed')&&_spEd); }
+function spkTabs(){ return SP_TABS.filter(t=>t&&t[0]); }
+function spkTabName(){ const t=spkTabs().find(x=>x[0]===(_spEd&&_spEd.tab)); return t?t[1]:'Style my space'; }
+function spkDock(){ let d=document.getElementById('spk-dock'); if(!spkOn()){ if(d){ d.classList.remove('is-in'); setTimeout(()=>{ if(!spkOn()&&d.parentNode) d.remove(); },260); } return; }
+  if(!d){ document.body.insertAdjacentHTML('beforeend','<div id="spk-dock" data-testid="studio-save-dock"></div>'); d=document.getElementById('spk-dock'); requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('is-in'))); }
+  const f=document.querySelector('#sp-ed .sp-ed-foot'); if(f){ d.innerHTML=''; f.querySelectorAll('button').forEach(b=>d.appendChild(b)); f.remove(); d.insertAdjacentHTML('beforeend','<button type="button" data-act="sp-cancel" aria-label="Close editor" title="Close" data-testid="studio-close" class="spk-x press"><i data-lucide="x"></i></button>'); icons(); } }
+function spkPill(){ let p=document.getElementById('spk-tabs'); if(!spkOn()||innerWidth<1024){ if(p) p.remove(); return; } const cur=_spEd.tab;
+  const h=spkTabs().map(([k,l,ic])=>`<button type="button" role="tab" aria-selected="${cur===k}" data-act="sp-tab" data-val="${k}" data-testid="studio-tab-${k}" class="spk-t press${cur===k?' on':''}"><i data-lucide="${ic}"></i><span>${esc(l)}</span></button>`).join('');
+  if(!p){ document.body.insertAdjacentHTML('beforeend',`<div id="spk-tabs" role="tablist" aria-label="Editor sections" data-testid="studio-tabs" class="no-scrollbar"></div>`); p=document.getElementById('spk-tabs'); }
+  if(p._h!==h){ p.innerHTML=h; p._h=h; icons(); const on=p.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest',inline:'center'}); } }
+function spkBar(){ const el=document.getElementById('pfb'); if(!el) return; el.classList.toggle('spk-bar',spkOn()); if(!spkOn()) return;
+  const t=el.querySelector('[data-testid="topbar-profile-name"]'); if(t&&!t.querySelector('.spk-tt')) t.innerHTML=`<span class="spk-tt"><small>Style my space</small><b data-testid="studio-current-tab">${esc(spkTabName())}</b></span>`; else if(t){ const b=t.querySelector('b'); if(b&&b.textContent!==spkTabName()) b.textContent=spkTabName(); }
+  const m=el.querySelector('.pfb-menu'); if(m){ const cur=_spEd.tab, h=spkTabs().map(([k,l,ic])=>`<button type="button" role="menuitem" data-act="sp-tab" data-val="${k}" data-testid="studio-menu-tab-${k}" class="pfb-mi press${cur===k?' on':''}"><i data-lucide="${ic}"></i><span>${esc(l)}</span>${cur===k?'<i data-lucide="check" class="spk-ck"></i>':''}</button>`).join('');
+    if(m._spk!==h){ m.innerHTML=`<p class="spk-mh">Edit</p>${h}`; m._spk=h; icons(); } }
+  const mb=el.querySelector('[data-act="pfb-menu"]'); if(mb){ mb.setAttribute('aria-label','Editor sections'); const svg=mb.querySelector('svg'); if(svg&&!mb.querySelector('.spk-mic')){ mb.innerHTML='<i data-lucide="layers" class="spk-mic"></i>'; icons(); } } }
+function spkSync(){ document.documentElement.classList.toggle('spk-on',spkOn()); spkDock(); spkPill(); spkBar(); [60,400,900].forEach(d=>setTimeout(()=>{ try{ if(typeof pfStick==='function') pfStick(); if(typeof pftTop==='function') pftTop(); }catch(e){} },d)); }
+const _spPaintK=spEdPaint; spEdPaint=function(){ const r=_spPaintK.apply(this,arguments); const el=document.getElementById('sp-ed'); if(el){ el.classList.add('spk-tray'); const b=el.querySelector('.sp-ed-body'); if(b&&arguments[0]) b.classList.add('spk-swap'); } spkSync(); return r; };
+const _spOpenK=spEdOpen; spEdOpen=function(){ const r=_spOpenK.apply(this,arguments); if(_spk.wasMax===null){ _spk.wasMax=!!state.pfMax; if(!state.pfMax&&typeof pfxOwnMax==='function'){ try{ pfxOwnMax(true,'profile'); }catch(e){} } } setTimeout(spkSync,60); return r; };
+const _spCloseK=spEdClose; spEdClose=function(){ const r=_spCloseK.apply(this,arguments); const was=_spk.wasMax; _spk.wasMax=null; document.documentElement.classList.remove('spk-on'); spkDock(); spkPill(); const el=document.getElementById('pfb'); if(el){ el.classList.remove('spk-bar'); el._h=''; } if(was===false&&state.profileOpen&&state.pfMax&&typeof pfxOwnMax==='function'){ try{ pfxOwnMax(false); }catch(e){} } try{ pfbSync(); }catch(e){} return r; };
+const _pfbPaintK=pfbPaint; pfbPaint=function(){ const r=_pfbPaintK.apply(this,arguments); if(spkOn()) spkBar(); return r; };
+document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('#pfb [data-act="sp-tab"]'); if(!b) return; const el=document.getElementById('pfb'); setTimeout(()=>{ if(el) el.classList.remove('menu-open'); },0); },true);
+addEventListener('resize',()=>{ if(spkOn()) spkSync(); });
+/* while the tray is being dragged, the save dock steps aside for the snap-back / close targets */
+new MutationObserver(()=>{ const d=document.getElementById('spk-dock'); if(d) d.classList.toggle('is-away',!!document.querySelector('#spx-dock.is-in')); }).observe(document.body,{childList:true,subtree:false,attributes:false});
+document.addEventListener('pointermove',()=>{ const d=document.getElementById('spk-dock'); if(d) d.classList.toggle('is-away',!!document.querySelector('#spx-dock.is-in')); },{passive:true});
+document.addEventListener('pointerup',()=>setTimeout(()=>{ const d=document.getElementById('spk-dock'); if(d) d.classList.toggle('is-away',!!document.querySelector('#spx-dock.is-in')); },300),{passive:true});
