@@ -11,7 +11,7 @@ async def main():
             try: await pg.evaluate("()=>{ try{ "+fn+" }catch(e){ return String(e) } }")
             except Exception as e: print(e); continue
             await pg.wait_for_timeout(1300)
-            r=await pg.evaluate("()=>{ const t=document.querySelector('[data-testid=popup-top-bar]'); if(!t) return null; const ic=t.querySelector('.msh-ic'); const p=t.parentElement; p.scrollTop=260; return [t.textContent.trim(), ic.tagName, ic.getAttribute('data-lucide')||[...ic.classList].join(' '), !!t.querySelector('img'), getComputedStyle(t).backdropFilter]; }")
+            r=await pg.evaluate("()=>{ const t=document.querySelector('[data-testid=popup-top-bar]'); if(!t) return null; const ic=t.querySelector('.msh-ic'); const p=t.parentElement.querySelector('.msh-scroll'); if(p) p.scrollTop=260; return [t.textContent.trim(), ic.tagName, ic.getAttribute('data-lucide')||[...ic.classList].join(' '), !!t.querySelector('img'), getComputedStyle(t).backdropFilter]; }")
             print(fn,r); await pg.wait_for_timeout(300); await pg.screenshot(path=f'/tmp/m5_{i}.png')
             await pg.evaluate("()=>{ try{closeModal();closeModal2();}catch(e){} }"); await pg.wait_for_timeout(500)
         print(errs[:2]); await b.close()

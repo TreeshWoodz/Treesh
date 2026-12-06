@@ -8,6 +8,8 @@ const TC_MAC=!TC_IOS&&/Macintosh/.test(TC_UA);
 function tcCastable(){ return !!window.chrome&&!TC_IOS&&/Chrome|Chromium|Edg\//.test(TC_UA)&&window.isSecureContext; }
 function tcAbs(u){ try{ return new URL(u,location.href).href; }catch(e){ return u||''; } }
 function tcMime(u){ const x=(u.split('?')[0].split('.').pop()||'').toLowerCase(); return {mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',mp4:'audio/mp4',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',flac:'audio/flac',webm:'audio/webm'}[x]||'audio/mpeg'; }
+function tcArt(s){ const a=tcAbs(s&&s.coverArt||''), out=[]; if(/^https:\/\//.test(a)) out.push(a); out.push(tcAbs('apple-touch-icon.png')); return out.filter(u=>/^https?:/.test(u)); }
+function tcImgType(u){ const x=(u.split('?')[0].split('.').pop()||'').toLowerCase(); return x==='jpg'||x==='jpeg'?'image/jpeg':x==='webp'?'image/webp':x==='gif'?'image/gif':'image/png'; }
 function tcEmit(n){ try{ audio.dispatchEvent(new Event(n)); }catch(e){} }
 function tcCtx(){ return window.cast&&cast.framework?cast.framework.CastContext.getInstance():null; }
 function tcSes(){ const c=tcCtx(); return c&&c.getCurrentSession(); }
@@ -52,7 +54,7 @@ function tcLoad(s,start,autoplay){ const ses=tcSes(); if(!ses) return; const url
   if(!/^https?:/.test(url)){ TC.rPaused=true; tcEmit('pause'); toast("This song can\u2019t be cast","It\u2019s saved only on this device"); return; }
   const mi=new chrome.cast.media.MediaInfo(url,tcMime(url)); mi.streamType=chrome.cast.media.StreamType.BUFFERED;
   const md=new chrome.cast.media.MusicTrackMediaMetadata(); md.title=s.title||''; md.songName=s.title||''; md.artist=s.artist||''; md.albumName=s.album||'Treesh';
-  const art=tcAbs(s.coverArt||''); if(/^https?:/.test(art)) md.images=[new chrome.cast.Image(art)]; mi.metadata=md;
+  try{ md.metadataType=chrome.cast.media.MetadataType.MUSIC_TRACK; }catch(e){} md.subtitle=s.artist||''; md.images=tcArt(s).map(u=>{ const im=new chrome.cast.Image(u); im.width=1024; im.height=1024; return im; }); mi.metadata=md;
   const rq=new chrome.cast.media.LoadRequest(mi); rq.currentTime=start||0; rq.autoplay=autoplay!==false;
   TC.contentId=url; TC.rTime=start||0; TC.rPaused=autoplay===false; TC.loading=true; tcPaint();
   ses.loadMedia(rq).then(()=>{ TC.loading=false; tcPaint(); },()=>{ TC.loading=false; TC.contentId=''; TC.rPaused=true; tcEmit('pause'); toast("Couldn\u2019t play on "+TC.device,"Try another song"); tcPaint(); }); }
@@ -109,7 +111,9 @@ function tcBody(){ const s=curSong(), rem=TC.mode!=='local', rows=[];
 function tcUnsupported(){ const st=TC_IOS?['Open Control Center','Tap Screen Mirroring and pick your TV']:TC_ANDROID?['Swipe down to Quick Settings','Tap Cast, Smart View or Screen cast']:TC_MAC?['Open Control Center in the menu bar','Click Screen Mirroring and pick your TV']:['Press Windows + K','Pick a wireless display'];
   const why=TC_IOS&&!TC.airSup?'Open Treesh in Safari to use AirPlay right from the player.':!window.isSecureContext?'Casting needs a secure (https) connection.':'This browser doesn\u2019t support casting from websites. Chrome supports Chromecast and Safari supports AirPlay.';
   return `<div class="tc-uns" data-testid="tc-unsupported"><b><i data-lucide="info"></i>Casting isn\u2019t available in this browser</b><p>${why}</p><p class="tc-k">Mirror your screen instead</p><ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol><small>Screen mirroring is a feature of your device\u2019s system, so Treesh can\u2019t control it from here.</small></div>`; }
-function tcOpen(){ TC.scan=true; TC.err=''; const m=$("#modal"); if(!m) return;
+function tcOpen(){ TC.scan=true; TC.err='';
+  if(typeof npxCan==='function'&&npxCan()){ npxOpen('tc',null,`<div class="tc tc-in-np" data-testid="tc-sheet"><div id="tc-body">${tcBody()}</div></div>`,'Connect to a device',tcIcon()); setTimeout(()=>{ TC.scan=false; tcPaint(); },1600); return; }
+  const m=$("#modal"); if(!m) return;
   m.innerHTML=modalWrap(`<div class="tc" data-testid="tc-sheet"><div class="tc-head"><span class="tc-hi"><i data-lucide="${tcIcon()}"></i></span><div class="min-w-0 flex-1"><p class="tc-k">Treesh Connect</p><h3 class="tc-t">Connect to a device</h3></div><button data-act="modal-close" aria-label="Close" data-testid="tc-close" class="tc-x press"><i data-lucide="x"></i></button></div><div id="tc-body">${tcBody()}</div></div>`,'tc-modal','md'); icons();
   setTimeout(()=>{ TC.scan=false; tcPaint(); },1600); }
 function tcPaint(){ const b=document.getElementById('tc-body'); if(b){ b.innerHTML=tcBody(); icons(); }
@@ -129,3 +133,6 @@ document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.tar
   else if(a==='retry'){ TC.err=''; if(TC.cast==='ready') tcCastConnect(); else if(TC.airSup) tcAirPick(); else if(TC.rp!==null) tcRPPick(); else tcPaint(); }
   else if(a==='disconnect'){ if(TC.mode==='cast'){ const c=tcCtx(); if(c) c.endCurrentSession(true); } else if(TC.mode==='remote') tcRPPick(); else if(TC.mode==='airplay') tcAirPick(); } },true);
 tcAirInit(); tcRPInit(); tcLoadCast(); setTimeout(tcInject,600);
+
+/* lock-screen / AirPlay receiver metadata: absolute artwork URLs with the right types so Apple TV and car/lock screens show cover, title and artist */
+{ const _osc=onSongChange; onSongChange=function(){ const r=_osc.apply(this,arguments); try{ const s=curSong(); if(s&&'mediaSession' in navigator&&window.MediaMetadata){ const arts=tcArt(s); navigator.mediaSession.metadata=new MediaMetadata({title:s.title||'Untitled',artist:s.artist||'Treesh',album:s.album||'Treesh',artwork:arts.flatMap(u=>['256x256','512x512','1024x1024'].map(sz=>({src:u,sizes:sz,type:tcImgType(u)})))}); } }catch(e){} return r; }; }
