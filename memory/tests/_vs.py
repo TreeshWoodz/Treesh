@@ -1,0 +1,73 @@
+import asyncio, sys
+from modpow import db, init, EXE
+from playwright.async_api import async_playwright
+res=[]
+def ck(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
+MK="""async(sec)=>{ const cv=document.createElement('canvas'); cv.width=320; cv.height=180; const x=cv.getContext('2d'); const st=cv.captureStream(30); const ac=new AudioContext(); const o=ac.createOscillator(); const d=ac.createMediaStreamDestination(); o.connect(d); o.start(); st.addTrack(d.stream.getAudioTracks()[0]);
+ const r=new MediaRecorder(st,{mimeType:'video/webm'}); const ch=[]; r.ondataavailable=e=>ch.push(e.data); let f=0; const iv=setInterval(()=>{ x.fillStyle=`hsl(${f*6},80%,50%)`; x.fillRect(0,0,320,180); x.fillStyle='#fff'; x.font='40px sans-serif'; x.fillText(String(f++),20,100); },33);
+ r.start(100); await new Promise(z=>setTimeout(z,sec*1000)); r.stop(); clearInterval(iv); await new Promise(z=>r.onstop=z); o.stop(); return URL.createObjectURL(new Blob(ch,{type:'video/webm'})); }"""
+WAV="""()=>{ const sr=8000,n=sr*3,b=new ArrayBuffer(44+n*2),v=new DataView(b); const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))); w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true); for(let i=0;i<n;i++) v.setInt16(44+i*2,Math.sin(i/sr*2*Math.PI*440)*12000*(i%sr<sr/2?1:.3),true); return URL.createObjectURL(new Blob([b],{type:'audio/wav'})); }"""
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=EXE,args=['--autoplay-policy=no-user-gesture-required'])
+        vp={'viewport':{'width':1440,'height':900}} if 'desk' in sys.argv else p.devices['iPhone 13']
+        ctx=await b.new_context(**vp); await ctx.add_init_script(init(db(),'ua1','a@test.com',{"nickname":"Alice A","username":"alice","usernameSynced":"alice","birthday":"1990-01-01"}))
+        pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.goto('http://localhost:3000/_sbtest.html'); await pg.wait_for_timeout(4500); await pg.evaluate("()=>{try{closeModal();}catch(e){}}")
+        await pg.evaluate("()=>isLaunch()"); await pg.wait_for_timeout(800)
+        await pg.locator('[data-testid=is-mode-video]').click(); await pg.wait_for_timeout(700)
+        ck('video mode pane', await pg.locator('[data-testid=vs-new-project]').is_visible()); await pg.screenshot(path='/tmp/vs0.png')
+        await pg.locator('[data-testid=vs-ar-9x16]').click(); await pg.locator('[data-testid=vs-new-project]').click(); await pg.wait_for_timeout(1200)
+        ck('studio opens', await pg.locator('[data-testid=video-studio]').count()==1)
+        ck('vertical project', await pg.evaluate("()=>_vs.p.ar==='9:16'&&_vs.p.h===1920"))
+        u1=await pg.evaluate(MK,2); u2=await pg.evaluate(MK,1); wv=await pg.evaluate(WAV)
+        await pg.evaluate("async([a,b,c])=>{ const f=async(u,n,t)=>new File([await (await fetch(u)).blob()],n,{type:t}); await vsFiles([await f(a,'Clip one.webm','video/webm'),await f(b,'Clip two.webm','video/webm'),await f(c,'Tone.wav','audio/wav')]); }",[u1,u2,wv]); await pg.wait_for_timeout(1500)
+        info=await pg.evaluate("()=>[_vs.p.media.map(m=>m.kind+':'+(m.dur||0).toFixed(1)+':'+!!m.thumb+':'+!!m.peaks), _vs.p.clips.map(c=>c.track+'@'+c.start.toFixed(2)+'-'+vsEnd(c).toFixed(2))]"); print('  ',info)
+        ck('3 media imported', len(info[0])==3)
+        ck('clips placed in sequence on V1', await pg.evaluate("()=>{ const v=_vs.p.clips.filter(c=>c.track==='v1').sort((a,b)=>a.start-b.start); return v.length===2&&Math.abs(v[1].start-vsEnd(v[0]))<.01; }"))
+        ck('audio on A1 with waveform', await pg.evaluate("()=>_vs.p.clips.some(c=>c.track==='a1')&&!!document.querySelector('.vs-clip.k-audio .vs-wave')"))
+        ck('timeline renders clips', await pg.locator('[data-testid=vs-clip]').count()>=3)
+        await pg.evaluate("()=>vsSeek(1)"); await pg.wait_for_timeout(500)
+        px=await pg.evaluate("()=>{ const c=document.getElementById('vs-cv'), d=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data; return [...d]; }"); print('  pixel',px)
+        ck('preview draws video frame', sum(px[:3])>30)
+        await pg.evaluate("()=>{ _vs.sel=[]; vsSeek(1.0); vsSplitAt(); }"); await pg.wait_for_timeout(300)
+        ck('split at playhead', await pg.evaluate("()=>_vs.p.clips.length===5"))
+        await pg.evaluate("()=>vsUR(true)"); ck('undo split', await pg.evaluate("()=>_vs.p.clips.length===3"))
+        await pg.evaluate("()=>vsUR(false)"); ck('redo split', await pg.evaluate("()=>_vs.p.clips.length===5"))
+        await pg.evaluate("()=>{ const c=_vs.p.clips.filter(c=>c.track==='v1').sort((a,b)=>a.start-b.start)[1]; _vs.sel=[c.id]; vsInsp(); }")
+        await pg.evaluate("()=>{ _vs.trd=.6; document.querySelector('[data-v=tr][data-val=dissolve]')?0:0; }")
+        await pg.evaluate("()=>{ const c=vsSel(); vsDo(()=>c.tr={type:'dissolve',dur:.6}); vsDo(()=>vsSet(c,'speed',2)); }")
+        ck('transition + speed ripple', await pg.evaluate("()=>{ const v=_vs.p.clips.filter(c=>c.track==='v1').sort((a,b)=>a.start-b.start); return v[1].tr&&v[1].speed===2&&Math.abs(v[2].start-vsEnd(v[1]))<.02; }"))
+        await pg.evaluate("()=>vsAddText('title')"); await pg.wait_for_timeout(300)
+        ck('title on text track', await pg.evaluate("()=>_vs.p.clips.some(c=>c.kind==='text'&&c.track==='t1')"))
+        await pg.evaluate("()=>{ const c=vsSel(); vsSeek(c.start+1); vsDo(()=>{ c.kf.scale=[[0,100],[2,150]]; }); }")
+        ck('keyframe interpolation', await pg.evaluate("()=>{ const c=vsSel(); const v=vsV(c,'scale',1); return v>110&&v<140; }"))
+        await pg.evaluate("()=>{ const c=_vs.p.clips.find(c=>c.kind==='video'); _vs.sel=[c.id]; vsDo(()=>c.look='noir'); vsSeek(.5); }"); await pg.wait_for_timeout(400)
+        px=await pg.evaluate("()=>{ const c=document.getElementById('vs-cv'), d=c.getContext('2d').getImageData(c.width/2,c.height/2+40,1,1).data; return [...d]; }"); print('  noir px',px)
+        ck('look applied (grayscale)', abs(px[0]-px[1])<12 and abs(px[1]-px[2])<12)
+        # drag a clip on the timeline with mouse (desktop) or keyboard delete
+        n=await pg.evaluate("()=>_vs.p.clips.length"); await pg.evaluate("()=>vsDel(false)"); ck('delete clip', await pg.evaluate(f"()=>_vs.p.clips.length==={n}-1"))
+        await pg.screenshot(path='/tmp/vsg.png')
+        await pg.evaluate("()=>vsSeek(0)"); await pg.evaluate("()=>document.getElementById('vs-play').click()"); await pg.wait_for_timeout(1200)
+        t=await pg.evaluate("()=>[_vs.playing,_vs.t]"); print('  play',t); ck('playback advances', t[1]>0.6)
+        await pg.evaluate("()=>document.getElementById('vs-play').click()"); await pg.wait_for_timeout(200)
+        await pg.wait_for_timeout(1200); ck('autosaved project', await pg.evaluate("async()=>!!(await vsIDB('proj','get',_vs.p.id))"))
+        await pg.evaluate("()=>vsTab('')"); await pg.wait_for_timeout(500); await pg.screenshot(path='/tmp/vs1.png')
+        if 'desk' in sys.argv:
+            bb=await pg.locator('.vs-clip.k-video').first.bounding_box(); await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+20); await pg.mouse.down(); await pg.mouse.move(bb['x']+bb['width']/2+80,bb['y']+20,steps=6); await pg.mouse.up(); await pg.wait_for_timeout(300)
+            ck('mouse drag moves clip', await pg.evaluate("()=>vsSel()&&vsSel().start>0.3"))
+        await pg.evaluate("()=>{ _vs.eq=720; vsExpOpen(); }"); await pg.wait_for_timeout(300); await pg.locator('[data-testid=vs-export-start]').click()
+        await pg.wait_for_selector('[data-testid=vs-export-download]',timeout=30000)
+        sz=await pg.evaluate("()=>[_vs.eBlob.size,_vs.eBlob.type]"); print('  export',sz); ck('export produces video file', sz[0]>20000)
+        await pg.screenshot(path='/tmp/vs2.png')
+        await pg.evaluate("()=>{ document.getElementById('vs-ov').innerHTML=''; vsClose(); isLaunch(); }"); await pg.wait_for_timeout(800)
+        await pg.locator('[data-testid=is-mode-video]').click(); await pg.wait_for_timeout(900)
+        ck('recent video listed', await pg.locator('[data-testid=vs-recent-0]').count()==1)
+        await pg.locator('[data-testid=vs-recent-0]').click(); await pg.wait_for_timeout(1800)
+        ck('reopen restores clips + media', await pg.evaluate("()=>_vs&&_vs.p.clips.length>=3&&_vs.p.media.every(m=>m.url)"))
+        await pg.evaluate("()=>{ isMode=0; }"); await pg.evaluate("()=>vsClose()")
+        await pg.evaluate("()=>{ isLaunch(); }"); await pg.wait_for_timeout(500); await pg.locator('[data-testid=is-mode-photo]').click(); await pg.wait_for_timeout(500)
+        ck('photo mode still works', await pg.locator('[data-testid=is-new-blank]').is_visible())
+        ck('no errors', not errs); print(errs[:4]); await b.close()
+    print('RESULT %d pass %d fail'%(res.count(True),res.count(False)))
+asyncio.run(main())

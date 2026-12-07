@@ -32,6 +32,7 @@ function tcCastInit(){ try{ const ctx=tcCtx(); ctx.setOptions({receiverApplicati
   TC.ctl.addEventListener(E.IS_PAUSED_CHANGED,()=>{ if(TC.mode!=='cast'||!P.isMediaLoaded) return; TC.rPaused=!!P.isPaused; tcEmit(TC.rPaused?'pause':'play'); });
   TC.ctl.addEventListener(E.VOLUME_LEVEL_CHANGED,()=>{ if(TC.mode!=='cast') return; TC.rVol=P.volumeLevel; state.volume=P.volumeLevel; const v=document.getElementById('np-vol'); if(v&&!v.matches(':active')) v.value=Math.round(P.volumeLevel*100); });
   TC.ctl.addEventListener(E.PLAYER_STATE_CHANGED,tcCastPS);
+  if(E.MEDIA_INFO_CHANGED) TC.ctl.addEventListener(E.MEDIA_INFO_CHANGED,()=>{ if(TC.mode!=='cast') return; const mi=P.mediaInfo, cid=mi&&mi.contentId; if(!cid||cid===TC.contentId) return; const q=state.queue||[], i=q.findIndex(x=>x&&tcAbs(x.audioUrl)===cid); if(i<0) return; TC.contentId=cid; TC.rTime=0; TC.noSeek=true; try{ loadIndex(i,q,true); }finally{ TC.noSeek=false; } });
   TC.cast='ready'; TC.castState=ctx.getCastState(); tcPaint();
  }catch(e){ console.warn('cast init',e); TC.cast='unsupported'; tcPaint(); } }
 function tcCastPS(){ if(TC.mode!=='cast') return; const ps=TC.player.playerState, prev=TC.lastPS; TC.lastPS=ps; TC.loading=ps==='BUFFERING';
@@ -50,12 +51,17 @@ function tcCastStarted(ses,resumed){ const s=curSong(), t=TC.px?TC.rTime:(audio.
   else { try{ ses.setVolume(state.volume); }catch(e){} if(s) tcLoad(s,t,wasPlaying); }
   tcEmit(TC.rPaused?'pause':'play'); toast('Playing on '+TC.device,'Treesh Connect'); tcPaint(); }
 function tcCastEnded(){ if(TC.mode!=='cast') return; const t=TC.rTime, play=!TC.rPaused; TC.mode='local'; TC.contentId=''; TC.lastPS=''; tcProxyOff(t,play); toast('Back on this device','Treesh Connect'); tcPaint(); }
+function tcMI(s){ const url=tcAbs(s.audioUrl); if(!/^https?:/.test(url)) return null; const mi=new chrome.cast.media.MediaInfo(url,tcMime(url)); mi.streamType=chrome.cast.media.StreamType.BUFFERED; const md=new chrome.cast.media.MusicTrackMediaMetadata(); md.title=s.title||''; md.songName=s.title||''; md.artist=s.artist||''; md.albumName=s.album||'Treesh'; try{ md.metadataType=chrome.cast.media.MetadataType.MUSIC_TRACK; }catch(e){} md.subtitle=s.artist||''; md.images=tcArt(s).map(u=>{ const im=new chrome.cast.Image(u); im.width=1024; im.height=1024; return im; }); mi.metadata=md; return mi; }
+function tcUpNext(){ const q=state.queue||[], out=[]; for(let i=state.index+1;i<q.length&&out.length<5;i++){ const m=q[i]&&tcMI(q[i]); if(m) out.push(m); } return out; }
 function tcLoad(s,start,autoplay){ const ses=tcSes(); if(!ses) return; const url=tcAbs(s.audioUrl);
   if(!/^https?:/.test(url)){ TC.rPaused=true; tcEmit('pause'); toast("This song can\u2019t be cast","It\u2019s saved only on this device"); return; }
   const mi=new chrome.cast.media.MediaInfo(url,tcMime(url)); mi.streamType=chrome.cast.media.StreamType.BUFFERED;
   const md=new chrome.cast.media.MusicTrackMediaMetadata(); md.title=s.title||''; md.songName=s.title||''; md.artist=s.artist||''; md.albumName=s.album||'Treesh';
   try{ md.metadataType=chrome.cast.media.MetadataType.MUSIC_TRACK; }catch(e){} md.subtitle=s.artist||''; md.images=tcArt(s).map(u=>{ const im=new chrome.cast.Image(u); im.width=1024; im.height=1024; return im; }); mi.metadata=md;
   const rq=new chrome.cast.media.LoadRequest(mi); rq.currentTime=start||0; rq.autoplay=autoplay!==false;
+  const so=ses.getSessionObj&&ses.getSessionObj(); if(so&&so.queueLoad&&chrome.cast.media.QueueLoadRequest&&autoplay!==false){ const items=[mi,...tcUpNext()].map((m,i)=>{ const it=new chrome.cast.media.QueueItem(m); it.autoplay=true; it.preloadTime=12; if(i===0) it.startTime=start||0; return it; });
+    if(items.length>1){ const qr=new chrome.cast.media.QueueLoadRequest(items); qr.startIndex=0; qr.repeatMode=chrome.cast.media.RepeatMode.OFF; TC.contentId=url; TC.rTime=start||0; TC.rPaused=false; TC.loading=true; tcPaint();
+      so.queueLoad(qr,()=>{ TC.loading=false; tcPaint(); },()=>{ TC.loading=false; tcPaint(); ses.loadMedia(rq).catch(()=>{}); }); return; } }
   TC.contentId=url; TC.rTime=start||0; TC.rPaused=autoplay===false; TC.loading=true; tcPaint();
   ses.loadMedia(rq).then(()=>{ TC.loading=false; tcPaint(); },()=>{ TC.loading=false; TC.contentId=''; TC.rPaused=true; tcEmit('pause'); toast("Couldn\u2019t play on "+TC.device,"Try another song"); tcPaint(); }); }
 
@@ -75,7 +81,7 @@ function tcRPlay(){ const s=curSong(); if(!s||!TC.player) return; const url=tcAb
   if(url!==TC.contentId||!P.isMediaLoaded||P.playerState==='IDLE'){ tcLoad(s,url===TC.contentId?TC.rTime:0,true); return; }
   if(P.isPaused) TC.ctl.playOrPause(); }
 function tcRPause(){ const P=TC.player; if(P&&P.isMediaLoaded&&!P.isPaused) TC.ctl.playOrPause(); }
-function tcRSeek(v){ v=+v||0; TC.rTime=v; const P=TC.player; if(P&&P.isMediaLoaded&&TC.contentId){ P.currentTime=v; TC.ctl.seek(); } }
+function tcRSeek(v){ if(TC.noSeek) return; v=+v||0; TC.rTime=v; const P=TC.player; if(P&&P.isMediaLoaded&&TC.contentId){ P.currentTime=v; TC.ctl.seek(); } }
 function tcRVol(v){ v=Math.max(0,Math.min(1,+v||0)); TC.rVol=v; const P=TC.player; if(P){ P.volumeLevel=v; TC.ctl.setVolumeLevel(); } }
 if(typeof xfBegin==='function'){ const _xfB=xfBegin; xfBegin=function(){ if(TC.px||TC.airOn||TC.rpState==='connected') return false; return _xfB.apply(this,arguments); }; }
 
