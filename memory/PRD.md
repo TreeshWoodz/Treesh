@@ -185,3 +185,7 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 ## Backlog
 - P0: PhotoCap -> full photo+video media studio (multi-track timeline, trims/splits, transitions, titles, keyframes, color looks, speed, music, export) — designed, NOT built yet.
 - P1: Face ID password fill; Remaining popups with duplicate headers (iteration_41); Song info popup title outside player.
+- PhotoCap Studio video editor (p9zzzss): launcher Photo/Video modes; multi-track timeline (T1,V2,V1,A1,A2 + add tracks), move/trim/razor/split/ripple/duplicate/markers/snap/zoom, undo/redo, 7 transitions, 7 animated title styles, motion keyframes, 12 looks + 9 adjustments, speed/volume/fades, freeze/save frame, Treesh songs as music, autosave (IndexedDB), real-time MP4/WebM export. tests/_vs.py (mobile 24/24, desktop 25/25).
+- Cast queue: Up next sent to receiver via queueLoad; Treesh follows receiver auto-advance (tests/_tcq.py).
+- Face ID password fill already existed (p9zzzsg qbGo).
+- Open video studio findings (iteration_42): project-setting undo, media-bin delete undo, loop reset after export, export first-frame lag, title opens Motion tab, close returns Home, MM:SS:FF timecode, mobile A1/A2 visibility, full-length songs on A1.

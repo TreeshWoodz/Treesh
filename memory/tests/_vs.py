@@ -46,7 +46,9 @@ async def main():
         px=await pg.evaluate("()=>{ const c=document.getElementById('vs-cv'), d=c.getContext('2d').getImageData(c.width/2,c.height/2+40,1,1).data; return [...d]; }"); print('  noir px',px)
         ck('look applied (grayscale)', abs(px[0]-px[1])<12 and abs(px[1]-px[2])<12)
         # drag a clip on the timeline with mouse (desktop) or keyboard delete
-        n=await pg.evaluate("()=>_vs.p.clips.length"); await pg.evaluate("()=>vsDel(false)"); ck('delete clip', await pg.evaluate(f"()=>_vs.p.clips.length==={n}-1"))
+        dd=await pg.evaluate("()=>{ const v=()=>_vs.p.clips.filter(c=>c.track==='v1').sort((a,b)=>a.start-b.start); const a=v()[0], n0=v().length, tot=v().reduce((s,c)=>s+vsEnd(c)-c.start,0); _vs.sel=[a.id]; vsDup(); const L=v(); return [L.length===n0+1, Math.abs(L.reduce((s,c)=>s+vsEnd(c)-c.start,0)-tot-(vsEnd(a)-a.start))<.02, L.every(c=>vsEnd(c)-c.start>.05)]; }")
+        ck('duplicate keeps following clips', all(dd)); await pg.evaluate("()=>vsUR(true)")
+        n=await pg.evaluate("()=>{ _vs.sel=[_vs.p.clips[0].id]; return _vs.p.clips.length; }"); await pg.evaluate("()=>vsDel(false)"); ck('delete clip', await pg.evaluate(f"()=>_vs.p.clips.length==={n}-1"))
         await pg.screenshot(path='/tmp/vsg.png')
         await pg.evaluate("()=>vsSeek(0)"); await pg.evaluate("()=>document.getElementById('vs-play').click()"); await pg.wait_for_timeout(1200)
         t=await pg.evaluate("()=>[_vs.playing,_vs.t]"); print('  play',t); ck('playback advances', t[1]>0.6)
