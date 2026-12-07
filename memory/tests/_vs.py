@@ -72,4 +72,4 @@ async def main():
         ck('photo mode still works', await pg.locator('[data-testid=is-new-blank]').is_visible())
         ck('no errors', not errs); print(errs[:4]); await b.close()
     print('RESULT %d pass %d fail'%(res.count(True),res.count(False)))
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
