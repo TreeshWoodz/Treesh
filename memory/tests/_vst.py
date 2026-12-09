@@ -11,7 +11,7 @@ async def main():
         ctx=await b.new_context(**vp); await ctx.add_init_script(init(db(),'ua1','a@test.com',{"nickname":"Alice A","username":"alice","usernameSynced":"alice","birthday":"1990-01-01"}))
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto('http://localhost:3000/_sbtest.html'); await pg.wait_for_timeout(4500); await pg.evaluate("()=>{try{closeModal();}catch(e){}}")
-        await pg.evaluate("()=>isLaunch()"); await pg.wait_for_timeout(800); await pg.locator('[data-testid=is-mode-video]').click(); await pg.wait_for_timeout(700)
+        await pg.evaluate("()=>openImageStudioFree()"); await pg.wait_for_timeout(800); await pg.locator('[data-testid=is-mode-video]').click(); await pg.wait_for_timeout(700)
         ck('launcher template card', await pg.locator('[data-testid=vs-launch-tpl-reel]').is_visible())
         mt=await pg.evaluate("()=>[...document.querySelectorAll('.isa-pane .isa-sec')].map(e=>getComputedStyle(e).marginTop)"); ck('recent section margin '+str(mt), all(x=='30px' for x in mt) and mt)
         await pg.screenshot(path='/tmp/vst0.png')

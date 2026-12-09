@@ -44,7 +44,7 @@ function lysmTagWire(){ const box=document.getElementById('np-performer'); if(!b
   const role=[...sw.querySelectorAll('span')].find(x=>/uppercase/.test(x.className)); if(!role) return;
   role.setAttribute('data-act','lysm-open'); role.setAttribute('role','button'); role.setAttribute('tabindex','0'); role.setAttribute('data-testid','perf-tag-button'); role.setAttribute('aria-label','Open the song map'); role.classList.add('lyt-tag'); }
 document.addEventListener('click',e=>{ const t=e.target&&e.target.closest; if(!t) return;
-  const o=e.target.closest('[data-act="lysm-open"]'); if(o){ e.preventDefault(); e.stopImmediatePropagation(); lysmOpen(); return; }
+  const o=e.target.closest('[data-act="lysm-open"]'); if(o){ e.preventDefault(); e.stopImmediatePropagation(); if(o.closest('#lyric-pop')) try{ closeLyricPop(); }catch(x){} lysmOpen(); return; }
   if(!e.target.closest('#lyt')) return;
   if(e.target.closest('[data-lyt-x]')){ e.preventDefault(); e.stopImmediatePropagation(); lysmClose(); return; }
   const f=e.target.closest('[data-lyt-f]'); if(f){ e.preventDefault(); e.stopImmediatePropagation(); LYTM.f=f.dataset.lytF; lysmPaint(); return; }
@@ -91,3 +91,6 @@ document.addEventListener('keydown',e=>{ if(/^(ArrowUp|ArrowDown|PageUp|PageDown
 document.addEventListener('touchmove',e=>{ if(e.target&&e.target.closest&&e.target.closest('#np-lyrics')) pauseLyricAutoScroll(); },{capture:true,passive:true});
 document.addEventListener('wheel',e=>{ if(e.target&&e.target.closest&&e.target.closest('#np-lyrics, #np-lyric-region')) pauseLyricAutoScroll(); },{capture:true,passive:true});
 setInterval(()=>{ const rb=document.getElementById('lyric-resume'); if(!rb) return; const on=_lyricUserScrollUntil>Date.now(); if(rb.classList.contains('hidden')===on) rb.classList.toggle('hidden',!on); },400);
+/* desktop lyrics row: a tags button opens the same song map */
+{ const _ltdLys=lyricToolsDesktopRow; lyricToolsDesktopRow=function(s){ const h=_ltdLys.apply(this,arguments); if(!h||!s||!lysmParts(s).length) return h; const k='<div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">';
+  return h.replace(k,k+`<button data-act="lysm-open" data-testid="lyt-tags-button-d" aria-label="All lyric tags" title="All lyric tags" class="press grid h-10 w-10 place-items-center rounded-full border border-white/12 bg-black/45 text-white/85 backdrop-blur-md hover:bg-white/15"><i data-lucide="tags" style="width:17px;height:17px"></i></button>`); }; }

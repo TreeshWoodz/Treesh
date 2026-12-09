@@ -2,7 +2,7 @@
 const CDX_FMT={post:['Postcard',3/2,'mail'],wall:['Wall',1,'square'],page:['Page',9/16,'smartphone']};
 const CDX_TX=[['fade','Fade up'],['type','Typewriter'],['wave','Wave'],['bounce','Bounce'],['glow','Glow']];
 const CDX_FX=[['none','None','circle-off'],['confetti','Confetti','party-popper'],['hearts','Hearts','heart'],['sparkles','Sparkles','sparkles'],['snow','Snow','snowflake'],['bokeh','Bokeh','circle-dot']];
-let CDX=null, CDV=null;
+let CDX=null;
 function cdxRnd(n){ const x=Math.sin(n*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
 function cdxInkEnd(C){ let m=0; (C.ink||[]).forEach(s=>s.p.forEach(p=>{ if(p[2]>m) m=p[2]; })); return m/1000; }
 function cdxDur(C){ return Math.min(20,Math.max(6,1.2+cdxInkEnd(C)+3)); }
@@ -93,6 +93,7 @@ async function cdxVideo(b){ if(!window.MediaRecorder){ toast('Video isn\u2019t s
 const _psRTSh=psRenderTool; psRenderTool=function(){ const r=_psRTSh.apply(this,arguments); const ap=document.getElementById('cv-apply'); if(ap&&!document.querySelector('[data-testid=ps-make-card]')){ ap.insertAdjacentHTML('beforebegin',`<button type="button" data-pscard="1" data-testid="ps-make-card" class="pscard-b press"><i data-lucide="mail-open"></i><span>Card</span></button>`); icons(); } return r; };
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('[data-pscard]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); cdxOpen(); },true);
 /* viewer: #/card/<id> */
+let CDV=null;
 async function cdvOpen(id){ let el=document.getElementById('cdv'); if(!el){ el=document.createElement('div'); el.id='cdv'; document.body.appendChild(el); } el.className='cdv is-in'; el.innerHTML=`<div class="cdv-load" data-testid="card-viewer-loading"><span class="afx-ring"><i></i><i></i></span><p>Opening your card\u2026</p></div>`;
   let row=null; try{ if(sb){ const {data,error}=await sb.from('cards').select('data,updated_at').eq('id',id).maybeSingle(); if(error) throw error; row=data; } }catch(x){}
   if(!row){ el.innerHTML=`<div class="cdv-load" data-testid="card-viewer-missing"><i data-lucide="mail-x"></i><p>This card isn\u2019t available</p><button type="button" data-cdv="close" class="cdx-b press">Go to Treesh</button></div>`; icons(); return; }

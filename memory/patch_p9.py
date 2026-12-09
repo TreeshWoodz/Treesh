@@ -1,3 +1,4 @@
+import os
 import re, json, shutil, sys
 P='/app/single_html/index.html'; M='/app/memory/'
 DRY='--dry' in sys.argv
@@ -228,3 +229,8 @@ if not DRY:
     print('version', VER)
 out='/tmp/index.p9.html' if DRY else P
 open(out,'w',encoding='utf-8').write(s); print('ok', out, len(s))
+if not DRY and not os.environ.get('LZ_OFF'):
+    import subprocess as _sp
+    _r=_sp.run(['node',M+'lazy_build.js'],capture_output=True,text=True)
+    print(_r.stdout.strip()[-300:], _r.stderr.strip()[-800:])
+    if _r.returncode: sys.exit(1)
