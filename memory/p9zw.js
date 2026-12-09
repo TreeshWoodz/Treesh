@@ -24,7 +24,7 @@ function ntcPaint(full){ const p=ntcPanel(); if(!p) return;
   ntcHead(p); ntcList(p); }
 function ntcShellHtml(){ const ib=(a,ic,l,tid)=>`<button type="button" data-act="${a}" class="nt-ib press" title="${l}" aria-label="${l}" data-testid="${tid}"><i data-lucide="${ic}"></i></button>`;
   return `<header class="nt-head"><div class="nt-head-l"><p class="nt-kick"><i data-lucide="bell-ring"></i>Inbox</p><h2 class="nt-title font-display" data-testid="notifications-title">Notifications</h2><p class="nt-sub" data-testid="notifications-summary"></p></div>
-  <div class="nt-head-r">${ib('nt-readall','check-check','Mark all as read','notifications-mark-all-read-btn')}${ib('nt-prefs','settings-2','Notification settings','notifications-preferences-btn')}${ib('nt-more','ellipsis','More','notifications-more-btn')}${ib('nt-close','x','Close','notifications-close-btn')}</div></header>
+  <div class="nt-head-r">${ib('nt-readall','check-check','Mark all as read','notifications-mark-all-read-btn')}${ib('nt-prefs','settings-2','Notification settings','notifications-preferences-btn')}${ib('nt-more','ellipsis','More','notifications-more-btn')}<button type="button" data-act="nt-close" class="nt-ib nt-x press" title="Close" aria-label="Close" data-testid="notifications-close-btn"><i data-lucide="x" class="nt-x-d"></i><i data-lucide="arrow-left" class="nt-x-m"></i></button></div></header>
   <div class="nt-tabs" role="tablist" data-testid="notifications-tabs">${NT_TABS.map(([k,l])=>`<button type="button" role="tab" data-act="nt-tab" data-val="${k}" data-testid="notifications-tab-${k}" class="nt-tab"><span>${l}</span><b class="nt-cnt" data-testid="notifications-tab-${k}-count"></b></button>`).join('')}<i class="nt-tab-ind" aria-hidden="true"></i></div>
   <label class="nt-search"><i data-lucide="search"></i><input type="search" placeholder="Search notifications" aria-label="Search notifications" autocomplete="off" enterkeyhint="search" data-testid="notifications-search-input"><button type="button" data-act="nt-q-clear" class="nt-q-x" aria-label="Clear search" data-testid="notifications-search-clear" hidden><i data-lucide="x"></i></button></label>
   <div class="nt-dnd-strip" data-testid="notifications-dnd-strip" hidden></div>
@@ -87,7 +87,7 @@ function ntcWire(p){ const L=p.querySelector('.nt-list'); let S=null;
 
 /* ---- menus ---- */
 function ntcMenuClose(){ document.querySelectorAll('#nt-root .nt-menu').forEach(m=>m.remove()); }
-function ntcMenuAt(m,anchor){ const p=ntcPanel(); p.appendChild(m); icons(); const pr=p.getBoundingClientRect(), ar=(anchor||p).getBoundingClientRect(), h=m.offsetHeight;
+function ntcMenuAt(m,anchor){ const p=ntcPanel(); if(!p) return; p.appendChild(m); icons(); const pr=p.getBoundingClientRect(), ar=(anchor||p).getBoundingClientRect(), h=m.offsetHeight;
   let top=ar.bottom-pr.top+6; if(top+h>pr.height-12) top=ar.top-pr.top-h-6; m.style.top=Math.max(12,top)+'px'; m.style.right=Math.max(12,pr.right-ar.right)+'px'; requestAnimationFrame(()=>m.classList.add('is-in')); }
 function ntcMenu(id,anchor){ ntcMenuClose(); const it=ntFind(id); if(!it||!ntcPanel()) return; const K=NT_KIND[it.kind]||NT_KIND.app, muted=!!ntP().mute[it.kind], mi=(a,ic,l,tid,cls)=>`<button type="button" role="menuitem" data-act="${a}" data-id="${id}" data-testid="notification-menu-${tid}"${cls?` class="${cls}"`:''}><i data-lucide="${ic}"></i>${l}</button>`;
   const m=document.createElement('div'); m.className='nt-menu'; m.setAttribute('role','menu'); m.dataset.testid='notification-menu';

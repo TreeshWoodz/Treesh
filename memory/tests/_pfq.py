@@ -25,7 +25,7 @@ async def main():
         st=pg.locator('#profile-panel [data-testid=profile-status-badge], #profile-panel [data-testid=profile-status-add]').first
         print('status count', await st.count())
         if await st.count():
-            await st.dblclick(); await pg.wait_for_timeout(800); ck('status opens editor status tab', await pg.evaluate("()=>!!document.querySelector('#sp-ed') && (typeof _spEd!=='undefined'? _spEd.tab==='status':true)"))
+            await st.dblclick(); await pg.wait_for_timeout(800); r=await pg.evaluate("()=>[!!document.querySelector('#sp-ed'), document.querySelector('#sp-ed')&&document.querySelector('#sp-ed').className, _spEd&&_spEd.tab, state.profileOpen]"); print('  st',r); ck('status opens editor status tab', r[0] and r[2]=='status')
         ck('no errors', not errs); print(errs[:3]); await ctx.close()
         ctx=await b.new_context(**p.devices['iPhone 13']); await ctx.add_init_script(init(db(),'ua1','a@test.com',{"nickname":"Alice A","username":"alice","usernameSynced":"alice","birthday":"1990-01-01","bio":"Hello there"}))
         pg=await ctx.new_page(); await pg.goto('http://localhost:3000/_sbtest.html'); await pg.wait_for_timeout(4500); await pg.evaluate("()=>{try{closeModal();}catch(e){} openProfile()}"); await pg.wait_for_timeout(1500)

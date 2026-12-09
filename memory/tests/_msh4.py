@@ -16,7 +16,7 @@ async def main():
           await cdp.send('Input.dispatchTouchEvent',{'type':typ,'touchPoints':[] if typ=='touchEnd' else [{'x':x,'y':450}]}); await pg.wait_for_timeout(40)
         await pg.wait_for_timeout(900)
         print('closed', await pg.evaluate("()=>[!document.querySelector('.pm-panel'), document.documentElement.classList.contains('msh-on'), getComputedStyle(document.getElementById('view')).opacity, getComputedStyle(document.getElementById('view')).transform]"), errs[:2])
-        await pg.evaluate("()=>isLaunch()"); await pg.wait_for_timeout(500); await pg.locator('[data-testid=popup-close]').click(); await pg.wait_for_timeout(900)
+        await pg.evaluate("()=>openImageStudioFree()"); await pg.wait_for_timeout(500); await pg.locator('[data-testid=popup-close]').click(); await pg.wait_for_timeout(900)
         print('back btn', await pg.evaluate("()=>[!document.querySelector('.pm-panel'), document.documentElement.classList.contains('msh-on')]"))
         await b.close()
 asyncio.run(main())

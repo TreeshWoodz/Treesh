@@ -39,7 +39,7 @@ function umConfirmDelete(id){ const s=USER_SONGS.find(x=>x.id===id); if(!s) retu
   p.innerHTML=`<div class="pm-alert"><span class="pm-alert-ic"><i data-lucide="triangle-alert"></i></span><h3 class="pm-title">Delete \u201c${esc(s.title)}\u201d?</h3><p class="pm-desc">The audio, cover and lyrics are removed from this device. This can\u2019t be undone.</p></div><div class="pm-actions"><button type="button" data-act="um-close" data-testid="upload-delete-cancel" class="st-btn lg">Cancel</button><button type="button" data-act="um-del-yes" data-id="${id}" data-testid="upload-delete-confirm" class="st-btn lg danger">Delete</button></div>`; icons(); }
 
 /* ---------- P7: phones, drag any sheet down to close (handle, header or from the top of its scroll) ---------- */
-(function(){ let S=null; const HEAD='.pm-grab,.pf-grab,.pm-head,.pm-song,.st-head,.te-head,.te-tabs,[data-sheet-drag]';
+(function(){ let S=null; const HEAD='.msh-top,.pm-grab,.pf-grab,.pm-head,.pm-song,.st-head,.te-head,.te-tabs,[data-sheet-drag]';
   const scrollerOf=(el,stop)=>{ for(let n=el;n&&n!==stop;n=n.parentElement){ const oy=getComputedStyle(n).overflowY; if((oy==='auto'||oy==='scroll')&&n.scrollHeight>n.clientHeight+1) return n; } return null; };
   document.addEventListener('touchstart',e=>{ S=null; if(window.innerWidth>=640||e.touches.length!==1) return; const t=e.target; if(!t||!t.closest) return;
     const p=t.closest('.pm-panel,#profile-panel'); if(!p) return; const head=!!t.closest(HEAD);
