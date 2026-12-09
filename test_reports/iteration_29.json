@@ -1,0 +1,50 @@
+{
+  "summary": "Frontend-only test of PHASE 1 shell v6 (sidebar / bottom nav / glass top bar) + long-press lyric replay in /songcoder.html (build 2026-12-09 22:40 · v6.0). Tested with Playwright at 1440x860, 1920x1080, 900x1100, 390x844, 360x740, landscape 844x390, and iframes 390/1440 wide. Almost everything passes. Found 1 functional bug in long-press (a leftover flag eats the next tap) and 3 minor layout issues (preview-banner height not re-measured on resize, toasts overlap the top bar during admin preview, compose card bottom hidden behind the dock on <1024px).",
+  "passed": [
+    "Desktop 1440/1920: sidebar fixed at x0 w248 with full height, brand visible, 4 nav items, active item highlighted. Compose quick button opens Compose (kicker Catalog / title Compose). Footer shows the build v6.0. No main content under the sidebar (overlap scan returned nothing).",
+    "Kicker and title update on every view: Compose=Catalog/Compose, Songs=Catalog/Songs, Projects=Catalog/Projects, Artists=Icons/Artists, Models=Icons/Models (the Icons tab stays active), Blog=Stories/Blog, What's New=Updates/What's New.",
+    "Top-bar buttons on desktop: connection-pill and settings open settings-drawer, search opens global-search-modal, drafts opens drafts-drawer, PRs opens prs-drawer.",
+    "Tablet 900: the sidebar becomes a bottom nav (y1034 h66). Brand and Compose button hidden, top-bar buttons inline, mobile-menu-btn hidden, --nav-h=66px. The dock sits 10px above the nav.",
+    "Mobile 390/360: bottom nav has 4 items with icon and label (Catalog/Icons/Blog/Updates) and the active one is purple rgb(183,121,255). Top bar shows logo, kicker/title and the menu button. Menu dropdown rows open the drafts drawer and the search modal. The last item on Songs, Artists and Blog is above the nav (742<778, 626<674). The compose dock is above the nav (dock bottom 768 <= nav top 778). The toast top (74) is below the top bar bottom (66).",
+    "Iframe 390 and 1440: html.in-frame is set, brand-link and top-logo are hidden, tabs work, settings opens from the menu and PRs opens.",
+    "Icon mode (mock-chelly): only the catalog and artists tabs are visible on mobile and desktop. The compose dock (Send for review) is above the bottom nav. The 4-step welcome tour spotlights visible elements (bottom nav items on mobile, sidebar items on desktop, the #c-lyrics card, and open-prs-btn falling back to the mobile menu button).",
+    "Admin Preview-as-Icon (passcode sign-in, Settings > Preview as Icon > Start preview): the banner sits to the right of the sidebar on desktop and the top bar is pushed down (banner 0-54, top bar 62+). At 390 started directly, the banner is 102px tall and the top bar starts at 110. Exit works.",
+    "Long-press replay: holding a stamped line for 600-650ms jumps audio to stamp-2s and adds the 'replay' class right away and 'hit' once the stamp time is reached. Audio pauses at the next stamped line (stopped at 13.05 for next=13.00; also correct with stamps made while playing). Works when audio was never started (calls playSrc). The tap 'pick' action is not triggered (cur unchanged). Unstamped line shows the toast 'Stamp this line first, then long-press to replay it.' A short tap still picks. Moving >8px cancels; moving <8px still triggers.",
+    "What's New popup with treesh_mad_seen_build='old': whats-new-modal shows 4 items (Treesh-style layout, Clear page titles, Long-press to replay, More coming) and 'Build 2026-12-09 22:40 · v6.0'.",
+    "No page errors (pageerror) during any run."
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Lyric Sync long-press (wireLyrics)", "issue": "row.dataset.lp='1' is set when the 450ms timer fires and is only cleared by a later click on that row. If the pointer is released outside the row, or on touch devices where a long hold produces no click (Android Chrome often skips it), the flag stays. The next real tap on that same row is then silently swallowed. Reproduced: long-press row0, drag off and release, wait, tap row0: cur stays on row2 and no seek happens.", "selector": "[data-testid=lyrics-line-text]", "priority": "MEDIUM"},
+      {"component": "Preview-as-Icon banner offset (--pvh)", "issue": "--pvh is measured once when preview starts (requestAnimationFrame at ~line 4960). After a resize or rotation the banner height changes (54px on wide screens, 102px at 390) but the offset stays the same. 1440->390: top bar sticks at 62 under a 102px banner, so it is half covered. 390->844 landscape: a 48px gap is left (banner 54, top bar at 110).", "selector": "#pv-banner / body.previewing .topbar", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin preview (desktop)", "issues": ["Toasts use a fixed top:84px. In preview the top bar is at 66-132, so the toast 'Previewing as Black Barbie. Saving is turned off.' (84-130) covers the top bar title area. On mobile, toasts use --tbh+16=74 but ignore the 102px banner, so they cover the banner.", "Toasts are centered on the full viewport (left:50%), not on the content area to the right of the 248px sidebar, so they look slightly off-center on desktop."]},
+      {"screen": "Compose <1024px (900/390/360)", "issues": ["main padding-bottom is nav-h+48=114px. Clearing both the fixed dock (74px) and the nav (66px) needs ~150px+. At page bottom the last form card's bottom edge and padding (bottom 730) sit behind the dock (top 694). Only about 5px is left under the last toggle (Treesh Choice bottom 689). Suggest body[data-view=compose] main{padding-bottom:calc(var(--nav-h) + 110px)} for <=1060px."]},
+      {"screen": "Desktop 1920", "issues": ["The top bar spans x284-1884 but main content is max-width 1320 and centered (x424). Left edges don't line up between the top bar and the page content (cosmetic)."]},
+      {"screen": "Tour step 1/3 (icon, mobile)", "issues": ["The welcome toast 'Welcome, Chelly Banqz…' shows on top of the tour spotlight during the first seconds. It covers part of the spotlighted Lyrics card on step 3 (it goes away on its own)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Long-press: clear the lp flag safely. For example, in the timer set row.dataset.lp and on the next pointerup/pointercancel call setTimeout(() => delete row.dataset.lp, 400). Or clear any stale data-lp at the start of every pointerdown.",
+    "Keep --pvh updated with a ResizeObserver on #pv-banner instead of measuring once.",
+    "Offset .toasts by the banner when body.previewing (e.g. top: calc(var(--pvh) + var(--tbh) + 16px)). Optionally center toasts on the content column on desktop (left: calc(50% + var(--side-w)/2)).",
+    "Increase main bottom padding on Compose for <=1060px so the last card clears both the dock and the bottom nav."
+  ],
+  "critical_code_review_comments": [
+    "wireLyrics long-press: the timer is 450ms (spec said ~600ms). That is fine, but the click-suppression flag depends on a click that may never come (see ui_bugs).",
+    "replayLine: the tick loop stops when replay.row !== row. renderLyrEditor (stamp/undo during replay) replaces the DOM, so the old row reference keeps the 'replay' classes on a detached node. Harmless, but replay=null is never reset in that case until the next long-press.",
+    "toast/player are not exposed globally (fine), but tests have to read player state from [data-testid=lyrics-current-time].",
+    "songcoder.html is 5600+ lines (single-file constraint accepted)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~93% (all requested flows pass; 1 medium + 1 low bug, 4 design nits)"},
+  "test_credentials": "Admin passcode TreeshMAD-test-2026 (worked); icon token mock-chelly (worked). The admin session was deleted at the end via DELETE /api/github/session.",
+  "seed_data_creation": "None. Compose autosave drafts exist only in the Playwright browser localStorage. Nothing was committed, PR'd or published.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To replay long-press: Compose, fill [data-testid=input-mp3] with https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3, fill '#c-lyrics [data-testid=lyrics-textarea]', click lyrics-sync-tab. Then either type times into [data-testid=lyrics-line-time] and press Enter, or click lyrics-play-btn and dispatch pointerdown on lyrics-stamp-btn. Long-press with page.mouse.down() + 600ms wait + up() on [data-testid=lyrics-line-text]. Read row classes from .lr and time from [data-testid=lyrics-current-time]. Preview-as-Icon: Settings > settings-preview-icon-btn > button 'Start preview'. To check the lp-flag bug: long-press, drag 250px away, release, then tap the same row; cur should move."
+}
