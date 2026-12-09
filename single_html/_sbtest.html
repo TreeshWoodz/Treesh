@@ -11334,6 +11334,24 @@ html.theme-light body input[type=range].rx:not(#_):not(#vs-root input):focus-vis
 @media (min-width:640px){ #nt-root .nt-x-m{ display:none; } }
 :root{ --nt-bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.268 21a2 2 0 0 0 3.464 0'/%3E%3Cpath d='M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326'/%3E%3C/svg%3E"); }
 #pfb.rep[data-kind="nt"] .pfb-t{ flex:1; text-align:left; padding-left:10px; margin-right:auto; }
+/* modal stacking never depends on Tailwind generating these classes in time */
+.pm-bd.z-\[210\]{ z-index:210; } .pm-bd.z-\[240\]{ z-index:240; }
+@media (max-width:639px){
+  /* until a popup becomes a phone sheet (next frame), keep it hidden so it never flashes in from the bottom */
+  .pm-bd:not(.msh-bd) > .pm-panel:not(.te-sheet){ opacity:0; animation:mshReveal 0s .35s forwards !important; }
+}
+@keyframes mshReveal{ to{ opacity:1; } }
+html.msh-on .pm-bd.msh-bd{ z-index:210 !important; } html.msh-on #modal2 .pm-bd.msh-bd, html.msh-on .pm-bd.msh-bd.z-\[240\]{ z-index:240 !important; }
+/* What's new: Safari won't blur through a will-change/transform ancestor, so the slider track stays flat and its glass buttons blur */
+.wn-track{ will-change:auto !important; }
+.wnh button:not(.wnu-cta):not(.wn-dot), .wnh [role="button"].wnr-card ~ button, .wnj-btns > button:not(.wnj-play), .wn-content button:not([class*="bg-white "]):not(.wnj-play){ -webkit-backdrop-filter:blur(16px) saturate(1.5); backdrop-filter:blur(16px) saturate(1.5); }
+/* devices that can't blur: glass turns into solid tinted surfaces so text stays readable */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass, .glass-strong, .gl-modal, .pm-panel, .nav-glass, #mobile-nav, header .topbar-surface, .nt-panel, .pfe-card, .msh-top, .lf-x, .isa-x{ background-color:rgba(16,13,26,.94) !important; }
+  .pm-bd, .pfe-bd, #nt-root .nt-bd{ background-color:rgba(5,4,10,.82) !important; }
+  html.theme-light .glass, html.theme-light .glass-strong, html.theme-light .gl-modal, html.theme-light .pm-panel, html.theme-light .nav-glass, html.theme-light #mobile-nav, html.theme-light header .topbar-surface, html.theme-light .nt-panel, html.theme-light .pfe-card{ background-color:rgba(250,250,252,.96) !important; }
+}
+html.no-blur .glass, html.no-blur .glass-strong, html.no-blur .gl-modal, html.no-blur .nav-glass, html.no-blur #mobile-nav, html.no-blur header .topbar-surface{ background-color:rgba(16,13,26,.94) !important; }
 
 #np .np9 [data-testid="np-title"].np-mq-m, #np [data-testid="np-title"].np-mq-m{ display:block !important; white-space:nowrap !important; overflow:hidden !important; -webkit-line-clamp:unset !important; }
 #np .np9 [data-testid="np-title"].np-mq, #np [data-testid="np-title"].np-mq{ display:block !important; overflow:hidden !important; white-space:nowrap !important; -webkit-line-clamp:unset !important; line-clamp:unset !important; text-overflow:clip !important; cursor:pointer; -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 28px),transparent 100%); mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 28px),transparent 100%); padding-left:2px; }
@@ -11422,7 +11440,7 @@ html.theme-light .lf-x, html.theme-light .lf-stats span, html.theme-light .lf-dr
   <div id="toast" class="fixed left-1/2 top-4 z-[320] flex -translate-x-1/2 flex-col items-center gap-2"></div>
 
 <script>
-var __LZ={src:{instrum:'chunks/instrum.js?v=17a53774aa',photocap:'chunks/photocap.js?v=17a53774aa'},txt:{},done:{},busy:{}};
+var __LZ={src:{instrum:'chunks/instrum.js?v=adf68c5316',photocap:'chunks/photocap.js?v=adf68c5316'},txt:{},done:{},busy:{}};
 function __lzHas(c){ return !!__LZ.done[c]; }
 function __lzFetch(c){ if(__LZ.done[c]||__LZ.txt[c]!=null||document.getElementById('lz-'+c)) return Promise.resolve(); if(__LZ.busy[c]) return __LZ.busy[c]; return __LZ.busy[c]=fetch(__LZ.src[c]).then(r=>r.ok?r.text():Promise.reject(new Error('chunk '+r.status))).then(t=>{ if(!__LZ.done[c]) __LZ.txt[c]=t; }).catch(e=>{ __LZ.busy[c]=null; console.warn('chunk',c,e); }); }
 function __lzNeed(c){ if(__LZ.done[c]) return false; let t=__LZ.txt[c]; if(t==null){ const el=document.getElementById('lz-'+c); if(el) t=el.textContent; } if(t==null){ const x=new XMLHttpRequest(); x.open('GET',__LZ.src[c],false); x.send(); if(x.status&&x.status!==200) throw new Error('Could not load '+c); t=x.responseText; }
@@ -25236,7 +25254,7 @@ function ntcPrefsHtml(){ const P=ntP(), dnd=ntDnd(), C=ntcCounts(), dv=P.dnd===-
   const seg=(act,cur,opts,tid)=>`<div class="nt-seg" role="radiogroup" data-testid="${tid}">${opts.map(([v,l])=>{ const on=String(v)===String(cur); return `<button type="button" role="radio" aria-checked="${on}" data-act="${act}" data-val="${v}" data-testid="${tid}-${String(v).replace('-','m')}" class="${on?'is-on':''}">${l}</button>`; }).join('')}</div>`;
   const sw=(act,on,ic,t,s,tid,k,cls)=>`<button type="button" role="switch" aria-checked="${!!on}" data-act="${act}"${k?` data-k="${k}"`:''} data-testid="${tid}" class="nt-sw-row press"><span class="nt-sw-ic ${cls||''}"><i data-lucide="${ic}"></i></span><span class="nt-sw-tx"><b>${t}</b><small>${s}</small></span><span class="nt-sw${on?' is-on':''}" aria-hidden="true"><i></i></span></button>`;
   const hd=(ic,t,s)=>`<div class="nt-pc-h"><span class="nt-pc-ic"><i data-lucide="${ic}"></i></span><div><b>${t}</b><small>${s}</small></div></div>`;
-  return `<header class="nt-head is-sub"><button type="button" data-act="nt-prefs-back" class="nt-ib press" aria-label="Back" data-testid="notifications-prefs-back"><i data-lucide="arrow-left"></i></button><div class="nt-head-l"><p class="nt-kick">Notifications</p><h2 class="nt-title font-display">Preferences</h2></div><button type="button" data-act="nt-close" class="nt-ib press" aria-label="Close" data-testid="notifications-close-btn"><i data-lucide="x"></i></button></header>
+  return `<header class="nt-head is-sub"><button type="button" data-act="nt-prefs-back" class="nt-ib press" aria-label="Back" data-testid="notifications-prefs-back"><i data-lucide="arrow-left"></i></button><div class="nt-head-l"><p class="nt-kick">Notifications</p><h2 class="nt-title font-display">Preferences</h2></div></header>
   <div class="nt-prefs" data-testid="notifications-preferences">
    <section class="nt-pc${dnd?' is-dnd':''}">${hd('moon','Do Not Disturb',dnd?(P.dnd===-1?'On until you turn it off':'On until '+ntUntil(P.dnd)):'Banners stay quiet. Everything still lands in your history.')}${seg('nt-dnd',dv,[['0','Off'],['1h','1 hour'],['tm','Until tomorrow'],['-1','Always']],'nt-dnd-seg')}</section>
    <section class="nt-pc">${hd('timer','Banner time','How long friend alerts stay on screen')}${seg('nt-dur',P.dur,[[3,'3s'],[5,'5s'],[8,'8s'],[0,'Until I dismiss']],'nt-dur-seg')}<button type="button" data-act="nt-preview" class="nt-btn is-ghost press nt-pc-btn" data-testid="notifications-preview-banner-btn"><i data-lucide="play"></i>Preview a banner</button></section>
@@ -26248,7 +26266,7 @@ document.addEventListener('click',e=>{ const t=e.target&&e.target.closest&&e.tar
     case 'pu-ask-no': puAskDone(); break; } });
 
 /* ---------- P9zzg: "new version" banner (version.json, written by the build), Treesh news in the notification center, Moderation → Announcements ---------- */
-const TREESH_VER='17a53774aa';
+const TREESH_VER='adf68c5316';
 const _ver={next:null,at:0,busy:false,tag:null};
 // version.json alone isn't trusted: if the page file itself hasn't changed since this tab loaded, a mismatch just means version.json is out of sync
 async function verTag(){ try{ const r=await fetch(location.pathname+'?vt='+Date.now(),{method:'HEAD',cache:'no-store'}); return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''; }catch(e){ return ''; } }
@@ -30391,7 +30409,7 @@ function mshDedupe(p,t){ p.querySelectorAll(MSH_CLOSE).forEach(b=>{ if(!b.closes
   const low=t.toLowerCase(); p.querySelectorAll('h1,h2,h3,h4,p,b,strong,div,span').forEach(e=>{ if(e.closest('.msh-top,.msh-hide')||e.children.length>3) return; if(e.textContent.trim().toLowerCase()!==low) return; if((parseFloat(getComputedStyle(e).fontSize)||0)<16) return; let x=e; while(x.parentElement&&x.parentElement!==p&&!x.parentElement.classList.contains('msh-scroll')&&x.parentElement.textContent.trim().length<=t.length+40&&!x.parentElement.querySelector('input,textarea,select,button:not([aria-label])')) x=x.parentElement; x.classList.add('msh-hide'); }); }
 function mshWrap(p,top){ let sc=p.querySelector(':scope > .msh-scroll'); const loose=[...p.childNodes].filter(n=>n!==top&&n!==sc&&!(n.nodeType===3&&!n.textContent.trim())); if(!loose.length&&sc) return; if(!sc){ sc=document.createElement('div'); sc.className='msh-scroll soft-scroll'; sc.setAttribute('data-testid','popup-body'); p.appendChild(sc); } loose.forEach(n=>sc.appendChild(n)); }
 function mshState(){ const on=MSH_MQ.matches&&!!document.querySelector('.pm-panel.msh:not(.msh-out)'); const H=document.documentElement; if(H.classList.contains('msh-on')!==on){ if(on){ const hd=document.querySelector('#app .gl-main > header'); if(hd){ const r=hd.getBoundingClientRect(); H.style.setProperty('--msh-hh',Math.round(r.height)+'px'); H.style.setProperty('--msh-hy',Math.round(Math.max(0,r.top))+'px'); } } H.classList.toggle('msh-on',on); if(!on) H.style.removeProperty('--msh-p'); } }
-new MutationObserver(()=>{ if(MSH_MQ.matches&&document.querySelector('.pm-bd:not(.msh-bd) > .pm-panel:not(.te-sheet)')){ mshDecorate(); mshState(); return; } if(!mshDecorate._r){ mshDecorate._r=1; requestAnimationFrame(()=>{ mshDecorate._r=0; mshDecorate(); mshState(); }); } }).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{ if(!mshDecorate._r){ mshDecorate._r=1; requestAnimationFrame(()=>{ mshDecorate._r=0; mshDecorate(); mshState(); }); } }).observe(document.body,{childList:true,subtree:true});
 addEventListener('resize',()=>document.querySelectorAll('.pm-bd.msh-bd').forEach(mshBounds));
 setInterval(()=>{ if(document.documentElement.classList.contains('msh-on')) document.querySelectorAll('.pm-bd.msh-bd').forEach(mshBounds); },350);
 if(window.ResizeObserver){ const ro=new ResizeObserver(()=>document.querySelectorAll('.pm-bd.msh-bd').forEach(mshBounds)); const hook=()=>{ const hd=document.querySelector('#app .gl-main > header, #app header'), nv=document.getElementById('mobile-nav'); [hd,nv].forEach(el=>{ if(el&&!el._mshRO){ el._mshRO=1; ro.observe(el); } }); }; hook(); setInterval(hook,3000); }
@@ -30779,11 +30797,13 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 /* bottom-nav taps while someone else's profile is open go straight to that tab */
 window.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#mobile-nav [data-act="nav"], #app aside.nav-glass [data-act="nav"]'); if(!b||!(typeof _sxV!=='undefined'&&_sxV)) return; const v=b.dataset.view||b.dataset.val; if(v) setTimeout(()=>{ if(state.view!==v) navigate(v); },80); },true);
 /* phones: the notification sheet's actions live in the top bar, like a profile's */
-{ const _ps=pfbSrc; pfbSrc=function(){ const r=document.getElementById('nt-root'); if(FX_MQ.matches&&state.ntOpen&&r&&!r.classList.contains('is-out')){ const h=r.querySelector('.nt-head-r'); if(h) return {kind:'nt',root:r,L:[],R:[...h.querySelectorAll(':scope > button:not(.nt-x)')],title:'Inbox'}; } return _ps.apply(this,arguments); };
-  const _pn=pfbName; pfbName=function(S){ return S&&S.kind==='nt'?'Inbox':_pn.apply(this,arguments); };
+{ const _ps=pfbSrc; pfbSrc=function(){ const r=document.getElementById('nt-root'); if(FX_MQ.matches&&state.ntOpen&&r&&!r.classList.contains('is-out')){ const h=r.querySelector('.nt-head-r'); if(h) return {kind:'nt',root:r,L:[],R:[...h.querySelectorAll(':scope > button:not(.nt-x)')],title:''}; } return _ps.apply(this,arguments); };
+  const _pn=pfbName; pfbName=function(S){ return S&&S.kind==='nt'?'':_pn.apply(this,arguments); };
   const _no=ntcOpen, _nc=ntcClose; ntcOpen=function(){ const r=_no.apply(this,arguments); pfbSync(); setTimeout(pfbSync,60); return r; }; ntcClose=function(){ const r=_nc.apply(this,arguments); pfbSync(); setTimeout(pfbSync,320); return r; };
   const _nh=ntcHead; ntcHead=function(){ const r=_nh.apply(this,arguments); if(state.ntOpen) pfbSync(); return r; };
   const _ma=ntcMenuAt; ntcMenuAt=function(m,anchor){ if(anchor&&!anchor.offsetWidth&&anchor.dataset&&anchor.dataset.testid){ const t=document.querySelector(`#pfb [data-testid="topbar-profile-${anchor.dataset.testid}"]`); if(t) anchor=t; } return _ma.call(this,m,anchor); }; }
+/* flag browsers without backdrop blur so the solid fallback kicks in even where @supports lies */
+try{ if(!(CSS.supports('backdrop-filter','blur(1px)')||CSS.supports('-webkit-backdrop-filter','blur(1px)'))) document.documentElement.classList.add('no-blur'); }catch(e){}
 
 /* ---------- P9zzzsv: long song titles in the player scroll (marquee); tap shows the whole title for 10s ---------- */
 function npmqSync(){ const h=document.querySelector('#np [data-testid="np-title"]'); if(!h) return; const txt=(h.dataset.mqT!=null&&h.querySelector('.npmq-t'))?h.dataset.mqT:h.textContent;

@@ -32,8 +32,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 /* bottom-nav taps while someone else's profile is open go straight to that tab */
 window.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#mobile-nav [data-act="nav"], #app aside.nav-glass [data-act="nav"]'); if(!b||!(typeof _sxV!=='undefined'&&_sxV)) return; const v=b.dataset.view||b.dataset.val; if(v) setTimeout(()=>{ if(state.view!==v) navigate(v); },80); },true);
 /* phones: the notification sheet's actions live in the top bar, like a profile's */
-{ const _ps=pfbSrc; pfbSrc=function(){ const r=document.getElementById('nt-root'); if(FX_MQ.matches&&state.ntOpen&&r&&!r.classList.contains('is-out')){ const h=r.querySelector('.nt-head-r'); if(h) return {kind:'nt',root:r,L:[],R:[...h.querySelectorAll(':scope > button:not(.nt-x)')],title:'Inbox'}; } return _ps.apply(this,arguments); };
-  const _pn=pfbName; pfbName=function(S){ return S&&S.kind==='nt'?'Inbox':_pn.apply(this,arguments); };
+{ const _ps=pfbSrc; pfbSrc=function(){ const r=document.getElementById('nt-root'); if(FX_MQ.matches&&state.ntOpen&&r&&!r.classList.contains('is-out')){ const h=r.querySelector('.nt-head-r'); if(h) return {kind:'nt',root:r,L:[],R:[...h.querySelectorAll(':scope > button:not(.nt-x)')],title:''}; } return _ps.apply(this,arguments); };
+  const _pn=pfbName; pfbName=function(S){ return S&&S.kind==='nt'?'':_pn.apply(this,arguments); };
   const _no=ntcOpen, _nc=ntcClose; ntcOpen=function(){ const r=_no.apply(this,arguments); pfbSync(); setTimeout(pfbSync,60); return r; }; ntcClose=function(){ const r=_nc.apply(this,arguments); pfbSync(); setTimeout(pfbSync,320); return r; };
   const _nh=ntcHead; ntcHead=function(){ const r=_nh.apply(this,arguments); if(state.ntOpen) pfbSync(); return r; };
   const _ma=ntcMenuAt; ntcMenuAt=function(m,anchor){ if(anchor&&!anchor.offsetWidth&&anchor.dataset&&anchor.dataset.testid){ const t=document.querySelector(`#pfb [data-testid="topbar-profile-${anchor.dataset.testid}"]`); if(t) anchor=t; } return _ma.call(this,m,anchor); }; }
+/* flag browsers without backdrop blur so the solid fallback kicks in even where @supports lies */
+try{ if(!(CSS.supports('backdrop-filter','blur(1px)')||CSS.supports('-webkit-backdrop-filter','blur(1px)'))) document.documentElement.classList.add('no-blur'); }catch(e){}
