@@ -189,3 +189,12 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Cast queue: Up next sent to receiver via queueLoad; Treesh follows receiver auto-advance (tests/_tcq.py).
 - Face ID password fill already existed (p9zzzsg qbGo).
 - Open video studio findings (iteration_42): project-setting undo, media-bin delete undo, loop reset after export, export first-frame lag, title opens Motion tab, close returns Home, MM:SS:FF timecode, mobile A1/A2 visibility, full-length songs on A1.
+
+## Dec 2026 — polish + lazy chunks + popup sweep
+- Video Studio polish: undo covers project shape/fps/bg + media-bin deletes (blobs purged on close), loop restored after export, export recorder pauses while media buffers (no frozen first frames), titles open Text tab, close returns to PhotoCap launcher, Escape never closes studio, MM:SS.FF timecode, Shift+S split, range arrows don't nudge clips, recent delete confirm, songs trimmed to video length, mobile shows all 5 tracks + shorter sheets.
+- Video templates: Reel (9:16), Lyric video (16:9, timed lyrics), Album teaser (1:1, cover art + OUT NOW) from launcher card or studio Templates tab; tests/_vst.py.
+- Unified range sliders (p9zzzst.js/css, class .rx auto-added; colour-gradient sliders excluded).
+- PhotoCap + Instrum load on demand: lazy_build.js (run by patch_p9.py, LZ_OFF=1 to skip) cuts them into single_html/chunks/{photocap,instrum}.js, stubs + sync loader + idle prefetch; config lazy_chunks.json (_guard list for no-op stubs). export_main.py ships chunks/.
+- Lyrics: "All lyric tags" in mobile Lyrics options menu + "Lyric tags" button on desktop lyrics card.
+- Popup/profile sweep (p9zzzsu.js/css): edit profile + notifications fit between bars on phones; notifications restyled as a phone sheet (back arrow, swipe right, page steps aside); profile ⋮ menu as sheet; Close/Cancel rows removed in sheets; wallpapers header swipe; Escape in focused dialog inputs; double-tap + Status fixed; sheets animate page away smoothly (viewIn fill fix) with no first-frame flash or downward drift; bottom-nav taps from another user's profile navigate.
+- Known open: desktop Escape closes Edit profile with unsaved text; history.back doesn't close sheets; status input needs a scroll in the phone tray.

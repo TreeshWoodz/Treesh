@@ -7,14 +7,14 @@ function fxBounds(){ const H=document.documentElement, hd=document.querySelector
   const tick=()=>{ if(!FX_MQ.matches||!on()){ clearInterval(iv); iv=0; return; } fxBounds(); };
   new MutationObserver(()=>{ if(FX_MQ.matches&&on()){ fxBounds(); if(!iv) iv=setInterval(tick,400); } }).observe(document.body,{childList:true,subtree:false,attributes:true,attributeFilter:['class']});
   addEventListener('resize',()=>{ if(on()) fxBounds(); },{passive:true}); })();
-MSH_NAMES['user-profile-menu-modal']=['Profile options','user-round']; MSH_NAMES['profile-options-modal']=['Profile options','user-round'];
+MSH_NAMES['user-profile-menu-modal']=['More options','ellipsis']; MSH_NAMES['profile-options-modal']=['Profile options','user-round'];
 /* a menu sheet already has a back arrow, so plain "Close"/"Cancel" rows go */
 { const _dd=mshDedupe; mshDedupe=function(p,t){ _dd.apply(this,arguments); const menu=p.querySelectorAll('button').length>3&&!p.querySelector('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea');
-  p.querySelectorAll('button').forEach(b=>{ if(b.closest('.msh-top')||b.classList.contains('msh-hide')) return; const tx=b.textContent.trim().toLowerCase(); if(tx==='close'||(tx==='cancel'&&menu&&/close|cancel/.test(b.dataset.act||''))) b.classList.add('msh-hide'); }); }; }
+  p.querySelectorAll('button').forEach(b=>{ if(b.closest('.msh-top')||b.classList.contains('msh-hide')) return; const tx=b.textContent.trim().toLowerCase(); if(tx==='close'||(tx==='cancel'&&menu&&/close|cancel|-x$/.test(b.dataset.act||''))) b.classList.add('msh-hide'); }); }; }
 /* profile top-bar menu becomes a sheet on phones */
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#pfb [data-act="pfb-menu"]'); if(!t||!FX_MQ.matches) return; const menu=document.querySelector('#pfb .pfb-menu'); if(!menu) return; document.getElementById('pfb').classList.remove('menu-open');
   e.preventDefault(); e.stopImmediatePropagation(); const items=[...menu.querySelectorAll('button')].map((b,i)=>{ b.dataset.pfbmI=i; return `<button type="button" data-pfbm="${i}" data-testid="profile-options-${(b.dataset.testid||'item-'+i).replace(/^pfb-/,'')}" class="pm-item press w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-semibold hover:bg-white/10">${b.innerHTML}</button>`; }).join('');
-  const nm=(state.profile&&(state.profile.nickname||state.profile.username))||'Profile';
+  const nm=((document.querySelector('#pfb [data-testid=topbar-profile-name]')||{}).textContent||'').trim()||'Profile options';
   $("#modal").innerHTML=modalWrap(`<div class="p-3"><h3 class="px-2 pb-2 text-lg font-bold">${esc(nm)}</h3>${items}</div>`,'profile-options-modal','sm'); icons(); },true);
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pfbm]'); if(!b) return; const src=document.querySelector(`#pfb .pfb-menu [data-pfbm-i="${b.dataset.pfbm}"]`); closeModal(); if(src) setTimeout(()=>src.click(),30); },true);
 /* opening someone else's profile closes your edit-profile sheet */
@@ -27,3 +27,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 /* a double tap that opens Style my space must not close it with its second tap */
 { const _so=spEdOpen, _sc=spEdClose; spEdOpen=function(){ spEdOpen._t=Date.now(); return _so.apply(this,arguments); }; spEdClose=function(silent){ if(!silent&&Date.now()-(spEdOpen._t||0)<450) return; return _sc.apply(this,arguments); }; }
 { const _cp=closeProfile; closeProfile=function(){ if(Date.now()-(spEdOpen._t||0)<450) return; return _cp.apply(this,arguments); }; }
+/* new sheets get their final position before they start sliding in */
+{ const _mb=mshBounds; mshBounds=function(bd){ const fresh=bd&&bd.classList&&bd.classList.contains('pm-bd')&&!bd._mshT; if(fresh) bd.style.transition='none'; const r=_mb.apply(this,arguments); if(fresh){ bd.offsetHeight; requestAnimationFrame(()=>requestAnimationFrame(()=>{ bd.style.transition=''; })); } return r; }; }
+/* bottom-nav taps while someone else's profile is open go straight to that tab */
+window.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#mobile-nav [data-act="nav"], #app aside.nav-glass [data-act="nav"]'); if(!b||!(typeof _sxV!=='undefined'&&_sxV)) return; const v=b.dataset.view||b.dataset.val; if(v) setTimeout(()=>{ if(state.view!==v) navigate(v); },80); },true);

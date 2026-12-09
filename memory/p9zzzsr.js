@@ -1,5 +1,5 @@
 /* ---------- P9zzzsr: double-tap / double-click parts of your own profile to jump straight to editing them ---------- */
-function pfqKind(t){ if(!t||!t.closest||state.settingsEditProfile) return null; if(document.documentElement.classList.contains('mk-on')||t.closest('#sp-ed,.stk-item,[data-stk-id]')) return null;
+function pfqKind(t){ if(!t||!t.closest||state.settingsEditProfile||document.getElementById('sp-ed')||Date.now()-((typeof spEdOpen!=='undefined'&&spEdOpen._t)||0)<600) return null; if(document.documentElement.classList.contains('mk-on')||t.closest('#sp-ed,.stk-item,[data-stk-id]')) return null;
   const P=t.closest('#profile-panel [data-testid="settings-profile"], #profile-panel #profile-scroll'); if(!P||!document.querySelector('#profile-panel [data-testid="settings-profile"]')) return null;
   if(t.closest('[data-testid="profile-status-badge"]')) return 'status';
   if(t.closest('[data-testid="profile-song-title"],[data-testid="profile-song-toggle"],[data-testid="profile-visitor-song-player"],[data-testid^="profile-song"]')) return 'song';
