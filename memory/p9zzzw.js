@@ -31,7 +31,7 @@ function dnpQueue(){ const q=state.queue||[], i=Math.max(0,state.index||0), next
 function dnpSec(id,ic,title,sub,act,inner){ return `<section class="dnp-sec" id="dnp-${id}" data-dnp-sec="${id}" data-testid="dnp-sec-${id}"><header class="dnp-sh"><span class="dnp-si"><i data-lucide="${ic}"></i></span><div class="min-w-0 flex-1"><h2 class="clamp-1">${title}</h2>${sub?`<p class="clamp-1">${sub}</p>`:''}</div>${act||''}</header><div class="dnp-sb">${inner}</div></section>`; }
 function dnpSections(s){ const more=dnpMore(s), sim=dnpSimilar(s), aid=dnpAid(s), left=Math.max(0,(state.queue||[]).length-(state.index||0)-1);
   const lyAct=(s.lyrics||[]).some(l=>l&&l.text)?`<button type="button" data-act="toggle-lyrics" data-dnp-skip class="dnp-btn press" data-testid="dnp-lyrics-full"><i data-lucide="maximize-2"></i>Full screen</button>`:'';
-  const lyTags=lyAct&&typeof lysmParts==='function'&&lysmParts(s).length?`<button type="button" data-act="lysm-open" data-dnp-skip class="dnp-btn press" data-testid="dnp-lyrics-tags"><i data-lucide="tags"></i>Lyric tags</button>`:'';
+  const lyTags=lyAct&&typeof lysmParts==='function'&&lysmParts(s).length?`<button type="button" data-act="lysm-open" data-dnp-skip class="dnp-btn press" data-testid="dnp-lyrics-tags"><i data-lucide="tags"></i>View Song Map</button>`:'';
   return `<div class="dnp-secs" data-testid="dnp-sections">
     ${dnpSec('lyrics','quote','Lyrics',esc(s.title)+' \u00b7 '+esc(s.artist),lyTags+lyAct,dnpLyrics(s))}
     ${dnpSec('details','info','Details','Credits, release and more',`<button type="button" data-act="meta-copy" data-id="${esc(s.id)}" class="dnp-btn press" data-testid="dnp-copy-credits"><i data-lucide="copy"></i>Copy credits</button>`,dnpDetails(s))}

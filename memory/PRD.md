@@ -203,3 +203,8 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Notifications: prefs page has back only (no X); top bar shows no "Inbox" text.
 - Blur: What's new track no longer will-change (Safari blur bug); glass buttons blur; solid fallback via @supports not + html.no-blur.
 - PENDING (requested, not started): performer-pill themes in Player Theme > Lyrics section (many styles, shown on ALL lyric themes, themed), new performer-pill settings replacing the old ones.
+
+## Dec 2026 — Performer pill countdown, Song Map rename, back-gesture fix
+- Performer pills: new "Part countdown" option (Off / Last 10s / Always) in Player Theme > Performer pills and Settings panel; ring + seconds left in the current part, pulses red in last 5s (p9zzzsx.js/.css, perfOpts().cd). Test: tests/_ppc.py 8/8.
+- Lyrics menu item renamed "All lyric tags" -> "View Song Map" (also desktop button + dock).
+- Back gesture: popstate consumption now gated inside base router listener via window.__bkPop (fixed profile quick-edit regression). tests/_bk.py 9/9, _pfq.py 7/7.
