@@ -71,8 +71,8 @@ const ver=(html.match(/const TREESH_VER='([^']+)'/)||[])[1]||String(Date.now());
 const stubs=Object.entries(fnNeed).map(([n,c])=>guardN.has(n)?`function ${n}(){ if(!__LZ.done[${JSON.stringify(c)}]) return; return __lzCall(${JSON.stringify(c)},${JSON.stringify(n)},this,arguments); } ${n}.__lzStub=1;`:`function ${n}(){ return __lzCall(${JSON.stringify(c)},${JSON.stringify(n)},this,arguments); } ${n}.__lzStub=1;`).join('\n');
 const loader=`var __LZ={src:{${Object.keys(ranges).map(n=>`${n}:'chunks/${n}.js?v=${ver}'`).join(',')}},txt:{},done:{},busy:{}};
 function __lzHas(c){ return !!__LZ.done[c]; }
-function __lzFetch(c){ if(__LZ.done[c]||__LZ.txt[c]!=null) return Promise.resolve(); if(__LZ.busy[c]) return __LZ.busy[c]; return __LZ.busy[c]=fetch(__LZ.src[c]).then(r=>r.ok?r.text():Promise.reject(new Error('chunk '+r.status))).then(t=>{ if(!__LZ.done[c]) __LZ.txt[c]=t; }).catch(e=>{ __LZ.busy[c]=null; console.warn('chunk',c,e); }); }
-function __lzNeed(c){ if(__LZ.done[c]) return false; let t=__LZ.txt[c]; if(t==null){ const x=new XMLHttpRequest(); x.open('GET',__LZ.src[c],false); x.send(); if(x.status&&x.status!==200) throw new Error('Could not load '+c); t=x.responseText; }
+function __lzFetch(c){ if(__LZ.done[c]||__LZ.txt[c]!=null||document.getElementById('lz-'+c)) return Promise.resolve(); if(__LZ.busy[c]) return __LZ.busy[c]; return __LZ.busy[c]=fetch(__LZ.src[c]).then(r=>r.ok?r.text():Promise.reject(new Error('chunk '+r.status))).then(t=>{ if(!__LZ.done[c]) __LZ.txt[c]=t; }).catch(e=>{ __LZ.busy[c]=null; console.warn('chunk',c,e); }); }
+function __lzNeed(c){ if(__LZ.done[c]) return false; let t=__LZ.txt[c]; if(t==null){ const el=document.getElementById('lz-'+c); if(el) t=el.textContent; } if(t==null){ const x=new XMLHttpRequest(); x.open('GET',__LZ.src[c],false); x.send(); if(x.status&&x.status!==200) throw new Error('Could not load '+c); t=x.responseText; }
   __LZ.done[c]=1; __LZ.txt[c]=null; try{ __LZ.why=__LZ.why||{}; __LZ.why[c]=String(new Error().stack||'').split('\\n').slice(2,6).join(' | '); }catch(e){} const s=document.createElement('script'); s.text=t+'\\n//# sourceURL=treesh-'+c+'.js'; document.head.appendChild(s); try{ window.dispatchEvent(new CustomEvent('treesh-chunk',{detail:c})); }catch(e){} return true; }
 function __lzLoad(c){ return __lzFetch(c).then(()=>{ __lzNeed(c); }); }
 function __lzCall(c,n,th,a){ __lzNeed(c); const f=window[n]; if(!f||f.__lzStub) throw new Error(n+' missing from '+c); return f.apply(th,a); }
@@ -84,6 +84,9 @@ const sepAt=(()=>{ let delta=0; for(const [s,e,t] of edits) if(s<A.length) delta
 if(out.slice(sepAt,sepAt+SEP.length)!==SEP) throw new Error('separator moved');
 const newA=loader+out.slice(0,sepAt), newB=out.slice(sepAt+SEP.length);
 html=html.slice(0,aOpen)+newA+html.slice(aClose,bOpen)+newB+html.slice(bClose);
+// ship the chunks inside the page as inert text too, so the app works even if chunks/ isn't uploaded
+{ const inert=Object.keys(chunkTxt).map(n=>{ const t=`/* Treesh ${n} (loaded on first use) */\n`+chunkTxt[n].join('\n'); if(/<\/script/i.test(t)) throw new Error('chunk has </script'); return `<script type="text/plain" id="lz-${n}">${t}</script>`; }).join('\n');
+  const at=html.lastIndexOf('</body>'); html=html.slice(0,at)+inert+'\n'+html.slice(at); }
 fs.mkdirSync(OUTD,{recursive:true});
 for(const n in chunkTxt){ const t=`/* Treesh ${n} (loaded on first use) */\n`+chunkTxt[n].join('\n'); fs.writeFileSync(OUTD+n+'.js',t); acorn.parse(t,{ecmaVersion:'latest'}); console.log('chunk',n,t.length); }
 acorn.parse(newA,{ecmaVersion:'latest'}); acorn.parse(newB,{ecmaVersion:'latest'});
