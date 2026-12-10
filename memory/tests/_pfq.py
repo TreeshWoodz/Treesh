@@ -19,7 +19,7 @@ async def main():
             await reopen()
             loc=pg.locator('#profile-panel '+sel).first
             if not await loc.count(): ck(k+' element present',False); continue
-            await loc.dblclick(position={'x':30,'y':20} if k=='banner' else None); await pg.wait_for_timeout(500)
+            await loc.dblclick(position={'x':520,'y':150} if k=='banner' else None); await pg.wait_for_timeout(500)
             ck(k+' dblclick opens edit + target', await pg.evaluate("()=>state.settingsEditProfile && ("+chk+")"))
         await reopen()
         st=pg.locator('#profile-panel [data-testid=profile-status-badge], #profile-panel [data-testid=profile-status-add]').first

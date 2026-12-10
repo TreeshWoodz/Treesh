@@ -1,14 +1,16 @@
 # Files to copy into treeshwoodz/treesh, branch main
 
-Made 2026-12-06 17:51 UTC, against main at `5e5e42a 2026-12-05 17:36:29 -0500 Update version.json`.
+Made 2026-12-10 22:15 UTC, against main at `285d9c8 2026-12-10 15:55:51 -0500 Update version.json`.
 Copy everything inside `to_main/` into the root of main, keeping the folders. Paths below are the same on main.
 
-## New on main (1)
+## New on main (3)
 - `netlify/edge-functions/share-preview.mjs`
+- `chunks/` (2 files)
 
-## Replace the version on main (2)
+## Replace the version on main (4)
 - `index.html`
 - `version.json`
+- `studio/` (2 files)
 
 
 ## Already the same on main, nothing to do (116)

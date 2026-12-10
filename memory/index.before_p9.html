@@ -9856,7 +9856,7 @@ function openPerfMenu(name,id){ const ic=id?ARTIST_BY_ID[id]:null;
   $("#modal").innerHTML=modalWrap(inner,"performer-menu","sm"); icons();
 }
 function wordCount(str){ return ((str||"").trim().match(/[^\s]+/g)||[]).length; }
-function songArtistStats(song,name){ const k=normKey(name); let verses=0, words=0, prev="__x"; (song.lyrics||[]).forEach(l=>{ const info=parseSection(l.sec, song); const has=info&&info.artists.some(a=>normKey(a.name)===k); if(l.sec!==prev){ if(has) verses++; prev=l.sec; } if(has) words+=wordCount(l.text); }); return {verses,words}; }
+function songArtistStats(song,name){ const k=normKey(name); let verses=0, words=0, prev="__x"; (song.lyrics||[]).forEach(l=>{ const info=parseSection(l.sec, song); const main=normKey(String(song.artist||'').split(/\s*[,&\/+\u00d7]\s*|\s+(?:feat\.?|ft\.?|featuring|with|x)\s+/i)[0]); const has=info?(info.artists.some(a=>normKey(a.name)===k)||(!info.artists.length&&!info.desc&&k===main)):(k===main&&!!(l.text||'').trim()); if(l.sec!==prev){ if(has) verses++; prev=l.sec; } if(has) words+=wordCount(l.text); }); return {verses,words}; }
 function songHasArtist(song,id,name){ const k=normKey(name); if(id&&(song.artistIds||[]).indexOf(id)>=0) return true; if(normKey(song.artist)===k) return true; if(song.featuring&&normKey(song.featuring).indexOf(k)>=0) return true; return (song.lyrics||[]).some(l=>{ const info=parseSection(l.sec, song); return info&&info.artists.some(a=>normKey(a.name)===k); }); }
 function openSongFacts(name,id){ const s=curSong(); if(!s){ toast("Play a song first"); return; } const st=songArtistStats(s,name); const ic=id?ARTIST_BY_ID[id]:null;
   const others=vis(SONGS.filter(so=>so.id!==s.id && songHasArtist(so,id,name))).slice(0,10);
