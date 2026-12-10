@@ -32,7 +32,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 /* bottom-nav taps while someone else's profile is open go straight to that tab */
 window.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#mobile-nav [data-act="nav"], #app aside.nav-glass [data-act="nav"]'); if(!b||!(typeof _sxV!=='undefined'&&_sxV)) return; const v=b.dataset.view||b.dataset.val; if(v) setTimeout(()=>{ if(state.view!==v) navigate(v); },80); },true);
 /* phones: the notification sheet's actions live in the top bar, like a profile's */
-{ const _ps=pfbSrc; pfbSrc=function(){ const r=document.getElementById('nt-root'); if(FX_MQ.matches&&state.ntOpen&&r&&!r.classList.contains('is-out')){ const h=r.querySelector('.nt-head-r'); if(h) return {kind:'nt',root:r,L:[],R:[...h.querySelectorAll(':scope > button:not(.nt-x)')],title:''}; } return _ps.apply(this,arguments); };
+{ const _ps=pfbSrc; pfbSrc=function(){ const r=document.getElementById('nt-root'); if(FX_MQ.matches&&state.ntOpen&&r&&!r.classList.contains('is-out')){ const h=r.querySelector('.nt-head-r'); if(h) return {kind:'nt',root:r,L:[r.querySelector('.nt-x')].filter(Boolean),R:[...h.querySelectorAll(':scope > button:not(.nt-x)')],title:''}; } return _ps.apply(this,arguments); };
   const _pn=pfbName; pfbName=function(S){ return S&&S.kind==='nt'?'':_pn.apply(this,arguments); };
   const _no=ntcOpen, _nc=ntcClose; ntcOpen=function(){ const r=_no.apply(this,arguments); pfbSync(); setTimeout(pfbSync,60); return r; }; ntcClose=function(){ const r=_nc.apply(this,arguments); pfbSync(); setTimeout(pfbSync,320); return r; };
   const _nh=ntcHead; ntcHead=function(){ const r=_nh.apply(this,arguments); if(state.ntOpen) pfbSync(); return r; };

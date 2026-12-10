@@ -208,3 +208,9 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Performer pills: new "Part countdown" option (Off / Last 10s / Always) in Player Theme > Performer pills and Settings panel; ring + seconds left in the current part, pulses red in last 5s (p9zzzsx.js/.css, perfOpts().cd). Test: tests/_ppc.py 8/8.
 - Lyrics menu item renamed "All lyric tags" -> "View Song Map" (also desktop button + dock).
 - Back gesture: popstate consumption now gated inside base router listener via window.__bkPop (fixed profile quick-edit regression). tests/_bk.py 9/9, _pfq.py 7/7.
+
+## 2026-12 iteration 43 fixes
+- Name auto-fit now measures correctly on fresh load (own profile H1); top-bar profile title excluded from auto-fit (was collapsing to 0.4 zoom).
+- Mobile notifications top bar: Back (Close) button restored next to menu; menu labelled "Notification options".
+- Open from iteration_43: desktop settings tabs overflow bar; profile-button click swallowed after 3s hold; double-click also opens own profile under tabs panel; Replay gift heading overlaps header on mobile.
+- NEXT (user request): music player lyrics + player theme upgrades.
