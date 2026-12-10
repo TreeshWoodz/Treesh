@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0a0a0b" />
 <meta name="robots" content="noindex" />
 <script>try { if (window.self !== window.top) document.documentElement.classList.add('in-frame'); } catch (e) { document.documentElement.classList.add('in-frame'); }</script>
-<meta name="mad-build" content="2026-12-09 22:40 · v6.0" />
+<meta name="mad-build" content="2026-12-10 20:30 · v6.1" />
 <link rel="icon" type="image/png" href="https://ik.imagekit.io/treesh/IMG_7235.png" />
 <link rel="apple-touch-icon" href="https://ik.imagekit.io/treesh/IMG_7235.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1296,7 +1296,8 @@ body.studio-open{overflow:hidden}
 #view-compose .page-head h1,#view-compose .page-head>div>p{display:none}
 #view-compose .m-actions{display:none !important}
 body[data-view=compose] .sub-nav{margin-bottom:12px}
-#view-compose:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - var(--tbh,70px) - var(--snh,0px) - var(--nav-h,0px) - 80px);min-height:540px}
+body[data-view=compose] main{padding-bottom:16px}
+#view-compose:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - var(--tbh,70px) - var(--snh,0px) - var(--nav-h,0px) - 94px);min-height:540px}
 #view-compose .compose-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"stage tools" "stage panel";gap:12px 22px;align-items:stretch}
 #song-form{grid-area:panel;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 18px;scrollbar-width:thin}
 #song-form>.card[data-tool]{display:none;margin:0}
@@ -1341,7 +1342,7 @@ body[data-view=compose] .sub-nav{margin-bottom:12px}
   #view-compose:not(.sheet-off) .pv-cover{min-height:0;width:auto}
   #view-compose.sheet-off .pv-card{display:block;width:clamp(200px,calc(100dvh - 620px),340px)}
   #view-compose.sheet-off .pv-cover{aspect-ratio:1;min-height:0}
-  #view-compose:not([hidden]){height:calc(100dvh - var(--tbh,62px) - var(--snh,0px) - var(--nav-h,0px) - 70px)}
+  #view-compose:not([hidden]){height:calc(100dvh - var(--tbh,62px) - var(--snh,0px) - var(--nav-h,0px) - 90px)}
 }
 @media (max-width:1060px) and (max-height:900px){#view-compose.sheet-off .pv-meta{display:none}}
 </style>
@@ -5216,7 +5217,8 @@ function paintTools(){
 async function duplicateSong(s){
   if (!mine(s)) return toast('Icons can only duplicate their own songs.', 'bad', 4000);
   if (state.editing) return toast('Save or cancel the song you’re editing first.', 'info', 3500);
-  if ($('#f-title').value.trim() && !(await confirmModal({ title:'Replace your current draft?', ico:'copy-plus', body:`<p>Your unsaved new song in Compose is replaced with a copy of <b>${esc(s.title)}</b>’s credits.</p>`, ok:'Replace draft', testid:'duplicate-confirm-modal' }))) return;
+  const L0 = state.lyr && state.lyr.compose ? state.lyr : null, hasDraft = ['f-title', 'f-mp3', 'f-cover'].some(id => $('#' + id).value.trim()) || state.localAudio || state.localCover || (L0 && L0.lines.length);
+  if (hasDraft && !(await confirmModal({ title:'Replace your current draft?', ico:'copy-plus', body:`<p>Your unsaved new song in Compose (including its audio, cover and lyrics) is replaced with a copy of <b>${esc(s.title)}</b>’s credits.</p>`, ok:'Replace draft', testid:'duplicate-confirm-modal' }))) return;
   fillForm({ 'f-artist': s.artist, 'f-genre': s.genre, 'f-mood': s.mood, 'f-album': s.album, 'f-written': s.writtenBy, 'f-producer': s.producer, 'f-mixer': s.mixer, 'f-videographer': s.videographer, 'f-label': ['fave', 'exclusive'].includes(s.label) ? s.label : '', featured: splitNames(s.featuring), explicit: s.explicit });
   const auto = autoIds(); state.manualIds = String(s.ids || '').split(',').map(x => x.trim()).filter(x => x && !auto.includes(x));
   clearMedia(); showErrors({}); refreshAll(); composeLyrics(null);
@@ -5308,10 +5310,11 @@ function showUpdate(live){
   document.body.appendChild(bar); icons();
 }
 const NOTES = [
-  { ic:'panel-left', t:'Treesh-style layout', d:'A glass sidebar on desktop and a bottom nav bar on phones, the same way the Treesh app works.' },
-  { ic:'heading', t:'Clear page titles', d:'The top bar always shows where you are, with Search, Drafts, Changes and Settings close by.' },
-  { ic:'hand', t:'Long-press to replay', d:'In lyric Sync, hold a stamped line to hear it from 2 seconds before, until the next line starts.' },
-  { ic:'sparkles', t:'More coming', d:'Next up: a photo-editor style song editor and a LyricFlow-style lyric studio.' }
+  { ic:'sliders-horizontal', t:'Photo-editor song editor', d:'Your song card sits in the middle, with Media, Track, Lyrics, Credits and more in a sideways tool strip. Tap a tool to edit, tap it again to see the full card.' },
+  { ic:'mic-vocal', t:'Lyric Studio', d:'A full-screen studio with Write, Sync and Preview tabs, a big Set time button, a play bar, and a ⋮ menu on every line.' },
+  { ic:'sparkles', t:'Karaoke preview', d:'Synced lyrics light up line by line, the way Treesh plays them, with a coloured badge for whoever is performing.' },
+  { ic:'copy-plus', t:'Quick duplicate', d:'Copy a song’s credits, genre and artists into a new release with one tap in Songs.' },
+  { ic:'link-2', t:'treesh.app links', d:'Uploads can use treesh.app/content/… links. Set it up in Settings.', admin:true }
 ];
 const BUILD_SEEN_KEY = 'treesh_mad_seen_build';
 function whatsNew(){
