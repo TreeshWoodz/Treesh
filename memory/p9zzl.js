@@ -51,7 +51,7 @@ function pfpGoOwn(pg,dir){ const panel=document.getElementById('profile-panel'),
 function pfxOwnMax(on,pg){ if(!state.profileOpen) return;
   pfxMorph('#profile-panel',()=>{ state.pfMax=!!on; state.pfPage=on?(pg||state.pfPage||'profile'):'profile'; const want=on&&pfpWantTab(state.pfPage); if(want) state.profileTab=want; renderProfile(); const m=document.getElementById('profile-scroll'); if(m&&on) m.scrollTop=0; });
   const n=document.getElementById('profile-scroll'); if(n&&on) n.scrollTop=0; }
-const _rp9zzl=renderProfile; renderProfile=function(){ if(state.profileOpen){ pfBars(); document.documentElement.classList.add('pf-open'); } const r=_rp9zzl.apply(this,arguments); try{ pfpDecorateOwn(); }catch(e){ console.warn('profile pages',e); } return r; };
+const _rp9zzl=renderProfile; renderProfile=function(){ if(state.profileOpen){ pfBars(); setTimeout(pfBars,450); setTimeout(pfBars,1100); document.documentElement.classList.add('pf-open'); } const r=_rp9zzl.apply(this,arguments); try{ pfpDecorateOwn(); }catch(e){ console.warn('profile pages',e); } return r; };
 const _op9zzl=openProfile; openProfile=function(tab){ const fresh=!state.profileOpen;
   if(tab==='stats'){ state.pfPage='stats'; state.pfMax=true; } else if(tab&&PFP_ACT.includes(tab)){ state.pfPage='activity'; state._pfAct=tab; state.pfMax=true; } else if(fresh){ state.pfPage='profile'; state.pfMax=false; }
   return _op9zzl.apply(this,arguments); };
