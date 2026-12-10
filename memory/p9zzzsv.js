@@ -1,8 +1,9 @@
 /* ---------- P9zzzsv: long song titles in the player scroll (marquee); tap shows the whole title for 10s ---------- */
-function npmqSync(){ const h=document.querySelector('#np [data-testid="np-title"]'); if(!h) return; const txt=(h.dataset.mqT!=null&&h.querySelector('.npmq-t'))?h.dataset.mqT:h.textContent;
+function npmqSync(){ const h=document.querySelector('#np [data-testid="np-title"]'); if(!h) return; const cs=curSong(), hasE=!!(cs&&cs.explicit&&(h.querySelector('.np9-e')||(h.parentElement&&h.parentElement.querySelector(':scope > .np9-e')))); const strip=()=>{ const c=h.cloneNode(true); c.querySelectorAll('.np9-e').forEach(x=>x.remove()); return c.textContent; }; const txt=(h.dataset.mqT!=null&&h.querySelector('.npmq-t'))?h.dataset.mqT:strip(); const EB=hasE?'<span class="np9-e np9-e-in" aria-label="Explicit">E</span>':'';
+  if(hasE&&h.parentElement){ const sib=h.parentElement.querySelector(':scope > .np9-e'); if(sib) sib.remove(); }
   if(h.dataset.mqT===txt&&h.dataset.mqW==h.clientWidth) return;
-  h.dataset.mqT=txt; h.dataset.mqW=h.clientWidth; h.classList.remove('np-mq'); h.classList.add('np-mq-m'); h.textContent=txt; const over=h.scrollWidth>h.clientWidth+2; h.classList.remove('np-mq-m');
-  if(!over) return; const e=esc(txt); h.innerHTML=`<span class="npmq-t"><span>${e}</span><span class="npmq-dup" aria-hidden="true">${e}</span></span>`; h.classList.add('np-mq'); h.setAttribute('title',txt); h.dataset.mqW=h.clientWidth;
+  h.dataset.mqT=txt; h.dataset.mqW=h.clientWidth; h.classList.remove('np-mq'); h.classList.add('np-mq-m'); h.innerHTML=esc(txt)+EB; const over=h.scrollWidth>h.clientWidth+2; h.classList.remove('np-mq-m');
+  if(!over) return; const e=esc(txt)+EB; h.innerHTML=`<span class="npmq-t"><span>${e}</span><span class="npmq-dup" aria-hidden="true">${e}</span></span>`; h.classList.add('np-mq'); h.setAttribute('title',txt); h.dataset.mqW=h.clientWidth;
   const w=h.querySelector('.npmq-t > span').offsetWidth; h.style.setProperty('--mq-d',Math.max(8,(w+48)/38)+'s'); }
 (function(){ let q=0; const go=()=>{ q=0; try{ npmqSync(); }catch(e){} }; const kick=()=>{ if(!q) q=requestAnimationFrame(go); };
   const start=()=>{ const np=document.getElementById('np'); if(!np) return setTimeout(start,500); new MutationObserver(kick).observe(np,{childList:true,subtree:true,characterData:true}); kick(); }; start();

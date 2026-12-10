@@ -13,7 +13,7 @@ const _gs=(()=>{ if(state.profile) return null; const q=new URLSearchParams(loca
   if(q.get('song')&&q.get('view')==='details'){ h='#/song/'+encodeURIComponent(q.get('song')); q.delete('song'); q.delete('view'); }
   else if(q.get('artist')){ h='#/artist/'+encodeURIComponent(q.get('artist')); q.delete('artist'); }
   if(h) history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+h); }catch(e){} })();
-function shareUrl(k,id){ const b=location.origin+location.pathname; return k==='page'?b+'?song='+encodeURIComponent(id)+'&view=details':k==='artist'?b+'?artist='+encodeURIComponent(id):k==='u'?b+'?u='+encodeURIComponent(id):b+'?song='+encodeURIComponent(id); }
+function shareUrl(k,id){ const b=/(^|\.)treesh\.app$/.test(location.hostname)?SB_HOME:location.origin+location.pathname.replace(/\/studio\/[^/]*$/,'/'); return k==='page'?b+'?song='+encodeURIComponent(id)+'&view=details':k==='artist'?b+'?artist='+encodeURIComponent(id):k==='u'?b+'?u='+encodeURIComponent(id):b+'?song='+encodeURIComponent(id); }
 
 const gsActive=()=>!!(_gs&&_gs.on&&!state.profile);
 const gsRemindOn=()=>{ const g=LS.get('treesh_gs',null); return !!(g&&g.on&&!sbUser()&&state.profile); };

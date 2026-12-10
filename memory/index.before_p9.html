@@ -133,6 +133,7 @@
   #app-splash .sp-gname{ font-weight:800; color:transparent; -webkit-background-clip:text; background-clip:text; background-image:linear-gradient(180deg,#fff,color-mix(in srgb,var(--sp-ac) 45%,#fff) 55%,var(--sp-ac)); }
   #app-splash.sp-go .splash-sub.is-greet{ animation:spGreet 1s cubic-bezier(.16,1,.3,1) 1.25s both; }
   @keyframes spGreet{ from{ opacity:0; transform:translateY(10px); filter:blur(6px); } to{ opacity:1; transform:none; filter:blur(0); } }
+  #app-splash .splash-sub.sp-swap{ animation:spSwap .5s cubic-bezier(.16,1,.3,1) both !important; } @keyframes spSwap{ from{ opacity:0; transform:translateY(6px); filter:blur(4px); } to{ opacity:1; transform:none; filter:none; } }
   #app-splash.is-light .splash-sub.is-greet{ color:rgba(23,23,27,.75); } #app-splash.is-light .sp-gname{ background-image:linear-gradient(180deg,color-mix(in srgb,var(--sp-ac) 70%,#000),var(--sp-ac)); }
   #app-splash .sp-line{ position:relative; width:min(44vw,300px); height:1px; overflow:hidden; opacity:0; transform:scaleX(0); background:rgba(255,255,255,.1); background:color-mix(in srgb,var(--sp-ac) 26%,rgba(255,255,255,.06)); }
   #app-splash .sp-line i{ position:absolute; inset:0 auto 0 0; width:40%; transform:translateX(-110%); background:linear-gradient(90deg,transparent,var(--sp-ac) 30%,#fff 50%,var(--sp-ac) 70%,transparent); }
@@ -2694,8 +2695,17 @@ html.theme-light .um-panel{ background:rgba(12,10,20,.9); }
     try{ var a=JSON.parse(localStorage.getItem('treesh_accent')||'null'); if(/^#[0-9a-f]{6}$/i.test(a||'')){ ac=a; document.documentElement.style.setProperty('--treesh-purple',a); } var th=JSON.parse(localStorage.getItem('treesh_theme')||'null'); lt=th==='light'||(th==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches); }catch(e){}
     if(lt) sp.classList.add('is-light'); sp.style.setProperty('--sp-ac',ac);
     var gName=''; try{ var pf=JSON.parse(localStorage.getItem('treesh_profile')||'null'); gName=pf&&String(pf.nickname||pf.username||pf.name||'').trim().split(/\s+/)[0].slice(0,18)||''; }catch(e){}
-    if(gName){ var G=['Welcome back, %','Let\u2019s rock, %','Get ready, %','Turn it up, %','The Woodz missed you, %','Press play, %','Back in the booth, %','Let\u2019s get loud, %','Stage is yours, %','Headphones on, %','Run it back, %','Let\u2019s vibe, %','Drop the needle, %','Mic check, %','Your encore, %','Lights up, %','Feel the bass, %','Ready to cook, %','Hit the floor, %','Good to see you, %','Back on the beat, %','Let\u2019s make noise, %'], gi=Math.floor(Math.random()*G.length), g=G[gi]; try{ var lg=+localStorage.getItem('treesh_splash_g'); if(lg===gi) g=G[(gi+1)%G.length]; localStorage.setItem('treesh_splash_g',String(G.indexOf(g))); }catch(e){}
+    if(gName){ var G=['Welcome back, %','Let\u2019s rock, %','Get ready, %','Turn it up, %','The Woodz missed you, %','Press play, %','Back in the booth, %','Let\u2019s get loud, %','Stage is yours, %','Headphones on, %','Run it back, %','Let\u2019s vibe, %','Drop the needle, %','Mic check, %','Your encore, %','Lights up, %','Feel the bass, %','Ready to cook, %','Good to see you, %','Back on the beat, %','Let\u2019s make noise, %'], gi=Math.floor(Math.random()*G.length), g=G[gi]; try{ var lg=+localStorage.getItem('treesh_splash_g'); if(lg===gi) g=G[(gi+1)%G.length]; localStorage.setItem('treesh_splash_g',String(G.indexOf(g))); }catch(e){}
       var sb=sp.querySelector('.splash-sub'); if(sb){ var nm=document.createElement('b'); nm.className='sp-gname'; nm.textContent=gName; var parts=g.split('%'); sb.textContent=''; sb.appendChild(document.createTextNode(parts[0])); sb.appendChild(nm); sb.appendChild(document.createTextNode(parts[1]||'')); sb.classList.add('is-greet'); sp.classList.add('sp-greet'); sp.setAttribute('aria-label',g.replace('%',gName)); } }
+    /* share links: say what's coming instead of the greeting */
+    var lk=null; try{ var q=new URLSearchParams(location.search), hs=location.hash||'', tt=String(document.title||'').replace(/\s*\|\s*Treesh\s*$/,''); tt=tt&&tt!=='Treesh'?tt.split(' \u00b7 ')[0].replace(/\s*\(@[^)]*\)$/,''):'';
+      if(q.get('song')||/^#\/song\//.test(hs)) lk={k:'song',n:tt||'your song',M:['Incoming\u2026 %','Loading %','Cueing up %','Pressing play on %']};
+      else if(q.get('artist')||/^#\/artist\//.test(hs)) lk={k:'artist',n:tt||'a Treesh Icon',M:['Incoming\u2026 %','Loading %','Meet %','Pulling up %']};
+      else if(q.get('u')) lk={k:'u',n:tt||(q.get('u').replace(/^@+/,'')),M:['Incoming\u2026 %','Loading %','Finding %','Opening %']};
+    }catch(e){}
+    if(lk){ var sb2=sp.querySelector('.splash-sub'); if(sb2){ var li=0, put=function(){ var g2=lk.M[li%lk.M.length], pr=g2.split('%'), nm2=document.createElement('b'); nm2.className='sp-gname'; nm2.textContent=lk.n; sb2.textContent=''; sb2.appendChild(document.createTextNode(pr[0])); sb2.appendChild(nm2); sb2.appendChild(document.createTextNode(pr[1]||'')); sp.setAttribute('aria-label',g2.replace('%',lk.n)); };
+      sb2.classList.add('is-greet','is-link'); sp.classList.add('sp-greet'); put(); var iv=setInterval(function(){ if(!document.getElementById('app-splash')||sp.classList.contains('sp-out')){ clearInterval(iv); return; } li++; sb2.classList.remove('sp-swap'); void sb2.offsetWidth; sb2.classList.add('sp-swap'); put(); },1100);
+      window.__splashName=function(n){ if(n){ lk.n=String(n).slice(0,48); put(); } }; } }
     var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, t0=0, go=false, pend=null, fin=false;
     function finish(cb){ var wait=rm?0:Math.max(0,(sp.classList.contains('sp-greet')?2300:780)-(performance.now()-t0)); setTimeout(function(){ sp.classList.add('sp-out'); setTimeout(cb,rm?0:240); },wait); }
     function start(){ if(go) return; go=true; t0=performance.now(); sp.classList.add('sp-go'); if(pend){ var c=pend; pend=null; finish(c); } }
@@ -3958,7 +3968,7 @@ const rgb=(c,a=1)=> c?`rgba(${c.r},${c.g},${c.b},${a})`:`rgba(147,40,255,${a})`;
    SHARE
    ============================================================ */
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); return true; }catch(e2){ return false; } } }
-async function shareTrack(song){ const url=location.origin+location.pathname+"?song="+encodeURIComponent(song.id); const text=`\u{1F3B5} Listen to \u201C${song.title}\u201D by ${song.artist} on Treesh`; if(navigator.share){ try{ await navigator.share({title:song.title,text,url}); return; }catch(e){ if(e&&e.name==="AbortError") return; } } const ok=await copyText(text+"\n"+url); toast(ok?"Link copied to clipboard":"Could not copy", song.title); }
+async function shareTrack(song){ const url=shareUrl("song",song.id); const text=`\u{1F3B5} Listen to \u201C${song.title}\u201D by ${song.artist} on Treesh`; if(navigator.share){ try{ await navigator.share({title:song.title,text,url}); return; }catch(e){ if(e&&e.name==="AbortError") return; } } const ok=await copyText(text+"\n"+url); toast(ok?"Link copied to clipboard":"Could not copy", song.title); }
 async function sharePlaylist(pl){ const url=location.origin+location.pathname; const text=`\u{1F3A7} My Treesh playlist \u201C${pl.name}\u201D`; if(navigator.share){ try{ await navigator.share({title:pl.name,text,url}); return; }catch(e){ if(e&&e.name==="AbortError") return; } } const ok=await copyText(text+"\n"+url); toast(ok?"Link copied":"Could not copy", pl.name); }
 
 /* ============================================================
@@ -9616,7 +9626,7 @@ function init(){
   renderShell(); renderView(true); renderMini();
   if(state.profile) checkDailyStars();
   // deep link ?song=
-  const sp=new URLSearchParams(location.search); const songId=sp.get("song"); if(songId&&SONG_BY_ID[songId]){ playSong(SONG_BY_ID[songId],SONGS); state.npOpen=true; renderNP(); history.replaceState(null,"",location.pathname+location.hash); }
+  const sp=new URLSearchParams(location.search); const songId=sp.get("song"); if(songId&&SONG_BY_ID[songId]){ try{ window.__splashName&&window.__splashName(SONG_BY_ID[songId].title); }catch(e){} playSong(SONG_BY_ID[songId],SONGS); state.npOpen=true; renderNP(); if(typeof dlSongLanded==="function") dlSongLanded(songId); } else if(songId){ history.replaceState(null,"",location.pathname+location.hash); setTimeout(()=>toast("That song isn\u2019t here anymore","It may have been moved or taken down"),1800); }
   // onboarding for new users
   if(!state.profile){ onboard={step:0,nick:"",bday:"",avatar:""}; setTimeout(renderOnboarding,400); }
   initSleep();

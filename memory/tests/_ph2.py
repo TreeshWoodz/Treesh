@@ -1,0 +1,67 @@
+import asyncio
+from _t43h import async_playwright, EXE, open_ctx
+res=[]
+def ck(n,c): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n)
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=EXE); ctx,pg,errs=await open_ctx(p,b,False)
+        await pg.evaluate("()=>{ state.gmRate={}; const k=Object.keys(GAME_BY_KEY).find(k=>!/legal/.test(k)); state.gmRate[k]=1; LS.set('treesh_game_rate',state.gmRate); apfSet('a:'+ARTISTS[0].id,1); }")
+        await pg.evaluate("()=>openProfile()"); await pg.wait_for_timeout(1500)
+        ck('desktop own profile full screen', await pg.evaluate("()=>!!state.pfMax && document.getElementById('profile-panel').classList.contains('is-max')"))
+        sb=await pg.evaluate("()=>getComputedStyle(document.querySelector('#app aside.nav-glass')).opacity")
+        ck('sidebar not faded '+sb, float(sb)>0.95)
+        await pg.evaluate("()=>{ state.profileTab='favorites'; state.pfPage='activity'; renderProfile(); }"); await pg.wait_for_timeout(800)
+        ck('own favorite games strip', await pg.locator('[data-testid=profile-favorite-games]').count()>0)
+        ck('own favorite artists strip', await pg.locator('[data-testid=profile-favorite-artists]').count()>0)
+        snap=await pg.evaluate("()=>sxSnapshot().prefs")
+        ck('published prefs include games+artists '+str(snap and [len(snap['fa']),len(snap['fg'])]), snap and snap['fa'] and snap['fg'])
+        await pg.evaluate("()=>closeProfile()"); await pg.wait_for_timeout(1800)
+        await pg.evaluate("()=>sxOpenProfile('chelly')"); await pg.wait_for_timeout(2500)
+        ck('desktop other profile full screen', await pg.evaluate("()=>!!(_sxV&&_sxV.full)"))
+        # from profile -> popup
+        await pg.evaluate("()=>{ sxClose(); }"); await pg.wait_for_timeout(500)
+        await pg.evaluate("()=>openProfile()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("()=>sxOpenProfile('chelly')"); await pg.wait_for_timeout(2500)
+        ck('from a profile stays popup', await pg.evaluate("()=>!!_sxV&&!_sxV.full"))
+        await pg.evaluate("()=>{ sxClose(); closeProfile(); }"); await pg.wait_for_timeout(1800); await pg.evaluate("()=>navigate('artist',ARTISTS[1].id)"); await pg.wait_for_timeout(900)
+        # tabs via double click on sidebar profile button
+        btn=pg.locator('[data-testid=sidebar-profile-button]').first
+        await btn.dblclick(); await pg.wait_for_timeout(900)
+        ck('double press opens profile tabs', await pg.locator('[data-testid=pft-panel]').count()>0)
+        g=await pg.evaluate("()=>[...document.querySelectorAll('.pft-g')].map(x=>x.dataset.testid+':'+x.querySelectorAll('.pft-card').length)")
+        print('  groups',g); ck('tabs grouped by type', len(g)>=3)
+        await pg.screenshot(path='shots/pft.jpg',quality=40,type='jpeg')
+        await pg.locator('[data-testid="pft-hide-u:chelly"]').click(); await pg.wait_for_timeout(300)
+        ck('hide moves to hidden', await pg.locator('[data-testid=pft-hidden-toggle]').count()>0)
+        await pg.locator('[data-testid=pft-hidden-toggle]').click(); await pg.wait_for_timeout(300)
+        await pg.locator('[data-testid="pft-hide-u:chelly"]').click(); await pg.wait_for_timeout(300)
+        await pg.locator('[data-testid="pft-tab-u:chelly"] [data-act=pft-go]').click(); await pg.wait_for_timeout(2500)
+        ck('switch to tab opens profile', await pg.evaluate("()=>!!(_sxV&&_sxV.u==='chelly')"))
+        await pg.evaluate("()=>{ sxClose(); pftOpen(); }"); await pg.wait_for_timeout(500)
+        await pg.locator('[data-testid="pft-close-u:chelly"]').click(); await pg.wait_for_timeout(300)
+        ck('close tab', await pg.evaluate("()=>!state.pft.some(x=>x.k==='u:chelly')"))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+        # hold 3s
+        bb=await btn.bounding_box(); await pg.mouse.move(bb['x']+20,bb['y']+20); await pg.mouse.down(); await pg.wait_for_timeout(3300); await pg.mouse.up(); await pg.wait_for_timeout(500)
+        print('  hold', await pg.locator('[data-testid=pft-panel]').count(), await pg.evaluate('()=>state.profileOpen'))
+        ck('hold 3s opens tabs, profile not opened', await pg.locator('[data-testid=pft-panel]').count()>0 and not await pg.evaluate("()=>state.profileOpen"))
+        await pg.evaluate("()=>pftClose()"); await pg.wait_for_timeout(400)
+        # smart back
+        await pg.evaluate("()=>navigate('artists')"); await pg.wait_for_timeout(500)
+        await pg.evaluate("()=>navigate('song',SONGS[2].id)"); await pg.wait_for_timeout(900)
+        await pg.locator('[data-testid=song-page-back-button]').first.click(); await pg.wait_for_timeout(900)
+        ck('back returns to previous screen (artists)', await pg.evaluate("()=>state.view")=='artists')
+        await pg.evaluate("()=>navigate('song',SONGS[2].id)"); await pg.wait_for_timeout(900)
+        bk=pg.locator('[data-testid=song-page-back-button]').first
+        await bk.dblclick(); await pg.wait_for_timeout(900)
+        ck('double back goes home', await pg.evaluate("()=>state.view===mkHome()"))
+        # settings tabs single line
+        await pg.evaluate("()=>navigate('settings')"); await pg.wait_for_timeout(900)
+        hs=await pg.evaluate("()=>{ const bs=[...document.querySelectorAll('[data-testid=settings-tabs] > div > button')]; return [...new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top)))].length }")
+        ck('settings tabs on one line '+str(hs), hs==1)
+        await pg.mouse.wheel(0,900); await pg.wait_for_timeout(700)
+        ck('settings tabs frosted when stuck', await pg.evaluate("()=>document.querySelector('[data-testid=settings-tabs]').classList.contains('is-stuck')"))
+        await pg.screenshot(path='shots/stt.jpg',quality=40,type='jpeg')
+        ck('no errors '+str(errs[:3]), not [e for e in errs if 'PAGEERR' in e])
+        print('RESULT', sum(res),'pass', len(res)-sum(res),'fail'); await b.close()
+asyncio.run(main())

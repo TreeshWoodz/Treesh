@@ -1,0 +1,10 @@
+/* ---------- P9zzzsy: share-link landing. Song links start playing (first tap if the browser blocks sound), the link survives a refresh, and the splash names what's loading ---------- */
+let _dlSong=null;
+function dlSongLanded(id){ _dlSong=id; try{ history.replaceState(history.state,'',location.pathname+'?song='+encodeURIComponent(id)+location.hash); }catch(e){}
+  const go=()=>{ const s=curSong(); if(!s||s.id!==id||!audio.paused) return true; const p=audio.play(); if(p&&p.catch) p.catch(()=>{}); return false; };
+  setTimeout(()=>{ if(go()) return; const once=e=>{ if(e.target&&e.target.closest&&e.target.closest('[data-act="np-play"],[data-act="toggle-play"],[data-testid="np-play-btn"]')) return off(); go(); off(); };
+    const off=()=>{ ['pointerdown','keydown','touchend'].forEach(t=>document.removeEventListener(t,once,true)); const c=document.getElementById('dl-tap'); if(c) c.remove(); };
+    ['pointerdown','keydown','touchend'].forEach(t=>document.addEventListener(t,once,true));
+    const np=document.getElementById('np'); if(np&&audio.paused){ const c=document.createElement('div'); c.id='dl-tap'; c.setAttribute('data-testid','deeplink-tap-to-play'); c.innerHTML='<i data-lucide="volume-2"></i>Tap anywhere to play'; np.appendChild(c); try{ icons(); }catch(e){} setTimeout(()=>{ c.classList.add('is-out'); setTimeout(()=>c.remove(),400); },6000); } },900); }
+setInterval(()=>{ if(!_dlSong) return; const s=curSong(); if(state.npOpen&&s&&s.id===_dlSong) return; _dlSong=null; try{ const q=new URLSearchParams(location.search); if(q.has('song')){ q.delete('song'); history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash); } }catch(e){} },700);
+(function(){ if(typeof window.__splashName!=='function') return; let n=0; const t=setInterval(()=>{ n++; let nm=''; try{ const h=location.hash||'', m=h.match(/^#\/(song|artist)\/([^/?#]+)/); if(m){ const id=decodeURIComponent(m[2]); nm=m[1]==='song'?(SONG_BY_ID[id]||{}).title:(ARTIST_BY_ID[id]||{}).name; } }catch(e){} if(nm){ window.__splashName(nm); clearInterval(t); } else if(n>20) clearInterval(t); },150); })();
