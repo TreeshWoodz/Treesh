@@ -53,10 +53,10 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('pft-root')){ e.preventDefault(); e.stopImmediatePropagation(); pftClose(); } },true);
 BK_LIST.unshift(['pft',()=>!!document.getElementById('pft-root'),()=>pftClose()]);
 /* profile button: second press within .45s, or a 3s hold, opens the tabs */
-{ let last=0, hold=null, held=false; const PB='[data-act="open-profile"], [data-testid="mobile-nav-profile"], [data-testid="sidebar-profile-button"]';
+{ let last=0, hold=null, held=false, pfOpenedBy=false; const PB='[data-act="open-profile"], [data-testid="mobile-nav-profile"], [data-testid="sidebar-profile-button"]';
   window.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest(PB); if(!b||b.closest('#profile-panel, #sx-root, #pft-root')) return; if(held){ held=false; e.preventDefault(); e.stopImmediatePropagation(); return; }
-    const now=Date.now(); if(now-last<450){ last=0; e.preventDefault(); e.stopImmediatePropagation(); pftOpen(); return; } last=now; },true);
-  document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest(PB); if(!b||b.closest('#profile-panel, #sx-root, #pft-root')) return; clearTimeout(hold); b.classList.add('pft-holding'); hold=setTimeout(()=>{ held=true; b.classList.remove('pft-holding'); try{ navigator.vibrate&&navigator.vibrate(12); }catch(x){} pftOpen(); },3000); },true);
+    const now=Date.now(); if(now-last<450){ const shut=!pfOpenedBy; last=0; e.preventDefault(); e.stopImmediatePropagation(); if(shut){ const c=()=>{ if(state.profileOpen) try{ closeProfile(); }catch(x){} }; c(); setTimeout(c,120); setTimeout(c,400); } pftOpen(); return; } last=now; pfOpenedBy=!!state.profileOpen; },true);
+  document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest(PB); if(!b||b.closest('#profile-panel, #sx-root, #pft-root')) return; clearTimeout(hold); held=false; b.classList.add('pft-holding'); hold=setTimeout(()=>{ held=true; setTimeout(()=>{ held=false; },700); b.classList.remove('pft-holding'); try{ navigator.vibrate&&navigator.vibrate(12); }catch(x){} pftOpen(); },3000); },true);
   ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{ if(t==='pointerleave'&&!(e.target.matches&&e.target.matches(PB))) return; clearTimeout(hold); document.querySelectorAll('.pft-holding').forEach(n=>n.classList.remove('pft-holding')); },true));
   document.addEventListener('contextmenu',e=>{ if(e.target.closest&&e.target.closest(PB)) e.preventDefault(); },true); }
 

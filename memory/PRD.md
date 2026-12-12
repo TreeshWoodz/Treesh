@@ -219,3 +219,9 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Song Map: per-part replay loop button (lyt-loop-k), multi-select mode (lyt-select-toggle -> pick parts -> lyt-loop-selected) loops picked parts in order; floating "Replaying" chip with stop (lyl-chip / lyl-stop). Stops when song changes or user seeks away.
 - Mobile: notifications top bar shows Treesh logo (topbar-nt-logo); profile panel no longer runs under bottom bar when mini player present (pfBars measures nav row + re-measures after open); banner/photo edit sheets opened over profile now have a solid background.
 - Test: /app/memory/tests/_lyl.py
+
+## 2026-12 remaining fixes
+- Desktop settings tabs fit their bar (safe centering, tighter padding, scrollable fallback) at 1280/1440/1920.
+- Profile button: hold no longer swallows the next press; double press opens tabs without leaving own profile open.
+- Replay gift slide on phone starts below the Replay header.
+- Test: /app/memory/tests/_rf.py
