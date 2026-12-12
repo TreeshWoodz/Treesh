@@ -20,7 +20,7 @@ function pfBarRect(el){ if(!el||getComputedStyle(el).display==='none') return nu
   const x=Math.min(innerWidth-2,Math.max(1,r.left+r.width/2)), y=Math.min(innerHeight-2,Math.max(1,r.top+r.height/2));
   const hit=document.elementsFromPoint(x,y).find(e=>!e.closest('#profile,#sx-root,#ntb-root,#toast'));
   return hit&&el.contains(hit)?r:null; }
-function pfBars(){ const de=document.documentElement, hb=pfBarRect(document.querySelector('#app .gl-main > header')), nb=pfBarRect(document.getElementById('mobile-nav')), ab=innerWidth>=1024?pfBarRect(document.querySelector('#app aside.nav-glass')):null;
+function pfBars(){ const de=document.documentElement, hb=pfBarRect(document.querySelector('#app .gl-main > header')), nbi=document.querySelector('#mobile-nav .gl-bnav-item'), nbr=pfBarRect(nbi?nbi.parentElement:document.getElementById('mobile-nav')), nb=nbr&&{top:nbr.top-8}, ab=innerWidth>=1024?pfBarRect(document.querySelector('#app aside.nav-glass')):null;
   de.style.setProperty('--pfa-t',(hb?Math.max(0,Math.round(hb.bottom)):0)+'px'); de.style.setProperty('--pfa-b',(nb?Math.max(0,Math.round(pfaFH()-nb.top)):0)+'px'); de.style.setProperty('--pfa-l',(ab?Math.round(ab.right):0)+'px'); }
 /* grow / shrink smoothly between the sheet and full screen, even when the panel is rebuilt */
 function pfxMorph(sel,fn){ const el=document.querySelector(sel), r=el&&el.getBoundingClientRect(), rad=el?getComputedStyle(el).borderRadius:''; fn(); const n=document.querySelector(sel);

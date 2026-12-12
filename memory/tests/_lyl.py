@@ -7,7 +7,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path=EXE); ctx,pg,errs=await open_ctx(p,b,True)
     sid=await pg.evaluate("(SONGS.find(s=>lysmParts(s).filter(p=>p.t!=null).length>=3)||{}).id")
-    await pg.evaluate(f"playSong(SONGS.find(s=>s.id==='{sid}'))"); await pg.wait_for_timeout(2500)
+    await pg.evaluate(f"playSong(SONGS.find(s=>s.id==='{sid}')); state.npOpen=true; renderNP()"); await pg.wait_for_timeout(2500)
     await pg.evaluate("lysmOpen()"); await pg.wait_for_timeout(900)
     ck('loop buttons', await pg.locator('[data-testid^=lyt-loop-]').count()>=3)
     P=await pg.evaluate("lysmParts(curSong()).map(p=>[p.t,p.end])"); print(P[:4])
