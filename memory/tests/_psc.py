@@ -38,7 +38,7 @@ async def main():
     ck('editor gets raw words', await pg.evaluate("curSong().lyrics.some(l=>/fuck/.test(l.text||''))"))
     await pg.evaluate("closeLS(true)"); await pg.wait_for_timeout(800)
     ck('clean again after editor', await pg.evaluate("!curSong().lyrics.some(l=>/fuck/.test(l.text||''))"))
-    await pg.locator('body').evaluate("()=>navigate('settings')"); await pg.wait_for_timeout(1200)
+    await pg.locator('body').evaluate("()=>{state.settingsTab='audio'; navigate('settings')}"); await pg.wait_for_timeout(1200)
     ck('settings clean', await pg.locator('[data-testid=settings-clean-off]').count()==1)
     await pg.evaluate("document.querySelector('[data-testid=settings-clean-off]').click()"); await pg.wait_for_timeout(300)
     ck('off restores', await pg.evaluate("curSong().lyrics.some(l=>/fuck/.test(l.text||''))"))

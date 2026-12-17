@@ -239,3 +239,17 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Clean lyrics: Off / F*** / #$%! / **** — Player Theme lyrics section (nps-clean-*), Settings under Performer pills (settings-clean-*), lyrics menu toggle (lyrictool-cln-toggle). Same-length masking keeps karaoke timings; LyricFlow editing always gets the real words; LS treesh_clean_lyrics.
 - Tests: tests/_psc.py, _psc2.py
 - Roadmap next: Equalizer overhaul, Light Mode audit, album redesign, notifications updates, polish/QA.
+
+## 2026-12 Album/EQ/notifications/settings/game pages (p9zzztg, p9zzzth, p9zzzti)
+- Album page = in-app route #/album/<key> (top bar, sidebar, bottom bar stay), hero with tilt cover + vinyl, track list with now-playing bars, artists row, more albums. Back button (album-close).
+- Equalizer: Easy preset tiles with mini curves, Quick tone (Bass/Mids/Treble), draggable live curve that breathes with the music, animated preset transitions.
+- Notification links: puOpen/newsOpen route ?song= (plays + opens player), ?artist=, ?album=, ?playlist=, #/view/param; treesh.app links handled in-app; DB rows' data.url/link now kept.
+- Settings: Performer pills + Clean lyrics moved to "Player & sound" tab. Performer pill colour overrides (Text/Names/Badge/Pills, Auto or any colour) on every style + automatic contrast fixer.
+- Lyric Show: real singers per part (lysmParts artists, "A & B"), "Artist photo" background option; other backgrounds now work (photo becomes a framed portrait).
+- Confirm dialogs (.pm-alert) are never turned into full-height phone sheets (LyricFlow discard height bug).
+- PhotoCap: popups (export etc. in #vs-ov) are phone bottom sheets; import hardened (IndexedDB + audio peak decode timeouts, big files) — live import tested OK on Chromium; awaiting user device details if still failing.
+- Game info = full game page (banner, logo, Play, stats, About, More to play), bottom sheet on phones.
+- Song Map replay pill docks above the mini player / bottom bar when the player is closed.
+- Desktop full screen: top bar hidden whenever player covers the screen; watermark logo shown bottom-right in full screen.
+- Tests: tests/_aeq.py, _r5.py, _r6.py, _lsh3.py
+- Pending: new Lyric Show looks built around animated artist photos (user said do LAST).
