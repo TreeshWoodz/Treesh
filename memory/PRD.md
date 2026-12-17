@@ -225,3 +225,11 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Profile button: hold no longer swallows the next press; double press opens tabs without leaving own profile open.
 - Replay gift slide on phone starts below the Replay header.
 - Test: /app/memory/tests/_rf.py
+
+## 2026-12 Player theme backgrounds + Lyric Show (p9zzzte.js/.css)
+- Player Theme > Background: Original, Moving gradient (album colours), Blurred art + grain, Music waves (react to analyser), Solid colour (swatches + any colour). Live on the player behind the sheet. LS treesh_np_bg.
+- Lyric Show (#lsh canvas): "Animated" looks Spotlight (artist photo, per-singer), Poster (giant words, photo-filled word), Orbit (lyric circles artist photo, beat pulse), Warp (star tunnel), Kinetic, Glitch. Backgrounds Gradient/Blurred/Waves/Solid. Controls prev/play/next + seek, auto-hide. Save video: whole song / this part / 30s (MediaRecorder).
+- Entry points: Player Theme lyrics section ("Animated" row), lyrics menu item "Lyric Show" (lyrictool-lsh-open), desktop lyrics section button.
+- Karaoke: smooth per-letter fill driven by audio.currentTime (class .kz, --f var).
+- Mobile sheets over full-screen overlays (studios etc.) get a solid background (.msh-solid in p9zzzso).
+- Test: tests/_lsh.py (38/38)
