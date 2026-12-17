@@ -233,3 +233,9 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Karaoke: smooth per-letter fill driven by audio.currentTime (class .kz, --f var).
 - Mobile sheets over full-screen overlays (studios etc.) get a solid background (.msh-solid in p9zzzso).
 - Test: tests/_lsh.py (38/38)
+
+## 2026-12 Practice speed + Clean lyrics (p9zzztf.js/.css)
+- Song Map replay: speed 0.5x/0.75x/0.9x/1x (pitch kept) in replay chip (lyl-speed-*) and Song Map replay bar (lyt-speed-*); stopping replay or changing songs returns to 1x.
+- Clean lyrics: Off / F*** / #$%! / **** — Player Theme lyrics section (nps-clean-*), Settings under Performer pills (settings-clean-*), lyrics menu toggle (lyrictool-cln-toggle). Same-length masking keeps karaoke timings; LyricFlow editing always gets the real words; LS treesh_clean_lyrics.
+- Tests: tests/_psc.py, _psc2.py
+- Roadmap next: Equalizer overhaul, Light Mode audit, album redesign, notifications updates, polish/QA.
