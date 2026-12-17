@@ -62,7 +62,7 @@ function wnrSlide(){ const S=RP.S=rpStats(), y=S.y||rpYear(), faces=[]; (S.artis
   return `<div class="wn-slide wnr w-full shrink-0 px-0.5" data-testid="whats-new-replay"><div class="wnr-card dark-surface" data-act="rp-open" role="button" tabindex="0" aria-label="Open THE REPLAY ${y}" data-testid="whats-new-replay-open">
     <span class="wnr-aur is-a"></span><span class="wnr-aur is-b"></span><span class="wnr-aur is-c"></span><span class="wnr-stars"></span>
     <div class="wnr-orbit" aria-hidden="true">${faces.map((f,i)=>`<span class="wnr-face" style="--i:${i}">${img(f[0],'h-full w-full object-cover','alt=""')}</span>`).join('')}<span class="wnr-disc"></span></div>
-    <div class="wnr-copy"><span class="wnr-k"><i data-lucide="sparkles"></i>Your year in music<em>Only in December</em></span>
+    <div class="wnr-copy"><span class="wnr-k"><i data-lucide="sparkles"></i>Your year with Treesh<em>Only in December</em></span>
       <h3 class="wnr-t"><span>THE</span><b>REPLAY</b><i>${y}</i></h3>
       <div class="wnr-stats"><span><b class="wnr-count" data-to="${S.mins||0}">0</b><small>minutes</small></span>${ta?`<span><b>${esc(ta.name)}</b><small>top artist</small></span>`:''}${top?`<span><b class="clamp-1">${esc(top.s.title)}</b><small>song of the year</small></span>`:''}</div>
       <span class="wnr-cta"><i data-lucide="play"></i>Watch your Replay<span class="wnr-eq"><i></i><i></i><i></i><i></i></span></span></div></div></div>`; }

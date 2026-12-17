@@ -253,3 +253,10 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Desktop full screen: top bar hidden whenever player covers the screen; watermark logo shown bottom-right in full screen.
 - Tests: tests/_aeq.py, _r5.py, _r6.py, _lsh3.py
 - Pending: new Lyric Show looks built around animated artist photos (user said do LAST).
+
+## Dec 2026 update
+- Notebook lyric theme: active line now uses a full yellow highlighter swipe behind dark text (was an underline band) — p9zzztk.css
+- Lyric multi-select redesign: count/select-all/done pill + bottom action bar with bulk Favorite (p9zzztk.js/.css)
+- LyricFlow "Transcribe with AI": free on-device Whisper (transformers.js, Xenova/whisper-base.en) writes + times lyrics into LRC box (p9zzztl.js) — model run not verified in preview
+- Surprise: Chameleon colours — app accent follows playing song's cover palette; toggle in Settings → Player & sound (p9zzztm.js)
+- Still pending: PhotoCap video timeline/templates, album page redesign, game pages, Lyric Show collaborators/backgrounds, notification actions, discard-modal sizing
