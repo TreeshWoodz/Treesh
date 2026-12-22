@@ -255,7 +255,7 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Pending: new Lyric Show looks built around animated artist photos (user said do LAST).
 
 ## Dec 2026 update
-- Notebook lyric theme: active line now uses a full yellow highlighter swipe behind dark text (was an underline band) — p9zzztk.css
+- Notebook lyric theme: active line text wrapped in .nb-ink span; marker sweeps across words row-by-row paced to line duration (p9zzztk.js/.css)
 - Lyric multi-select redesign: count/select-all/done pill + bottom action bar with bulk Favorite (p9zzztk.js/.css)
 - LyricFlow "Transcribe with AI": free on-device Whisper (transformers.js, Xenova/whisper-base.en) writes + times lyrics into LRC box (p9zzztl.js) — model run not verified in preview
 - Surprise: Chameleon colours — app accent follows playing song's cover palette; toggle in Settings → Player & sound (p9zzztm.js)
