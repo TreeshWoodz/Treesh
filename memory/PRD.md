@@ -277,3 +277,5 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Settings: menu hub (9 topics) -> one topic -> collapsible sections. Phone: hub then topic with All settings/back; desktop: menu left, topic right. Mapping in STN. Header Settings button always opens the hub.
 - Player theme sheet: tabs Player / Buttons / Lyrics / Singers; long style lists show 6 + Show all.
 - Test: tests/_st.py
+- Lyric Show 'Full-screen artist' background (lsh-bg-photo, was 'Artist photo'): fills the screen in all looks incl. Warp, splits for two singers, independent of 'Singer photos' toggle.
+- Verified by testing agent, test_reports/iteration_44.json. Open minor finding: unknown #/game/<key> falls back to the games list without a message.

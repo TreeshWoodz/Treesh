@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only sanity test of Treesh single-page music app via /_sbtest.html mock harness (iPhone 13 / 1440x900). Covered: blank game page bug, horizontal overflow at 320/390/768/1440, game deep links, mobile Settings tabs/sections/back, player theme sheet tabs, Lyric Show spotlight styles & faces toggle persistence, Full-screen artist background chip. All major claimed fixes verified working. One minor gap: unknown game key does not render a dedicated friendly not-found page.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "action_items": [
+    "Minor: #/game/<unknownKey> deep link silently falls back to the games list with no 'not found' message. Spec says 'An unknown key shows a friendly not-found page'. Add a short friendly empty-state (e.g. 'We couldn\u2019t find that game') on the game page instead of navigating back to the list."
+  ],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "~95%"},
+  "test_credentials": "Mock harness only: a@test.com / secret123 on /_sbtest.html (see /app/memory/test_credentials.md). Do not use live index.html.",
+  "seed_data_creation": "In-page localStorage seed via add_init_script per test_credentials.md (mock sb db + session). Nothing written to a backend.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Use helper /app/memory/tests/_t43h.py (open_ctx) for a signed-in mock context on /_sbtest.html. SONG_BY_ID is top-level (not window.SONG_BY_ID); call as SONG_BY_ID['savionce-talk-about-me']. Lyric Show testids: lyric-show, lsh-style-{spotlight|poster|orbit|tunnel|kinetic|glitch}, lsh-bg-{photo|grad|blur|wave|solid}, lsh-faces-toggle. Settings tabs (9): appearance, audio, lyrics, layout, alerts, voice, access, account, system. Player sheet tabs: nps-tab-{look|ctl|lyrics|who}. Game bug flow: navigate('game') -> openGameInfo('sonoku') -> click 'Play now' -> page.go_back() => game-page must still render full info text (confirmed on 390x844 and 1440x900).",
+  "verified_scenarios": {
+    "game_blank_bug": "FIXED - mobile and desktop: after Play now + browser Back, state.view='gamepage', no iframe, [data-testid=game-page] contains full info text (Back / TREESH ARCADE / Sonoko / Play now / About...). Play-again, Close, Back-to-list also work. Second game (FREA!) opens from card.",
+    "game_overflow": "No horizontal overflow at 320x568, 390x844, 768x1024, 1440x900 (scrollWidth == clientWidth).",
+    "game_deeplinks": "#/game/frea and #/gamepage/frea both render game page after reload.",
+    "settings_mobile": "9 settings-tab-* tiles visible; opening one reveals multiple settings-sec-* sections; settings-back returns to the 9-tile menu.",
+    "settings_desktop_search": "settings-search-input present. Typing 'clean lyrics' filters tabs/sections (e.g. settings-tab-lyrics and settings-sec-clean remain as clickable results).",
+    "player_theme_sheet": "npsOpen() exposes all 4 tabs (look/ctl/lyrics/who) and each stays selected (aria-selected=true) after click.",
+    "lyric_show_styles": "All 6 lsh-style-* buttons render with faces visible (1+ face img per style).",
+    "lsh_faces_toggle_persist": "lsh-faces-toggle flips aria-checked true->false and the false state is preserved after full reload + reopening the sheet.",
+    "lsh_fullscreen_artist_bg": "lsh-bg-photo chip is labelled 'Full-screen artist'; selecting it fills the viewport with the artist photo background in every style including Warp (tunnel) and Glitch (verified visually). Works with Singer photos off. Other lsh-bg-* chips (grad, blur, wave, solid) switch without errors."
+  },
+  "unknown_game_key_rca": "At #/game/nonexistkey99 the route handler appears to fall back to state.view='game' (list view) without rendering a dedicated not-found node. Expected either a [data-testid*=not-found] container or a visible 'not found' string. Suggest: in the game route resolver, if GAMES_BY_KEY[key] is missing, render a small empty-state card with testid game-not-found."
+}
