@@ -260,3 +260,13 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - LyricFlow "Transcribe with AI": free on-device Whisper (transformers.js, Xenova/whisper-base.en) writes + times lyrics into LRC box (p9zzztl.js) — model run not verified in preview
 - Surprise: Chameleon colours — app accent follows playing song's cover palette; toggle in Settings → Player & sound (p9zzztm.js)
 - Still pending: PhotoCap video timeline/templates, album page redesign, game pages, Lyric Show collaborators/backgrounds, notification actions, discard-modal sizing
+
+## Dec 2026 - PhotoCap fixes, album page, lyric selection, Your Woodz
+- PhotoCap video: waveform size bug (#vs-root svg rule shrank them to 17px), preview canvas height on same-width shape changes, mixed imports keep good files + "x of n" progress, timeline auto-fits after import, add-track sheet instead of browser prompt, all desktop tabs visible, new templates Photo memories (4:5) + Night recap (9:16).
+- Album page: real track lengths (plsMeasure), your plays, credits, bio read more, per-track menu, smaller phone hero; now-playing marker fixed when sorted. (p9zzztj/p9zzztg)
+- Lyric selection: one dock under the lyrics (count, select all, done, favorite/copy/note/fix/card), never covers text, shift-click range. (p9zzztk)
+- NEW Your Woodz (p9zzztn.js/.css): canvas forest grown from playCounts; daily mystery song (+15), 5 fireflies, campfire streak, spirits at 1/5/12/25/45 trees, postcard. Cards on Home (switch in Settings > Player & sound) and Game page. Data is per device: LS treesh_woodz, treesh_woodz_hue.
+- Chameleon colours now OFF by default.
+- Test: tests/_wz.py m|d (run build_sbtest.py after patch_p9.py)
+- User asked to stop work on the notebook highlighter (assumed working, never confirmed by them).
+- Next: game pages, Lyric Show collaborators, notification actions, LyricFlow discard modal; Whisper transcription still unverified.

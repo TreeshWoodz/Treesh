@@ -12,7 +12,7 @@ async def main():
         ctx = await b.new_context(viewport={'width': 1400, 'height': 900})
         await ctx.add_init_script("""(()=>{ if(localStorage.getItem('__s')) return; localStorage.setItem('__s','1'); localStorage.setItem('treesh_whatsnew_off','true'); localStorage.setItem('treesh_profile', JSON.stringify({nickname:'Tester',birthday:'2000-01-01'})); })()""")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('https://treesh-phase5.preview.emergentagent.com/', wait_until='domcontentloaded'); await pg.wait_for_timeout(4500)
+        await pg.goto('https://note-highlight-2--8lmnqh0o.preview.emergentagent.com/', wait_until='domcontentloaded'); await pg.wait_for_timeout(4500)
         info = await pg.evaluate("""()=>{ const L=vis(SONGS).slice(0,12); const ids=L.map(s=>s.id); createPlaylist('Test mix', ids); const pl=state.playlists[0];
             ids.forEach((id,i)=>{ state.playCounts[id]=(i*7)%5; }); try{ LS.set('treesh_playcounts',state.playCounts); }catch(e){}
             navigate('playlist', pl.id); return {id:pl.id, ids, added:!!pl.added}; }""")

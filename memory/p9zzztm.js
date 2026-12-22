@@ -1,5 +1,5 @@
 /* ---------- P9zzztm: Chameleon - the whole app takes on the colours of the song that's playing ---------- */
-state.chame=LS.get('treesh_chameleon',true)!==false;
+state.chame=LS.get('treesh_chameleon',false)===true;
 function chHsl(c){ let r=c.r/255,g=c.g/255,b=c.b/255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0,s=0; const l=(mx+mn)/2; if(mx!==mn){ const d=mx-mn; s=l>.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; h/=6; } return [h*360,s,l]; }
 function chPick(){ const P=(state.palette||[]).filter(Boolean); if(!P.length) return null; const sc=P.map(c=>{ const [h,s,l]=chHsl(c); return {h,s,l,v:s*(1-Math.abs(l-.5)*1.4)}; }).sort((a,b)=>b.v-a.v)[0]; if(sc.s<.12) return null; return `hsl(${Math.round(sc.h)} ${Math.round(Math.max(.62,sc.s)*100)}% ${Math.round(Math.min(.62,Math.max(.52,sc.l))*100)}%)`; }
 function chApply(){ const de=document.documentElement; const c=state.chame&&curSong()?chPick():null; de.classList.toggle('chame-on',!!c); if(c){ de.style.setProperty('--treesh-purple',c); de.style.setProperty('--chame',c); } else { de.style.removeProperty('--treesh-purple'); de.style.removeProperty('--chame'); } }
