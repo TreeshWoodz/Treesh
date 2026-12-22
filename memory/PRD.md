@@ -270,3 +270,10 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Test: tests/_wz.py m|d (run build_sbtest.py after patch_p9.py)
 - User asked to stop work on the notebook highlighter (assumed working, never confirmed by them).
 - Next: game pages, Lyric Show collaborators, notification actions, LyricFlow discard modal; Whisper transcription still unverified.
+
+## Dec 2026 - Game pages, Lyric Show collaborators, settings + player theme reorganized (p9zzzto.js/.css)
+- Game pages: root cause of blank screen = Back while a game was open changed the page underneath but left the game overlay up (view stays visibility:hidden via cv-hide), and leftover back presses closed the next game. Now 'gf' is in BK_LIST, so Back closes the game first. #/game/<key> links resolve to the game page; unknown games show a friendly page; 320px header overflow fixed.
+- Lyric Show: every singer on a part gets a photo (split photo in Spotlight/Orbit/Glitch, polaroids in Poster, rings in Warp, tiles in Kinetic; initials when no photo). Toggle 'Artist photos on/off' in show controls (LS lsh.faces, default on).
+- Settings: menu hub (9 topics) -> one topic -> collapsible sections. Phone: hub then topic with All settings/back; desktop: menu left, topic right. Mapping in STN. Header Settings button always opens the hub.
+- Player theme sheet: tabs Player / Buttons / Lyrics / Singers; long style lists show 6 + Show all.
+- Test: tests/_st.py

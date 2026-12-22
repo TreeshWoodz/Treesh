@@ -33,7 +33,7 @@ setInterval(()=>{ try{ ppoContrast(); }catch(e){} },900); ppoApply();
 
 /* ===== settings: performer pills + clean lyrics live under Player & sound ===== */
 SETJ_MAP['settings-perf']='audio';
-{ const _ss=setjSecs; setjSecs=function(){ const out=_ss.apply(this,arguments), add=[]; out.forEach(s=>{ if(s.k==='settings-perf') return; const p=s.el.querySelector&&s.el.querySelector('[data-testid="settings-perf"]'); if(p){ p.remove(); add.push({k:'settings-perf',to:'audio',el:p}); } }); return out.concat(add); }; }
+{ const _ss=setjSecs; setjSecs=function(){ const out=_ss.apply(this,arguments), add=[]; out.forEach(s=>{ if(s.k==='settings-perf') return; const p=s.el.querySelector&&s.el.querySelector('[data-testid="settings-perf"]'); if(p){ p.remove(); add.push({k:'settings-perf',to:'lyrics',el:p}); } }); return out.concat(add); }; }
 
 /* ===== notifications: links to songs, artists, albums and pages open inside Treesh ===== */
 function ntRoute(u){ const q=u.searchParams, hm=(u.hash||'').match(/^#\/([a-z-]+)(?:\/([^?#]+))?/i), song=q.get('song')||(hm&&hm[1]==='song'?decodeURIComponent(hm[2]||''):'');
@@ -51,7 +51,7 @@ newsOpen=function(id){ const it=ntFind(id); if(!it||!it.url) return; ntMarkRead(
 { const _fr=ntFromRow; ntFromRow=function(r){ const it=_fr.apply(this,arguments), d=(r&&r.data)||{}; const url=d.url||d.link||d.href; if(url&&!it.url){ it.url=url; if(it.kind==='staff'&&!it.actor) it.kind='news'; it.title=it.title||d.title; it.body=it.body||d.body||d.message; } return it; }; }
 
 /* ===== Lyric Show: the real singers of each part, photo background only when chosen ===== */
-LSH_BG.unshift(['photo','Artist photo']); if(!LSH_BG.some(x=>x[0]===LSH.bg)) LSH.bg='photo';
+LSH_BG.unshift(['photo','Full-screen artist']); if(!LSH_BG.some(x=>x[0]===LSH.bg)) LSH.bg='photo';
 function lshPart(s,t){ try{ const P=lysmParts(s); let k=-1; P.forEach((p,i)=>{ if(p.t!=null&&p.t<=t+.05) k=i; }); return k>=0?P[k]:null; }catch(e){ return null; } }
 lshSinger=function(s,L,i){ const t=L[i]?L[i].t:0, p=lshPart(s,t), A=(p&&p.artists&&p.artists.length?p.artists:[{name:s.artist,image:null}]).map(a=>{ if(!a.image&&a.id&&ARTIST_BY_ID[a.id]) a=Object.assign({},a,{image:ARTIST_BY_ID[a.id].image}); if(!a.image){ const m=Object.values(ARTIST_BY_ID).find(x=>x&&x.name&&x.name.toLowerCase()===String(a.name||'').toLowerCase()); if(m) a=Object.assign({},a,{image:m.image}); } return a; });
   const withImg=A.filter(a=>a.image), alt=withImg.length?withImg[(i||0)%withImg.length]:null;

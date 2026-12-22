@@ -107,7 +107,7 @@ const LSH_DRAW={
       const tw=ch.reduce((a,c)=>a+x.measureText(c).width,0), span=Math.min(Math.PI*1.9,tw/rr); let a=-Math.PI/2-span/2+t*.12; const ap=lshE((t-cur.t)/.5);
       ch.forEach((c,n)=>{ const cw=x.measureText(c).width, an=a+cw/2/rr, lit=t>=ct[n]; x.save(); x.translate(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr); x.rotate(an+Math.PI/2); x.globalAlpha=ap*(lit?1:.32); if(lit){ x.shadowColor=LSH.cols[1]; x.shadowBlur=fs*.5; } x.fillStyle='#fff'; x.fillText(c,0,0); x.restore(); a+=cw/rr; });
       x.globalAlpha=1; x.font=lshFont(M*.026,800); x.textAlign='center'; x.shadowColor='rgba(0,0,0,.8)'; x.shadowBlur=M*.02; x.fillStyle='#fff'; x.fillText(sg.name.toUpperCase(),cx,cy+R0*.78); x.shadowBlur=0; } },
-  tunnel(x,W,H,t,L,i,s,rec){ x.fillStyle='#030207'; x.fillRect(0,0,W,H); const cx=W/2, cy=H/2, M=Math.max(W,H), lv=LSH.lv||lshLv();
+  tunnel(x,W,H,t,L,i,s,rec){ if(LSH.bg==='photo') lshBg(x,W,H,t,rec); else { x.fillStyle='#030207'; x.fillRect(0,0,W,H); } const cx=W/2, cy=H/2, M=Math.max(W,H), lv=LSH.lv||lshLv();
     if(!LSH._st){ LSH._st=[...Array(220)].map(()=>({a:Math.random()*Math.PI*2,z:Math.random(),s:.4+Math.random()})); } const sp=.004+lv[0]*.012;
     LSH._st.forEach(p=>{ p.z-=sp*p.s; if(p.z<=.02){ p.z=1; p.a=Math.random()*Math.PI*2; } const r=(1-p.z)*(1-p.z)*M*.75, r2=Math.max(0,(1-p.z-sp*6)*(1-p.z-sp*6))*M*.75; x.strokeStyle=`rgba(255,255,255,${(1-p.z)*.8})`; x.lineWidth=Math.max(1,(1-p.z)*3); x.beginPath(); x.moveTo(cx+Math.cos(p.a)*r2,cy+Math.sin(p.a)*r2); x.lineTo(cx+Math.cos(p.a)*r,cy+Math.sin(p.a)*r); x.stroke(); });
     const g=x.createRadialGradient(cx,cy,0,cx,cy,M*.35); g.addColorStop(0,lshA(LSH.cols[0],.45+lv[1]*.3)); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,W,H);
