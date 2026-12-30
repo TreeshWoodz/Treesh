@@ -279,3 +279,5 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Test: tests/_st.py
 - Lyric Show 'Full-screen artist' background (lsh-bg-photo, was 'Artist photo'): fills the screen in all looks incl. Warp, splits for two singers, independent of 'Singer photos' toggle.
 - Verified by testing agent, test_reports/iteration_44.json. Open minor finding: unknown #/game/<key> falls back to the games list without a message.
+
+- Fixed: Privacy Policy, Terms of Use and Help Center share GAME_BY_KEY only so they can open in the game frame. They are flagged doc:true; anything listing GAME_BY_KEY must skip g.doc (More to play, Replay stats, game links). Test: tests/_leg.py

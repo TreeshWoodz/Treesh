@@ -21,7 +21,7 @@ const _ogi9zr=openGameInfo; openGameInfo=function(key){ const r=_ogi9zr.apply(th
   return r; };
 
 /* track opens for "Most played by you" */
-const _ogf9zr=openGameFrame; openGameFrame=function(key){ const g=GAME_BY_KEY[key]; if(g&&!g.soon&&!isThingKey(key)){ const p=LS.get('treesh_arcade_plays',{})||{}; const x=p[key]||{n:0}; x.n=(x.n||0)+1; x.last=Date.now(); p[key]=x; LS.set('treesh_arcade_plays',p); } return _ogf9zr.apply(this,arguments); };
+const _ogf9zr=openGameFrame; openGameFrame=function(key){ const g=GAME_BY_KEY[key]; if(g&&!g.soon&&!g.doc&&!isThingKey(key)){ const p=LS.get('treesh_arcade_plays',{})||{}; const x=p[key]||{n:0}; x.n=(x.n||0)+1; x.last=Date.now(); p[key]=x; LS.set('treesh_arcade_plays',p); } return _ogf9zr.apply(this,arguments); };
 
 /* filters + search */
 state.arf=state.arf||{f:'all',age:'',q:''};

@@ -45,8 +45,8 @@ function voiceBodyHtml(){ const mode=_voiceMode;
   return `${voiceHeader("Treesh","")}<div class="vx-stage"><div class="vx-words">${said}${reply}</div>${voiceOrb(thinking?'thinking':speaking?'speaking':listening?'listening':paused?'paused':'idle',paused?'mic-off':thinking?'loader':'mic')}<p class="vx-status" data-testid="voice-status">${esc(status)}</p></div><div class="vx-dock">${voiceTypeRow()}${voiceChips()}${voiceHelpPanel()}${voiceControls()}</div>`; }
 
 /* ---------- P9: legal pages open in the window viewer ---------- */
-GAME_BY_KEY['legal-privacy']={key:'legal-privacy',name:'Privacy Policy',url:'privacy.html',mono:'P',a:'#9328ff',b:'#3b0d73',label:'Treesh Legal'};
-GAME_BY_KEY['legal-terms']={key:'legal-terms',name:'Terms of Use',url:'terms.html',mono:'T',a:'#6d28d9',b:'#1e1b4b',label:'Treesh Legal'};
+GAME_BY_KEY['legal-privacy']={doc:true,key:'legal-privacy',name:'Privacy Policy',url:'privacy.html',mono:'P',a:'#9328ff',b:'#3b0d73',label:'Treesh Legal'};
+GAME_BY_KEY['legal-terms']={doc:true,key:'legal-terms',name:'Terms of Use',url:'terms.html',mono:'T',a:'#6d28d9',b:'#1e1b4b',label:'Treesh Legal'};
 
 /* ---------- P9: swipe sheets down with a mouse too (grab handles) ---------- */
 function p9MouseSheetDrag(){ document.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse'||e.button) return; const h=e.target&&e.target.closest&&e.target.closest('.pm-grab,.mk-sheet-grab,.vx-grab,.zh-grab'); if(!h) return;

@@ -1,6 +1,6 @@
 /* THE REPLAY extras: games, visits, models, photos everywhere */
-const _ogf9zzzk=openGameFrame; openGameFrame=function(key){ try{ if(GAME_BY_KEY[key]){ const Y=rpY(); Y.games=Y.games||{}; const g=Y.games[key]=Y.games[key]||{n:0,sec:0}; g.n++; if(!Y.firstGame) Y.firstGame={key,at:new Date().toISOString()}; rpSave(); } }catch(e){} return _ogf9zzzk.apply(this,arguments); };
-setInterval(()=>{ try{ const G=state.gameFrame; if(!G||document.hidden) return; const Y=rpY(); Y.games=Y.games||{}; const g=Y.games[G.key]=Y.games[G.key]||{n:1,sec:0}; g.sec+=5; rpSave(); }catch(e){} },5000);
+const _ogf9zzzk=openGameFrame; openGameFrame=function(key){ try{ if(GAME_BY_KEY[key]&&!GAME_BY_KEY[key].doc){ const Y=rpY(); Y.games=Y.games||{}; const g=Y.games[key]=Y.games[key]||{n:0,sec:0}; g.n++; if(!Y.firstGame||(GAME_BY_KEY[Y.firstGame.key]||{}).doc) Y.firstGame={key,at:new Date().toISOString()}; rpSave(); } }catch(e){} return _ogf9zzzk.apply(this,arguments); };
+setInterval(()=>{ try{ const G=state.gameFrame; if(!G||document.hidden||(GAME_BY_KEY[G.key]||{}).doc) return; const Y=rpY(); Y.games=Y.games||{}; const g=Y.games[G.key]=Y.games[G.key]||{n:1,sec:0}; g.sec+=5; rpSave(); }catch(e){} },5000);
 const _sg9zzzk=startGame; startGame=function(){ try{ const Y=rpY(); Y.lg=(Y.lg||0)+1; rpSave(); }catch(e){} return _sg9zzzk.apply(this,arguments); };
 const _aw9zzzk=awardStars; awardStars=function(n){ try{ if(n>0){ const Y=rpY(); Y.stars=(Y.stars||0)+n; rpSave(); } }catch(e){} return _aw9zzzk.apply(this,arguments); };
 const _nav9zzzk=navigate; navigate=function(view,param){ try{ const Y=rpY(); Y.pages=Y.pages||{}; Y.pages[view]=(Y.pages[view]||0)+1; if(param&&(view==='artist'||view==='model')){ const k=view==='artist'?'av':'mv'; Y[k]=Y[k]||{}; Y[k][param]=(Y[k][param]||0)+1; } rpSave(); }catch(e){} return _nav9zzzk.apply(this,arguments); };
@@ -8,7 +8,7 @@ const _nav9zzzk=navigate; navigate=function(view,param){ try{ const Y=rpY(); Y.p
 const RPK_PAGES={library:['Home','house'],artists:['Icons','sparkles'],artist:['Artist pages','mic-vocal'],studios:['Studios','layout-grid'],instrum:['Instrum','piano'],lyric:['LyricFlow','pen-line'],game:['Game','gamepad-2'],model:['Model pages','camera'],settings:['Settings','settings']};
 function rpkArtImg(id){ const a=id&&ARTIST_BY_ID[id]; return a?(a.image||a.background||null):null; }
 const _rs9zzzk=rpStats; rpStats=function(){ const S=_rs9zzzk.apply(this,arguments), Y=rpY(S.y);
-  const gy=Y.games||{}; let games=Object.entries(gy).map(([k,v])=>({g:GAME_BY_KEY[k],n:v.n||0,sec:v.sec||0})).filter(o=>o.g&&(o.n||o.sec));
+  const gy=Y.games||{}; let games=Object.entries(gy).map(([k,v])=>({g:GAME_BY_KEY[k],n:v.n||0,sec:v.sec||0})).filter(o=>o.g&&!o.g.doc&&(o.n||o.sec));
   if(!games.length){ try{ games=GAME_DATA_SOURCES.filter(d=>d.hasData()).map(d=>({g:GAME_BY_KEY[d.key],n:1,sec:0,st:d.stats()})).filter(o=>o.g); }catch(e){} }
   games.sort((a,b)=>b.sec-a.sec||b.n-a.n);
   const gs=state.gameStats||{}, lg={rounds:+gs.rounds||0,correct:+gs.correct||0,games:Math.max(+gs.games||0,Y.lg||0),best:+gs.bestScore||0,streak:+gs.bestStreak||0,perf:+gs.perfects||0};
@@ -18,7 +18,7 @@ const _rs9zzzk=rpStats; rpStats=function(){ const S=_rs9zzzk.apply(this,argument
   const faces=S.artists.map(a=>a.img).filter(Boolean); if(faces.length<6) ARTISTS.forEach(a=>{ const i=a.image; if(i&&!faces.includes(i)&&faces.length<9) faces.push(i); });
   const gsec=games.reduce((a,o)=>a+o.sec,0);
   if(gsec>Math.max(1,S.mins*60)*.5&&gsec>1800) S.pers=['The Player','Music on, controller in hand. You came to win.'];
-  return Object.assign(S,{games,gsec,lg,av,models,pages,faces:faces.slice(0,9),ystars:Y.stars||0,firstGame:Y.firstGame&&GAME_BY_KEY[Y.firstGame.key]?{g:GAME_BY_KEY[Y.firstGame.key],at:Y.firstGame.at}:null}); };
+  return Object.assign(S,{games,gsec,lg,av,models,pages,faces:faces.slice(0,9),ystars:Y.stars||0,firstGame:Y.firstGame&&GAME_BY_KEY[Y.firstGame.key]&&!GAME_BY_KEY[Y.firstGame.key].doc?{g:GAME_BY_KEY[Y.firstGame.key],at:Y.firstGame.at}:null}); };
 
 function rpkGLogo(g,cls){ return `<span class="rpk-glogo ${cls||''}" style="background:linear-gradient(135deg,${g.a||'#9328ff'},${g.b||'#4d128f'})">${g.logo?img(g.logo,'h-full w-full object-cover'):`<b>${esc(g.mono||g.name.charAt(0))}</b>`}</span>`; }
 function rpkFace(src,name,cls){ return `<span class="rpk-face ${cls||''}">${src?img(src,'h-full w-full object-cover'):`<b>${esc(String(name||'?').charAt(0))}</b>`}</span>`; }

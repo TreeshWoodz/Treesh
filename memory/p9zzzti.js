@@ -9,7 +9,7 @@ function lylDock(){ const c=document.getElementById('lyl-chip'); if(!c||!LYL.on)
 setInterval(()=>{ if(LYL.on) lylDock(); },600); addEventListener('resize',()=>{ if(LYL.on) lylDock(); });
 
 /* game pages: a real page for every game, on phone and desktop */
-function gmpHtml(g){ const grad=`linear-gradient(135deg,${g.a||'#9328ff'},${g.b||'#4d128f'})`, thing=isThingKey(g.key), cover=g.banner||g.logo, more=Object.values(GAME_BY_KEY).filter(x=>x&&x.key!==g.key&&!x.soon).slice(0,8);
+function gmpHtml(g){ const grad=`linear-gradient(135deg,${g.a||'#9328ff'},${g.b||'#4d128f'})`, thing=isThingKey(g.key), cover=g.banner||g.logo, more=Object.values(GAME_BY_KEY).filter(x=>x&&x.key!==g.key&&!x.soon&&!x.doc).slice(0,8);
   const badge=g.logo?`<img src="${esc(g.logo)}" alt="">`:`<span>${esc(g.mono||(g.name||'?').charAt(0))}</span>`;
   return `<button data-act="modal-close" aria-label="Close" data-testid="game-info-close" class="gmp-x press"><i data-lucide="x"></i></button>
   <div class="gmp-hero" style="--g:${grad}"><div class="gmp-ban">${cover?`<img src="${esc(cover)}" alt="${esc(g.name)} banner" data-testid="game-banner">`:`<i class="gmp-ban-g"></i>`}</div><div class="gmp-fade"></div>

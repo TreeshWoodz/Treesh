@@ -1,8 +1,8 @@
 /* ---------- P9zzzto: settings hub, tabbed player theme sheet, game page fixes, Lyric Show collaborators ---------- */
 /* ===== game pages: Back leaves the game first; #/game/<key> links open the right page ===== */
 BK_LIST.unshift(['gf',()=>!!(state.gameFrame&&!state.gameFrame.min),()=>closeGameFrame()]);
-{ const _p=parseHash; parseHash=function(){ const r=_p.apply(this,arguments); if(r.view==='game'&&r.param&&GAME_BY_KEY[r.param]) r.view='gamepage'; return r; }; }
-{ const _g=gamePageHtml; gamePageHtml=function(){ return GAME_BY_KEY[state.param]?_g.apply(this,arguments):`<div class="py-16 text-center" data-testid="game-not-found"><h1 class="text-2xl font-bold">This game isn\u2019t here</h1><p class="mb-5 mt-2 text-white/60">It may have moved or been renamed.</p><button type="button" data-act="nav" data-view="game" data-testid="game-not-found-all" class="press rounded-full bg-[color:var(--treesh-purple)] px-5 py-3 text-sm font-semibold text-white">See all games</button></div>`; }; }
+{ const _p=parseHash; parseHash=function(){ const r=_p.apply(this,arguments); if(r.view==='game'&&r.param&&GAME_BY_KEY[r.param]&&!GAME_BY_KEY[r.param].doc) r.view='gamepage'; return r; }; }
+{ const _g=gamePageHtml; gamePageHtml=function(){ return GAME_BY_KEY[state.param]&&!GAME_BY_KEY[state.param].doc?_g.apply(this,arguments):`<div class="py-16 text-center" data-testid="game-not-found"><h1 class="text-2xl font-bold">This game isn\u2019t here</h1><p class="mb-5 mt-2 text-white/60">It may have moved or been renamed.</p><button type="button" data-act="nav" data-view="game" data-testid="game-not-found-all" class="press rounded-full bg-[color:var(--treesh-purple)] px-5 py-3 text-sm font-semibold text-white">See all games</button></div>`; }; }
 if(/^#\/game\/./.test(location.hash)){ const h=parseHash(); if(h.view==='gamepage'){ state.view=h.view; state.param=h.param; setTimeout(()=>{ if(state.view==='gamepage') renderView(); },0); } }
 
 /* ===== settings: a short menu, then one topic at a time ===== */
