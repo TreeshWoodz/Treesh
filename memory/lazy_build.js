@@ -76,7 +76,7 @@ function __lzNeed(c){ if(__LZ.done[c]) return false; let t=__LZ.txt[c]; if(t==nu
   __LZ.done[c]=1; __LZ.txt[c]=null; try{ __LZ.why=__LZ.why||{}; __LZ.why[c]=String(new Error().stack||'').split('\\n').slice(2,6).join(' | '); }catch(e){} const s=document.createElement('script'); s.text=t+'\\n//# sourceURL=treesh-'+c+'.js'; document.head.appendChild(s); try{ window.dispatchEvent(new CustomEvent('treesh-chunk',{detail:c})); }catch(e){} return true; }
 function __lzLoad(c){ return __lzFetch(c).then(()=>{ __lzNeed(c); }); }
 function __lzCall(c,n,th,a){ __lzNeed(c); const f=window[n]; if(!f||f.__lzStub) throw new Error(n+' missing from '+c); return f.apply(th,a); }
-(function(){ const go=()=>setTimeout(()=>{ const r=window.requestIdleCallback||(f=>setTimeout(f,1)); r(()=>{ Object.keys(__LZ.src).forEach(__lzFetch); },{timeout:8000}); },2500); if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); })();
+(function(){ const go=()=>setTimeout(()=>{ const r=window.requestIdleCallback||(f=>setTimeout(f,1)); r(()=>{ ${JSON.stringify(Object.keys(ranges).filter(n=>!(CFG._ext||[]).includes(n)))}.forEach(__lzFetch); },{timeout:8000}); },2500); if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); })();
 ${stubs}
 `;
 // split back into the two scripts at the separator we inserted (first occurrence after A's edited end)
@@ -85,7 +85,7 @@ if(out.slice(sepAt,sepAt+SEP.length)!==SEP) throw new Error('separator moved');
 const newA=loader+out.slice(0,sepAt), newB=out.slice(sepAt+SEP.length);
 html=html.slice(0,aOpen)+newA+html.slice(aClose,bOpen)+newB+html.slice(bClose);
 // ship the chunks inside the page as inert text too, so the app works even if chunks/ isn't uploaded
-{ const inert=Object.keys(chunkTxt).map(n=>{ const t=`/* Treesh ${n} (loaded on first use) */\n`+chunkTxt[n].join('\n'); if(/<\/script/i.test(t)) throw new Error('chunk has </script'); return `<script type="text/plain" id="lz-${n}">${t}</script>`; }).join('\n');
+{ const inert=Object.keys(chunkTxt).filter(n=>!(CFG._ext||[]).includes(n)).map(n=>{ const t=`/* Treesh ${n} (loaded on first use) */\n`+chunkTxt[n].join('\n'); if(/<\/script/i.test(t)) throw new Error('chunk has </script'); return `<script type="text/plain" id="lz-${n}">${t}</script>`; }).join('\n');
   const at=html.lastIndexOf('</body>'); html=html.slice(0,at)+inert+'\n'+html.slice(at); }
 fs.mkdirSync(OUTD,{recursive:true});
 for(const n in chunkTxt){ const t=`/* Treesh ${n} (loaded on first use) */\n`+chunkTxt[n].join('\n'); fs.writeFileSync(OUTD+n+'.js',t); acorn.parse(t,{ecmaVersion:'latest'}); console.log('chunk',n,t.length); }

@@ -2,7 +2,8 @@
 import os
 D='/app/single_html/studio'; os.makedirs(D,exist_ok=True)
 P={'photocap':('PhotoCap','Photo and video studio','linear-gradient(135deg,#9328ff,#ff2d78)','<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>'),
-   'instrum':('Instrum','Beat maker','linear-gradient(135deg,#22d3ee,#9328ff)','<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h8"/><path d="M6 16h12"/>')}
+   'instrum':('Instrum','Beat maker','linear-gradient(135deg,#22d3ee,#9328ff)','<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h8"/><path d="M6 16h12"/>'),
+   'spinxi':('Spinxi','DJ mixer','linear-gradient(135deg,#ff7a2f,#2fe0d0)','<circle cx="12" cy="12" r="10"/><path d="M6 12c0-1.7.7-3.2 1.8-4.2"/><circle cx="12" cy="12" r="2"/><path d="M18 12c0 1.7-.7 3.2-1.8 4.2"/>')}
 for k,(name,sub,grad,svg) in P.items():
     open(f'{D}/{k}.html','w').write(f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08080a">
 <title>{name} \u00b7 Treesh</title><meta name="description" content="{name}: the {sub.lower()} inside Treesh."><meta property="og:title" content="{name} \u00b7 Treesh"><meta property="og:image" content="https://ik.imagekit.io/treesh/IMG_7897.png">

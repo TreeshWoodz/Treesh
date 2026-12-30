@@ -8,7 +8,7 @@ async def run(p,b,mob):
   async def shot(n): await pg.screenshot(path=f'/tmp/w_{n}_{k}.jpg',type='jpeg',quality=55)
   T=lambda t: pg.locator(f'[data-testid="{t}"]')
   ck('chameleon off by default', await ev("state.chame===false&&!document.documentElement.classList.contains('chame-on')"))
-  await ev("SONGS.slice(0,30).forEach((s,i)=>{ if(i%5!==4) state.playCounts[s.id]=1+(i*7)%40; }); state.playLog=[0,1,2].map(d=>({id:SONGS[0].id,ts:Date.now()-d*864e5})); renderView()"); await w(3000)
+  await ev("SONGS.slice(0,30).forEach((s,i)=>{ if(i%5!==4) state.playCounts[s.id]=1+(i*7)%40; }); wzSave({onHome:true}); state.playLog=[0,1,2].map(d=>({id:SONGS[0].id,ts:Date.now()-d*864e5})); renderView()"); await w(3000)
   ck('home card', await T('woodz-open').is_visible()); await T('woodz-open').scroll_into_view_if_needed(); await w(600); await shot('home')
   await T('woodz-open').click(); await w(900); ck('intro first time', await T('woodz-intro').is_visible()); await shot('intro'); await T('woodz-intro-start').click(); await w(2500); await shot('forest')
   ck('trees+streak', await ev("[WZ.trees.length,wzStreak()]")==[24,3], await ev("[WZ.trees.length,wzStreak(),WZ.groves.length]"))
@@ -23,7 +23,7 @@ async def run(p,b,mob):
   fps=await ev("new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++; performance.now()-t<1500?requestAnimationFrame(f):r(Math.round(n/1.5))};f()})"); print('  fps(headless)',fps, await ev("(()=>{const x=document.getElementById('wz-cv').getContext('2d'),t=performance.now();for(let i=0;i<20;i++)wzDraw(x,WZ.W,WZ.H,i/9,60);return (performance.now()-t)/20})()"),'ms/draw')
   await pg.go_back(); await w(900); ck('back closes', await T('woodz').count()==0)
   await ev("navigate('game')"); await w(2800); ck('game page card', await T('woodz-open').is_visible()); await shot('game')
-  await ev("wzSave({home:false}); navigate('library')"); await w(800); ck('home card can be off', await T('woodz-open').count()==0)
+  await ev("wzSave({onHome:false}); navigate('library')"); await w(800); ck('home card can be off', await T('woodz-open').count()==0)
   # album
   await ev("if(audio)audio.pause(); albOpen('love: the experience')"); await w(4500); await shot('album'); r=await ev("[...document.querySelectorAll('.albr-d')].map(e=>e.textContent)"); ck('track lengths', all(r), r)
   await T('album-details').scroll_into_view_if_needed(); await w(500); await shot('album2'); ck('no overflow', await ev("document.documentElement.scrollWidth<=innerWidth+1"))

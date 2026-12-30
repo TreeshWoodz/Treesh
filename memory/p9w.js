@@ -41,7 +41,7 @@ viewStudios=function(){ _st3.base=null;
   return mkFromMarkers('studios', `<div class="space-y-7" data-testid="studios-view">
     <!--mk:studios-head-->${head}
     ${ST3.map((o,i)=>`<!--mk:${o.mk}-->${st3Card(o,i)}`).join('\n')}
-  </div>`, {tid:'studios-view', w:{'studio-instrum':'full','studio-image':'half','studio-lyric':'half','studio-music':'full'}}); };
+  </div>`, {tid:'studios-view', w:{'studio-instrum':'full','studio-spinxi':'full','studio-image':'half','studio-lyric':'half','studio-music':'full'}}); };
 
 /* tilt: pointer on desktop, gyro on phones */
 const _st3={raf:0,base:null,gyro:false};

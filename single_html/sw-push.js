@@ -1,4 +1,4 @@
-/* Treesh push notifications. This worker only shows notifications: no caching, Treesh always loads fresh. */
+/* Treesh push notifications. This worker only shows notifications: no page caching, Treesh always loads fresh. */
 const UA = self.navigator.userAgent || '';
 // Chromium browsers don't force a notification while Treesh is on screen; Safari and Firefox always need one
 const QUIET_OK = /Chrome\//.test(UA) && !/iPhone|iPad|iPod/.test(UA);
@@ -27,7 +27,12 @@ self.addEventListener('notificationclick', e => {
     if (new URL(url).origin !== self.location.origin) return self.clients.openWindow(url);
     const list = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(x => x.url.indexOf(self.registration.scope) === 0);
     const c = list.find(x => x.focused) || list.find(x => x.visibilityState === 'visible') || list[0];
-    if (c){ try { await c.focus(); } catch (_) {} c.postMessage({ type: 'treesh-push-open', url }); return; }
+    if (c){
+      const id = Date.now() + '-' + Math.random().toString(36).slice(2);
+      try { await (await caches.open('treesh-tap')).put('tap', new Response(JSON.stringify({ id, url, t: Date.now() }))); } catch (_) {}
+      try { await c.focus(); } catch (_) {}
+      c.postMessage({ type: 'treesh-push-open', url, id }); return;
+    }
     await self.clients.openWindow(url);
   })());
 });

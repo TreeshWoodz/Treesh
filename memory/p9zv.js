@@ -101,7 +101,7 @@ setInterval(()=>{ if(!document.hidden&&sbUser()) ntFetch(); },60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&sbUser()) ntFetch(); });
 addEventListener('online',()=>{ if(sbUser()) ntStart(); });
 function ntSystem(it,n){ try{ if(!('Notification' in window)||Notification.permission!=='granted') return; const c=ntCopy(it);
-  const x=new Notification(n>1?n+' new on Treesh':c.p,{body:n>1?c.p:(c.b||''),icon:(it.actor&&it.actor.av)||TREESH_LOGO,tag:'treesh-'+it.id}); x.onclick=()=>{ try{ focus(); }catch(e){} ntcOpen(it.id); x.close(); }; }catch(e){} }
+  const x=new Notification(n>1?n+' new on Treesh':c.p,{body:n>1?c.p:(c.b||''),icon:(it.actor&&it.actor.av)||TREESH_LOGO,tag:'treesh-'+it.id}); x.onclick=()=>{ try{ focus(); }catch(e){} if(n>1||!ntGo(it.id)) ntcOpen(it.id); x.close(); }; }catch(e){} }
 
 /* ---- friend request answers from a banner or the center ---- */
 async function ntAnswer(id,yes,btn){ const it=ntFind(id); if(!it||!it.actor) return; const box=btn&&btn.closest('.nt-acts'); if(box) box.querySelectorAll('button').forEach(b=>b.disabled=true);

@@ -281,3 +281,10 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Verified by testing agent, test_reports/iteration_44.json. Open minor finding: unknown #/game/<key> falls back to the games list without a message.
 
 - Fixed: Privacy Policy, Terms of Use and Help Center share GAME_BY_KEY only so they can open in the game frame. They are flagged doc:true; anything listing GAME_BY_KEY must skip g.doc (More to play, Replay stats, game links). Test: tests/_leg.py
+
+## Dec 2026 - Spinxi, notification taps, PhotoCap Video on iPhone, Home changes
+- Spinxi DJ mixer (p9zzztq.js -> chunks/spinxi.js; launcher in p9zzztp.js). '_ext' in lazy_chunks.json = never embedded or prefetched, so chunks/spinxi.js MUST be on main. AudioWorklet decks, 3-band EQ, filter, 6 effects, loops, hot cues, scratch, sync, automix, recording, samples, own files in IndexedDB treesh_spinxi. Landscape only (rotate screen in portrait). Test tests/_spx.py c|w.
+- Notifications (p9zzztp.js): app notes store it.go; ntRoute handles song/artist/album/playlist/game/view/studio; pushes open their target; sw-push.js leaves the tapped link in cache 'treesh-tap' in case the message is missed.
+- PhotoCap Video: file input is attached to the page and clips are unlocked in the play tap (iOS). Live site had no chunks/ folder and an old version.json.
+- Your Woodz is OFF on Home by default (new key treesh_woodz.onHome). What's New carousel: only game slide is Don't Get Caught.
+- GitHub handover: python3 export_main.py -> /app/to_main + to_main.zip + TO_MAIN_LIST.md

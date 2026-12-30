@@ -39,10 +39,6 @@ window.addEventListener('message',e=>{ if(e.origin!==location.origin||!e.data||e
 const _aws9zm=awardStars; awardStars=function(){ try{ const ls=LS.get('treesh_stars',null), mem=state.stars; if(ls&&typeof ls==='object'&&ls!==mem) state.stars=Object.assign({},ls,mem,{points:ls.points,log:ls.log}); }catch(e){} return _aws9zm.apply(this,arguments); };
 
 /* What's New: the new games lead the home carousel, every page's notes catch up */
-WNU.unshift(
-  {id:'bronze-blitz',art:'bronze-blitz_main',k:'New game',t:'Bronze Blitz',d:'A match-3 that celebrates the culture. 30 levels, 5 modes and Blitz Bombs.',chips:['Match-3','30 levels','All ages'],cta:'Play now',ic:'zap',a:'#E08F3C',b:'#7a4512',go:'game:bronze-blitz'},
-  {id:'sonoku',art:'sonoku_main',k:'New game',t:'Sonoko',d:'Sudoku logic meets card-game chaos. Call SONOKO! on your last card.',chips:['Sudoku','Cards','Daily'],cta:'Play now',ic:'layout-grid',a:'#27b5c9',b:'#0b4a63',go:'game:sonoku'},
-  {id:'ebonics',art:'ebonics_main',k:'New game',t:'Ebonics',d:'Decode AAVE, call Real or Cap and flip phrases with an AI judge.',chips:['7 modes','Lexicon','13+'],cta:'Play now',ic:'message-circle-more',a:'#FFC72C',b:'#8B5CF6',go:'game:ebonics'});
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-act="wnu-go"]'); const v=t&&t.dataset.val; if(v&&v.indexOf('game:')===0) openGameInfo(v.slice(5)); });
 (function(){ const D='October 8, 2026', add=(k,sub,items,keep)=>{ const W=WHATS_NEW[k]; if(!W) return; W.v=(W.v||0)+1; W.date=D; if(sub) W.sub=sub; W.items=items.concat((W.items||[]).slice(0,keep)); };
   add('game','Three new games just dropped.',[

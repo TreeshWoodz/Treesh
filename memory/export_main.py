@@ -58,7 +58,8 @@ if CHECK:
     print(f'{len(new)} new, {len(upd)} updated, {len(same)} same, package.json {"needs merge" if pj_changed else "ok"}'); sys.exit(2 if conflict else 0)
 
 shutil.rmtree(OUT, ignore_errors=True)
-for f in new + upd:
+always = [f for f in same if f in ('index.html', 'version.json', 'sw-push.js') or f.startswith(('chunks/', 'studio/', 'netlify/'))]
+for f in new + upd + always:
     os.makedirs(os.path.dirname(os.path.join(OUT, f)) or OUT, exist_ok=True); shutil.copy2(os.path.join(SRC, f), os.path.join(OUT, f))
 if pj_changed: os.makedirs(OUT, exist_ok=True); open(OUT + '/package.json', 'w').write(pj_txt)
 
@@ -94,4 +95,5 @@ open(LIST, 'w').write(md)
 for f in new + upd + same:
     t = h(os.path.join(MAIN, f)); base[f] = {'sent': h(os.path.join(SRC, f)), 'main': t if t != base.get(f, {}).get('sent') else base.get(f, {}).get('main')}
 json.dump(base, open(BASE, 'w'), indent=0, sort_keys=True)
+shutil.make_archive(OUT, 'zip', OUT)
 print(f'exported {len(new)} new + {len(upd)} updated' + (' + package.json' if pj_changed else '') + f' -> {OUT}  ({len(same)} already same, {len(conflict)} conflicts)')

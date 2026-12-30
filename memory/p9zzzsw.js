@@ -20,6 +20,6 @@ openLSPicker=function(){ const drafts=(state.lyricDrafts||[]).slice().sort((a,b)
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-lf-tab]'); if(!b) return; _lfTab=b.dataset.lfTab; document.querySelectorAll('[data-lf-tab]').forEach(x=>x.classList.toggle('on',x===b)); const c=$("#ls-pick-list"), si=$("#ls-pick-search"); if(c){ c.innerHTML=lfList(si?si.value:''); icons(); } });
 MSH_NAMES['ls-pick-modal']=['LyricFlow','captions'];
 /* /studio/photocap.html and /studio/instrum.html land here (?studio=…) and open that studio */
-(function(){ let k=''; try{ k=new URLSearchParams(location.search).get('studio')||''; }catch(e){} if(!/^(photocap|instrum)$/.test(k)) return;
+(function(){ let k=''; try{ k=new URLSearchParams(location.search).get('studio')||''; }catch(e){} if(!/^(photocap|instrum|spinxi)$/.test(k)) return;
   try{ const u=new URL(location.href); u.searchParams.delete('studio'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); }catch(e){}
-  let n=0; const go=()=>{ if(++n>80) return; if(document.getElementById('app-splash')||!document.querySelector('#view > *')) return setTimeout(go,150); try{ if(k==='photocap') openImageStudioFree(); else navigate('instrum'); }catch(e){ setTimeout(go,300); } }; setTimeout(go,300); })();
+  let n=0; const go=()=>{ if(++n>80) return; if(document.getElementById('app-splash')||!document.querySelector('#view > *')) return setTimeout(go,150); try{ stOpenStudio(k); }catch(e){ setTimeout(go,300); } }; setTimeout(go,300); })();

@@ -1,10 +1,9 @@
 /* ---------- P9ze: What's New mixes app updates with new music, and slides follow your finger ---------- */
 const WNU=[
-  {id:'whatsnext',art:'whatsnext_main',k:'Game update',t:'What\u2019s Next? 2.0',d:'Text with your favorite artists and finish their lyrics in a real chat thread.',chips:['Group chats','Hints'],cta:'Play now',ic:'message-circle-more',a:'#9328ff',b:'#ff3d9a',go:'wn'},
+  {id:'dgc',art:'dgc_main',k:'New game',t:'Don\u2019t Get Caught',d:'Freeze when Mr. Hush turns around, stay quiet for the Hollow Bride and survive every round.',chips:['Horror','Mini-games','Ages 13+'],cta:'See the game',ic:'eye-off',a:'#e63946',b:'#4a0a10',go:'dgc'},
   {id:'image',art:'image_main',k:'New studio',t:'Photocap',d:'Design covers, posts and stickers with layers, text and filters.',chips:['Layers','Stickers','Filters'],cta:'Start creating',ic:'wand-sparkles',a:'#ff2d78',b:'#ffb347',go:'image'},
   {id:'accounts',art:'',k:'Treesh accounts',t:'Online accounts',d:'Back up your profile, claim your @username and find your friends.',chips:['Cloud backup','@username','Friends'],cta:'Create account',ic:'cloud',a:'#22d3ee',b:'#6d5bff',go:'acct'},
-  {id:'instrum',art:'instrum_main',k:'Studio update',t:'Instrum Groovebox',d:'Big pads, swipeable bars and a full timeline when you need it.',chips:['16 pads','Vocals','Timeline'],cta:'Make a beat',ic:'sliders-horizontal',a:'#f5c451',b:'#ff6b3d',go:'instrum'},
-  {id:'tot',art:'tot_main',k:'Game update',t:'This or That',d:'Pick a vibe, set your skips and crown your champion.',chips:['Genres','Skips','Run length'],cta:'Start a battle',ic:'swords',a:'#6d5bff',b:'#22d3ee',go:'tot'}];
+  {id:'instrum',art:'instrum_main',k:'Studio update',t:'Instrum Groovebox',d:'Big pads, swipeable bars and a full timeline when you need it.',chips:['16 pads','Vocals','Timeline'],cta:'Make a beat',ic:'sliders-horizontal',a:'#f5c451',b:'#ff6b3d',go:'instrum'}];
 const _bwn9ze=buildWhatsNew; buildWhatsNew=function(){ const m=_bwn9ze.apply(this,arguments)||[], u=WNU.map(x=>({kind:'update',u:x})), out=[];
   for(let i=0;i<Math.max(u.length,m.length);i++){ if(u[i]) out.push(u[i]); if(m[i]) out.push(m[i]); } return out.slice(0,12); };
 function wnuSlide(x){ const u=x.u, signed=typeof sbUser==='function'&&sbUser(), art=u.art&&ST3_ART[u.art];
@@ -17,7 +16,7 @@ function wnuSlide(x){ const u=x.u, signed=typeof sbUser==='function'&&sbUser(), 
   </div></div>`; }
 const _wns9ze=wnSlide; wnSlide=function(item){ return item&&item.kind==='update'?wnuSlide(item):_wns9ze.apply(this,arguments); };
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-act="wnu-go"]'); if(!t) return; const v=t.dataset.val; stopWN();
-  if(v==='wn'||v==='tot') wlOpen(v); else if(v==='image') openImageStudioFree(); else if(v==='instrum') navigate('instrum');
+  if(v==='dgc') openGameInfo('dgc'); else if(v==='image') openImageStudioFree(); else if(v==='instrum') navigate('instrum');
   else if(v==='acct'){ if(sbUser()) openProfile(); else sbAuthOpen('signup'); } });
 
 /* finger swipe */

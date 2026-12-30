@@ -1,0 +1,37 @@
+/* ---------- P9zzzts: steady screens (updates never replay animations or shuffle elements), rotation re-measure, What's New picks + models ---------- */
+const MORPH_RUN=['io-reveal','io-in','reveal-stagger','nfit'];
+mIcoSame=function(a,b){ const n=b.getAttribute('data-lucide'); if(a.getAttribute('data-lucide')!==n) return false; const A=new Set((a.getAttribute('class')||'').split(/\s+/).filter(c=>c&&!MORPH_RUN.includes(c))), B=new Set(('lucide lucide-'+n+' '+(b.getAttribute('class')||'')).split(/\s+/).filter(Boolean));
+  if(A.size!==B.size||[...B].some(c=>!A.has(c))) return false; for(const x of b.attributes) if(x.name!=='class'&&a.getAttribute(x.name)!==x.value) return false; return true; };
+{ const _m=mAttrs; mAttrs=function(a,b){ const R=MORPH_RUN.filter(c=>a.classList.contains(c)); if(R.length){ b.classList.add(...R); if(a.style.animationDelay) b.style.animationDelay=a.style.animationDelay; if(R.includes('nfit')&&a.style.zoom) b.style.zoom=a.style.zoom; } return _m(a,b); }; }
+/* pair old and new children, then move only the ones that really changed place (moving an element restarts its animations) */
+mKids=function(a,b){ const nk=[...b.childNodes], old=[...a.childNodes], nkeys=mKeys(nk), okeys=mKeys(old), byKey=new Map(), pools={}, keep=c=>c.nodeType===1&&(c.hasAttribute('data-morph-keep')||c.classList.contains('gnp-pill'));
+  const kind=n=>n.nodeName==='svg'?'I':n.nodeName; old.forEach((c,i)=>{ if(okeys[i]) byKey.set(okeys[i],i); else if(!keep(c)) (pools[kind(c)]=pools[kind(c)]||[]).push(i); });
+  const used=new Set(), m=nk.map((n,i)=>{ let j=-1; if(nkeys[i]){ const c=byKey.get(nkeys[i]); if(c!=null&&mSame(old[c],n)) j=c; } else { const P=pools[kind(n)]; if(P&&P.length&&mSame(old[P[0]],n)) j=P.shift(); } if(j>=0) used.add(j); return j; });
+  old.forEach((c,i)=>{ if(!used.has(i)&&!keep(c)) a.removeChild(c); });
+  const L=[]; m.forEach((j,i)=>{ if(j>=0) L.push({i,j,w:nk[i].nodeType===1?1000:1,s:0,p:-1}); }); let best=-1, stay=new Set();
+  if(L.every((x,q)=>!q||x.j>L[q-1].j)) L.forEach(x=>stay.add(x.i));
+  else { L.forEach((x,q)=>{ x.s=x.w; for(let z=0;z<q;z++) if(L[z].j<x.j&&L[z].s+x.w>x.s){ x.s=L[z].s+x.w; x.p=z; } if(best<0||x.s>L[best].s) best=q; }); for(let q=best;q>=0;q=L[q].p) stay.add(L[q].i); }
+  let cur=a.firstChild; nk.forEach((n,i)=>{ const o=m[i]>=0?old[m[i]]:null; if(stay.has(i)){ cur=o.nextSibling; return; } while(cur&&keep(cur)) cur=cur.nextSibling; const x=o||n; if(x===cur) cur=cur.nextSibling; else a.insertBefore(x,cur); });
+  nk.forEach((n,i)=>{ if(m[i]>=0) mNode(old[m[i]],n); }); };
+/* an option or tab on the page you are already on updates in place instead of replaying the page entrance */
+let _rvKey=''; { const _r=renderView; renderView=function(animate){ const k=state.view+'|'+(state.param||''), same=k===_rvKey; _rvKey=k; return _r.call(this,!!animate&&!same); }; }
+{ const _s=scrollToStickyTabs; scrollToStickyTabs=function(){ const b=document.querySelector('.settings-tabs-bar'); if(b){ let y=0, e=b; while(e){ y+=e.offsetTop||0; e=e.offsetParent; } if(scrollY<=y-(parseFloat(getComputedStyle(b).top)||88)) return; } return _s.apply(this,arguments); }; }
+
+/* phones report the new size before the page has settled, so everything measured is measured again afterwards */
+function rotSettle(){ dispatchEvent(new Event('resize')); requestAnimationFrame(()=>{ document.querySelectorAll('[style*="left:"],[style*="top:"]').forEach(e=>{ const s=e.style; if(!/px$/.test(s.left)&&!/px$/.test(s.top)||getComputedStyle(e).position!=='fixed') return; const r=e.getBoundingClientRect(); if(!r.width||r.width>innerWidth||r.left<-999) return; if(/px$/.test(s.left)&&r.right>innerWidth) s.left=Math.max(8,innerWidth-r.width-8)+'px'; if(/px$/.test(s.top)&&r.bottom>innerHeight&&r.height<innerHeight) s.top=Math.max(8,innerHeight-r.height-8)+'px'; }); }); }
+matchMedia('(orientation:portrait)').addEventListener('change',()=>[60,250,600].forEach(t=>setTimeout(rotSettle,t)));
+
+/* What's New: Spinxi, one random artist, song or album per visit, and the newest models */
+WNU.splice(1,0,{id:'spinxi',art:'spinxi_main',k:'New studio',t:'Spinxi',d:'A DJ mixer with two decks. Blend Treesh songs with your own music and record the set.',chips:['Beat sync','Scratch','Record'],cta:'Start mixing',ic:'disc-3',a:'#ff7a2f',b:'#ffb35c',go:'spinxi'});
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-act="wnu-go"][data-val="spinxi"]')) spinxiLaunch(); });
+let _wnPick=null; const wnId=x=>x?x.kind+':'+((x.song||x.artist||x.model||x.u||{}).id||(x.album||{}).key||''):'';
+function wnRandom(L){ if(_wnPick) return _wnPick; const on=new Set(L.map(x=>(x.song||x.artist||{}).id)), last=LS.get('treesh_wn_pick',''), P={song:vis(SONGS).filter(s=>!s._user&&!umIsUserId(s.id)&&!on.has(s.id)).map(s=>({kind:'song',pick:1,song:s})),artist:ARTISTS.filter(a=>!on.has(a.id)&&artistSongs(a.id).length).map(a=>({kind:'rediscover',artist:a})),album:albAll().map(a=>({kind:'album',album:a}))};
+  const T=Object.values(P).map(l=>l.filter(x=>wnId(x)!==last)).filter(l=>l.length); if(!T.length) return null; const l=T[Math.random()*T.length|0]; _wnPick=l[Math.random()*l.length|0]; LS.set('treesh_wn_pick',wnId(_wnPick)); return _wnPick; }
+function wnModels(){ if(!MODELS.length) return []; const S=LS.get('treesh_models_at',{}), now=Date.now(); let ch=0; MODELS.forEach(m=>{ if(!S[m.id]){ S[m.id]=now; ch=1; } }); if(ch) LS.set('treesh_models_at',S); const t=m=>dateMs(m.dateAdded||m.creationDate||m.createdAt)||S[m.id]; return [...MODELS].sort((a,b)=>t(b)-t(a)).slice(0,3).map(m=>({kind:'model',model:m})); }
+{ const _b=buildWhatsNew; buildWhatsNew=function(){ const was=wnId((state._wnSlides||[])[state.wnIndex||0]), L=(_b.apply(this,arguments)||[]).filter(x=>x.kind!=='rediscover'), p=wnRandom(L); if(p) L.splice(Math.min(2,L.length),0,p); wnModels().forEach((m,i)=>L.splice(Math.min(4+i*3,L.length),0,m)); const at=L.findIndex(x=>wnId(x)===was); state.wnIndex=at>0?at:0; return L; }; }
+{ const _w=wnSlide; wnSlide=function(x){ const k=x&&x.kind; if(k==='song'&&x.pick) return _w.call(this,x).split('</i>New Music').join('</i>Rediscover'); if(k!=='album'&&k!=='model') return _w.apply(this,arguments);
+  const o=k==='album'?x.album:x.model, id=k==='album'?'alb-'+slug(o.name):o.id, al=k==='album', go=al?`data-albx="${esc(o.key)}"`:`data-act="model-open" data-id="${esc(o.id)}"`;
+  let h=_w.call(this,{kind:'rediscover',artist:al?{id,name:o.name,image:o.cover,role:o.artist}:{id,name:o.display,image:o.pic||o.backdrop,role:o.modelCategory||'Model'}});
+  h=h.replace(/<button data-act="artist-open"[\s\S]*?<\/button>/g,'').split(`data-act="wn-play-artist" data-id="${esc(id)}"`).join(go).split(`data-act="wn-play-artist" data-id="${id}"`).join(go).replace(/0 tracks/g,al?`${o.songs.length} songs`:esc(o.basedIn||o.location||'Treesh Models')).replace(/<i data-lucide="play"[^>]*><\/i>\s*Play/g,`<i data-lucide="${al?'disc-3':'user-round'}" style="width:16px;height:16px"></i> ${al?'Open '+esc(o.kind.toLowerCase()):'View profile'}`);
+  return al?h.split('wnj-round').join(''):h.split('</i>Rediscover').join('</i>New Model').split('From the vault').join('Fresh on Treesh'); }; }
+{ const _i=mdIndex; mdIndex=function(){ const ids=()=>MODELS.map(m=>m.id).join(), was=ids(), r=_i.apply(this,arguments); if(ids()!==was){ state._wnBuilt=null; if(state.view==='library'&&document.querySelector('[data-testid="whats-new"]')) renderView(); } return r; }; }
