@@ -40,9 +40,9 @@ const semis = (p, base) => 12 * Math.log2(p / base);
 /* ---------- Lullaby: hold pitch (or loudness) on a moving target ---------- */
 function lullabyMini(kind) {
   return {
-    id: 'lullaby_' + kind, name: kind === 'pitch' ? 'His Lullaby' : 'The Steady Hum', room: 'room_closet', icon: kind === 'pitch' ? 'audio-waveform' : 'activity', noBtn: true, noSight: true, voice: true,
+    id: 'lullaby_' + kind, name: kind === 'pitch' ? 'Her Lullaby' : 'The Steady Hum', room: 'room_closet', icon: kind === 'pitch' ? 'audio-waveform' : 'activity', noBtn: true, noSight: true, voice: true,
     labels: { away: 'Dozing', warn: 'Leaning in\u2026', look: 'LISTENING' },
-    hint: kind === 'pitch' ? 'Hum or sing. Move your pitch up and down to keep the dot inside his band. When he\u2019s LISTENING you must stay on key.' : 'Hum steadily. Get louder or softer to keep the dot inside his band. When he\u2019s LISTENING you must stay inside it.',
+    hint: kind === 'pitch' ? 'Hum or sing. Move your pitch up and down to keep the dot inside her band. When she\u2019s LISTENING you must stay on key.' : 'Hum steadily. Get louder or softer to keep the dot inside her band. When she\u2019s LISTENING you must stay inside it.',
     mount(el, ctx) {
       el.innerHTML = `<div class="mg mg-lull"><canvas id="lu-cv" width="480" height="240" data-testid="mg-lullaby-canvas"></canvas><div class="lu-row"><span>Discord</span><div class="meter"><i id="lu-d" data-testid="mg-lullaby-discord"></i></div></div><p class="mg-cap" id="lu-c">${kind === 'pitch' ? 'Hum. Follow the band.' : 'Hum steady. Ride the band.'}</p></div>`;
       const cv = $('#lu-cv', el), c = cv.getContext('2d'), W = 480, H = 240, n = ctx.night;
@@ -70,7 +70,7 @@ function lullabyMini(kind) {
           c.strokeStyle = 'rgba(240,233,225,.85)'; c.lineWidth = 2.5; c.beginPath(); let pen = false;
           hist.forEach((hv, i) => { const x = W * 0.7 - (hist.length - 1 - i) * 1.6; if (hv == null) { pen = false; return; } const y = toY(clamp(hv, mid - range, mid + range)); pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true; }); c.stroke();
           const dy = v == null ? H - 10 : toY(clamp(v, mid - range, mid + range)); c.fillStyle = inBand ? '#f0e9e1' : '#e63946'; c.beginPath(); c.arc(W * 0.7, dy, 8, 0, 7); c.fill();
-          $('#lu-c', el).textContent = v == null ? (k.state === 'look' ? 'SING! He\u2019s listening!' : 'Hum to fill the meter\u2026') : inBand ? 'On key\u2026' : (v > tg ? (kind === 'pitch' ? 'Too high, go lower' : 'Too loud, softer') : (kind === 'pitch' ? 'Too low, go higher' : 'Too soft, louder'));
+          $('#lu-c', el).textContent = v == null ? (k.state === 'look' ? 'SING! She\u2019s listening!' : 'Hum to fill the meter\u2026') : inBand ? 'On key\u2026' : (v > tg ? (kind === 'pitch' ? 'Too high, go lower' : 'Too loud, softer') : (kind === 'pitch' ? 'Too low, go higher' : 'Too soft, louder'));
         },
         isActive: () => false
       };

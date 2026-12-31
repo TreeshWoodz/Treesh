@@ -21,13 +21,14 @@ const TH_TRICKS = {
   puppet: { name: 'The Marionette', v: 'thane_k10', tip: 'Tap the symbols in order. When the strings cross, left is right.', enc: 5 },
   dove: { name: 'Dove or Dagger', v: 'thane_k11', tip: 'Catch 6 doves. Never touch a dagger.', enc: 6 }
 };
+Object.assign(TH_TRICKS, { knife: { name: 'The Knife Wheel', tip: 'Turn the wheel so the knives miss you. Two hits and you\u2019re done.' }, seance: { name: 'The S\u00e9ance', tip: 'The spirit spells who is lying.' } });
 const TH_ENC = ['saw', 'tank', 'doors', 'puppet', 'dove'];
 const TH_SYM = [['\u25c6', '#f0abfc'], ['\u25cf', '#4dabf7'], ['\u25b2', '#f2b705'], ['\u25a0', '#3fbf62']];
 const thR = n => Math.floor(Math.random() * n);
 
 function thaneMini() {
   return {
-    id: 'thane', name: 'The Grand Illusion', room: 'thane_stage', icon: 'wand-sparkles', noBtn: true, noKiller: true, view: 'thane', endReason: 'thane',
+    id: 'thane', name: 'The Grand Illusion', room: 'thane_stage', icon: 'wand-sparkles', noBtn: true, noKiller: true, view: 'thane', gated: true, endReason: 'thane',
     labels: { look: 'Thane is performing' },
     hint: 'Thane\u2019s dark energy creeps toward you (the purple Reach meter). See through each trick to push it back. Fail and it surges. When the illusions end, the real Thane comes out. Survive his Last Trick.',
     limit: () => 900,
@@ -175,8 +176,10 @@ function thaneMini() {
           box.onpointerdown = e => { const t = e.target.closest('.tt-dg'); if (t) hit(+t.dataset.d); };
         }
       };
-      const run = k => { th.classList.remove('appear', 'dark'); T.tick = null; T.trick = k; box.onpointerdown = null; box.classList.remove('live', 'free'); box.dataset.k = k; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); if (TH_TRICKS[k] && T.phase === 'human') say(TH_TRICKS[k].name + '\u2026', TH_TRICKS[k].v); if (T.phase === 'human') pose(TH_TRICKS[k].pose || (k === 'vanish' ? 'smoke' : Math.random() < 0.5 ? 'cast' : 'idle')); k === 'lunge' ? B.vanish(true) : B[k](); };
+      ['knife', 'seance'].forEach(k => { B[k] = () => { const g = SUBS[k](box, { N, head: head(k), done: (ok, why) => { T.sub = null; box.classList.remove('live'); resolve(ok, why); } }); T.tick = g.update; T.sub = g; icons(); box.classList.add('live'); }; });
+      const run = k => { T.sub = null; box.onpointerup = box.onpointercancel = null; th.classList.remove('appear', 'dark'); T.tick = null; T.trick = k; box.onpointerdown = null; box.classList.remove('live', 'free'); box.dataset.k = k; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); if (TH_TRICKS[k] && T.phase === 'human') say(TH_TRICKS[k].name + '\u2026', TH_TRICKS[k].v); if (T.phase === 'human') pose(TH_TRICKS[k].pose || (k === 'vanish' ? 'smoke' : Math.random() < 0.5 ? 'cast' : 'idle')); k === 'lunge' ? B.vanish(true) : B[k](); };
       const next = () => {
+        if (Cross.gate(next)) return;
         if (T.phase === 'monster') { if (T.fdone >= T.fsteps) return; return run(T.fq[T.fdone]); }
         if (T.first) { const f = T.first; T.first = null; T.last = f; return run(f); }
         if (!T.bag.length) T.bag = shuffle(Object.keys(TH_TRICKS).filter(k => (TH_TRICKS[k].enc || 0) <= N)); if (T.bag[T.bag.length - 1] === T.last) T.bag.unshift(T.bag.pop()); T.last = T.bag.pop(); run(T.last);
@@ -186,8 +189,8 @@ function thaneMini() {
         [600, 1200, 1700, 2100, 2400].forEach((ms, i) => later(ms, () => { pose(i % 2 ? 'm1' : 'cast'); zap(i > 2); }));
         later(2800, () => { th.classList.remove('xform'); th.dataset.phase = 'monster'; pose('m1'); $('#th-act', el).textContent = 'Act II \u00b7 The Last Trick'; T.phase = 'monster'; const tr = shuffle(Object.keys(TH_TRICKS).filter(k => k !== 'vanish' && (TH_TRICKS[k].enc || 0) <= N)).slice(0, T.fsteps / 2); T.fq = tr.flatMap(k => ['lunge', k]); count(); T.busy = false; next(); });
       };
-      const key = e => { if (!T.dodgeHit || !T.dodge) return; if (e.key === 'ArrowLeft' || e.key === 'a') T.dodgeHit(-1); else if (e.key === 'ArrowRight' || e.key === 'd') T.dodgeHit(1); };
-      document.addEventListener('keydown', key);
+      const key = e => { if (T.sub && T.sub.key && !Run.paused) return T.sub.key(e); if (e.type === 'keyup') return; if (!T.dodgeHit || !T.dodge) return; if (e.key === 'ArrowLeft' || e.key === 'a') T.dodgeHit(-1); else if (e.key === 'ArrowRight' || e.key === 'd') T.dodgeHit(1); };
+      document.addEventListener('keydown', key); document.addEventListener('keyup', key);
       ['thane_idle', 'thane_cast', 'thane_smoke', 'thane_saw', 'thane_tank', 'thane_doors', 'thane_m1', 'thane_m2', 'thane_face', 'thane_scare'].forEach(n => { new Image().src = img(n); });
       th.classList.add('open'); Sfx.thump(0.6); Sfx.noise(1.4, 'lowpass', 600, 0.12);
       if (N === 1) later(700, () => say('Welcome to my show. Every trick has a secret\u2026', 'thane_l0'));
@@ -206,7 +209,7 @@ function thaneMini() {
           if (T.reach >= 100) { T.reach = 100; caught('thane'); if (R && !R.done) T.reach = 60; return; }
           if (T.phase === 'monster' && T.fdone >= T.fsteps && !T.won) { T.won = true; unlock('thane1'); if (T.max < 50) unlock('thane_clean'); ctx.set(100); }
         },
-        destroy() { document.removeEventListener('keydown', key); },
+        destroy() { document.removeEventListener('keydown', key); document.removeEventListener('keyup', key); },
         isActive: () => false
       };
     }

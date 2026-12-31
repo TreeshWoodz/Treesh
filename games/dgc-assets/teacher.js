@@ -73,6 +73,7 @@ function teacherMini() {
         setTimeout(() => { tc.classList.remove('xform'); T.busy = false; then && then(); }, 1300);
       };
       const next = () => {
+        if (T.done && T.done % 3 === 0 && T.subAt !== T.done) { T.subAt = T.done; desk.innerHTML = ''; return openSub(tc, T.done % 6 === 3 ? 'note' : 'hall', (ok, why) => { if (ok) return next(); T.task = { kind: 'sub' }; fail(why || 'Caught.', true); }); }
         const pool = T_TASKS.map((_, i) => i).filter(i => !T.used.includes(i)); if (!pool.length) T.used = [];
         const i = pick(pool.length ? pool : T_TASKS.map((_, j) => j)); T.used.push(i);
         const k = T_TASKS[i][1](T.c); k.name = T_TASKS[i][0]; k.idx = i; k.pos = 0; k.taps = 0; k.memoLeft = k.memo ? 1.4 + k.memo.length * 0.45 : 0; k.gone = [];

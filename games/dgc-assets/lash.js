@@ -15,21 +15,27 @@ const BE_ROUNDS = {
   clap: { name: 'Clapback Battle', v: 'be_k2', pose: 'idle', tip: 'Pick the best clapback. Whatever you do\u2026 NOT the lashes.' },
   hex: { name: 'Hex Nails', v: 'be_k3', pose: 'hex', tip: 'Trace her sigil back before the hex lands.' },
   money: { name: 'Make It Rain', v: 'be_k4', pose: 'money', tip: 'Tap bills that add up to her EXACT cut. Never touch a cursed bill.' },
-  strap: { name: 'Who Took My Strap?', v: 'be_k5', pose: 'gun', tip: 'Hold to sneak her strap away ONLY while her eyes are closed.' }
+  strap: { name: 'Who Took My Strap?', v: 'be_k5', pose: 'gun', tip: 'Hold to sneak her strap away ONLY while her eyes are closed.' },
+  glue: { name: 'Lash Glue', pose: 'blink', tip: 'She wants a touch-up. Follow the tip along her lash line. STEADY.' },
+  snitch: { name: 'Who Snitched?', pose: 'gun', tip: 'Only the snitch is lying. Point her out.' }
 };
+const BE_BEATS = [
+  { n: 'Classic Trap', bpm: 132, k: [0, 7, 10], c: [4, 12], h: 2, b: [0, 0, 3, -2], w: 'sine' }, { n: 'Midnight Phonk', bpm: 142, k: [0, 3, 6, 10], c: [4, 12], h: 2, b: [0, -1, 3, -1], w: 'square', bell: 1 }, { n: 'Graveyard Bounce', bpm: 104, k: [0, 3, 6, 8, 11, 14], c: [4, 7, 12, 15], h: 1, b: [0, 5, 3, 0], w: 'triangle' },
+  { n: 'Jersey Coffin Club', bpm: 140, k: [0, 4, 8, 11, 14], c: [4, 12], h: 4, b: [0, 3, 7, 5], w: 'sawtooth', bed: 1 }, { n: 'Funeral Drill', bpm: 144, k: [0, 6, 11], c: [4, 14], h: 3, b: [0, 1, -4, -2], w: 'sine', slide: 1 }, { n: 'Dembow of the Dead', bpm: 100, k: [0, 4, 8, 12], c: [3, 6, 11, 14], h: 2, b: [0, 0, -2, 3], w: 'square' }, { n: 'Haunted House', bpm: 126, k: [0, 4, 8, 12], c: [4, 12], h: 2, off: 1, b: [0, 3, 5, 3], w: 'sawtooth' }
+];
 const BE_ARW = [['arrow-left', 'ArrowLeft'], ['arrow-down', 'ArrowDown'], ['arrow-up', 'ArrowUp'], ['arrow-right', 'ArrowRight']];
 const beBleep = s => { if (/#\$%@/.test(s)) Sfx.tone(1000, 0.28, 'sine', 0.1); return esc(s).replace(/#\$%@/g, '<i class="bleep">#$%@</i>'); };
 
 function lashMini() {
   return {
-    id: 'lash', name: 'The Function', room: 'be_idle', icon: 'sparkles', noBtn: true, noKiller: true, view: 'lash', endReason: 'lash',
+    id: 'lash', name: 'The Function', room: 'be_idle', icon: 'sparkles', noBtn: true, noKiller: true, view: 'lash', endReason: 'lash', gated: true,
     labels: { look: 'Big Eyelash is watching' }, limit: () => 900,
     hint: 'You crashed Big Eyelash\u2019s 3 AM function. Survive her rounds without getting her PRESSED. If the meter fills, she snatches your soul. Then survive PRESSED MODE.',
     mount(el, ctx) {
-      const N = ctx.night, T = { pr: 6, max: 0, phase: 'party', need: 3 + Math.min(3, N - 1), done: 0, fq: [], fdone: 0, bag: [], last: '', k: null, busy: true, tick: null, key: null, bpm: 132 + N * 4 };
+      const N = ctx.night, T = { pr: 6, max: 0, phase: 'party', need: 3 + Math.min(3, N - 1), done: 0, fq: [], fdone: 0, bag: [], last: '', k: null, busy: true, tick: null, key: null, beat: BE_BEATS[(N - 1) % BE_BEATS.length] }; T.bpm = T.beat.bpm + Math.min(16, N * 2);
       const clock = () => (Sfx.ac ? Sfx.ac.currentTime : performance.now() / 1000);
       el.innerHTML = `<div class="mg mg-lash"><div class="be" id="be" data-phase="party" data-pose="idle" data-testid="lash-stage">
-        <div class="be-scene">${['idle', 'blink', 'twerk', 'hex', 'money', 'gun', 'rage', 'rage2'].map(k => `<i class="be-img be-${k}" style="background-image:url(${img('be_' + k)})"></i>`).join('')}<i class="be-led"></i><i class="be-cash"></i><i class="be-vig"></i></div>
+        <div class="be-scene">${['idle', 'blink', 'twerk', 'hex', 'money', 'gun', 'rage', 'rage2'].map(k => `<i class="be-img be-${k}" style="background-image:url(${img('be_' + k)})"></i>`).join('')}<i class="be-led"></i><i class="be-cash"></i><i class="be-vig"></i></div><div class="be-guests" id="be-guests"></div><span class="be-track" data-testid="lash-track"><i data-lucide="disc-3"></i>${T.beat.n}</span>
         <div class="os-bar be-bar"><span class="be-act" id="be-act" data-testid="lash-act">The Function</span><span class="be-pr"><small>Pressed</small><span class="meter" id="be-pm"><i id="be-pr" data-testid="lash-pressed-meter"></i></span></span><span class="be-count" id="be-count" data-testid="lash-count">0/${T.need}</span><button class="os-pause" data-act="pause" data-testid="lash-pause-btn" aria-label="Pause"><i data-lucide="pause"></i></button></div>
         <em class="be-say" id="be-say" data-testid="lash-say"></em><section class="be-round" id="be-round" data-testid="lash-round"></section></div></div>`;
       const be = $('#be', el), box = $('#be-round', el), alive = () => R && !R.done && R.mini && R.mini.id === 'lash';
@@ -44,10 +50,11 @@ function lashMini() {
       const drum = (t, kind) => { const ac = Sfx.ac, m = Sfx.master, g = ac.createGain(); g.connect(m);
         if (kind === 'kick') { const o = ac.createOscillator(); o.frequency.setValueAtTime(T.phase === 'demon' ? 120 : 150, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.45); Sfx.env(g, t, 0.003, 0.5, 0.5); o.connect(g); o.start(t); o.stop(t + 0.6); }
         else { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = Sfx.noiseBuf(); f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1500; s.connect(f); f.connect(g); Sfx.env(g, t, 0.002, kind === 'hat' ? 0.05 : 0.3, kind === 'hat' ? 0.04 : 0.18); s.start(t); s.stop(t + 0.3); } };
+      const lead = (t, fr, d, w, v) => { const ac = Sfx.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = w; o.frequency.setValueAtTime(fr, t); Sfx.env(g, t, 0.004, v, d); o.connect(g); g.connect(Sfx.master); o.start(t); o.stop(t + d + 0.05); return o; }, bass = (t, fr, d, X) => { const o = lead(t, fr, d, X.w, X.w === 'sine' ? 0.32 : 0.07); if (X.slide) o.frequency.exponentialRampToValueAtTime(fr * 1.5, t + d); };
       const beat = setInterval(() => {
         if (!be.isConnected) return clearInterval(beat); const ac = Sfx.ac; if (!ac || !alive() || Run.paused || T.mute) { nextT = 0; return; }
         const sp = 60 / (T.bpm * (1 + T.pr / 500)) / 4; if (!nextT || nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
-        while (nextT < ac.currentTime + 0.12) { const s = step % 16, roll = step % 64 >= 56; if ([0, 7, 10].includes(s)) { drum(nextT, 'kick'); setTimeout(() => { be.classList.remove('kick'); void be.offsetWidth; be.classList.add('kick'); }, Math.max(0, (nextT - ac.currentTime) * 1000)); } if (s === 4 || s === 12) drum(nextT, 'clap'); if (s % 2 === 0 || roll) drum(nextT, 'hat'); if (roll && T.phase === 'demon') drum(nextT + sp / 2, 'hat'); nextT += sp; step++; }
+        while (nextT < ac.currentTime + 0.12) { const X = T.beat, s = step % 16, bar = Math.floor(step / 16) % 4, roll = step % 64 >= 56; if (X.k.includes(s)) { drum(nextT, 'kick'); bass(nextT, 41.2 * Math.pow(2, X.b[bar] / 12), sp * 2.6, X); setTimeout(() => reFx(be, 'kick'), Math.max(0, (nextT - ac.currentTime) * 1000)); } if (X.c.includes(s)) drum(nextT, 'clap'); if ((X.off ? s % 4 === 2 : s % X.h === 0) || roll) drum(nextT, 'hat'); if (roll && T.phase === 'demon') drum(nextT + sp / 2, 'hat'); if (X.bell && [0, 3, 6, 9, 12].includes(s)) lead(nextT, 659 * Math.pow(2, [0, 3, -2, 5, 0][s / 3 | 0] / 12), 0.12, 'square', 0.035); if (X.bed && s % 4 === 2) lead(nextT, s % 8 === 2 ? 1500 : 1250, 0.05, 'triangle', 0.05); nextT += sp; step++; }
       }, 25);
       const resolve = (ok, why) => {
         if (!T.k) return; T.k = null; T.tick = null; T.key = null; box.classList.remove('live');
@@ -114,11 +121,18 @@ function lashMini() {
       };
       const thR9 = () => Math.floor(Math.random() * 9), thR = n => Math.floor(Math.random() * n);
       const run = k => { T.k = k; T.tick = null; T.key = null; box.onpointerdown = box.onpointerup = box.onpointercancel = null; box.classList.remove('live', 'in'); void box.offsetWidth; box.classList.add('in'); if (BE_ROUNDS[k] && T.phase === 'party') { pose(BE_ROUNDS[k].pose); say(BE_ROUNDS[k].name + '!', BE_ROUNDS[k].v); } B[k](); };
-      const next = () => { if (T.phase === 'demon') { if (T.fdone < 6) run(T.fq[T.fdone]); return; } if (!T.bag.length) T.bag = shuffle(Object.keys(BE_ROUNDS)); if (T.bag[T.bag.length - 1] === T.last) T.bag.unshift(T.bag.pop()); T.last = T.bag.pop(); run(T.last); };
+      ['glue', 'snitch'].forEach(k => { B[k] = () => { const g = SUBS[k](box, { N, head: head(k), done: (ok, why) => resolve(ok, why) }); T.tick = g.update; T.key = g.key || null; icons(); box.classList.add('live'); }; });
+      const guest = then => {
+        const g = pick(GUESTS), rat = Math.random() < Math.min(0.6, 0.3 + N * 0.05), w = $('#be-guests', el), side = Math.random() < 0.5 ? 'l' : 'r'; Sfx.speak(g.v[rat ? 1 : 0], 'guest'); let done = false;
+        w.innerHTML = `<div class="be-g ${side} ${rat ? 'rat' : ''}" data-testid="lash-guest"><img src="${img(g.im)}" alt="${g.n}"><p><b>${g.n}</b>${rat ? 'BIG E! They\u2019re over HERE! #$%@!' : beBleep(pick(g.h))}</p>${rat ? `<button data-testid="lash-guest-shush">Shush her!</button><i class="rt"></i>` : ''}</div>`;
+        const out = () => { const x = $('.be-g', w); if (x) x.classList.add('out'); setTimeout(() => { if (w.firstChild === x) w.innerHTML = ''; }, 400); }; if (!rat) { later(1900, () => { out(); then(); }); return; }
+        Sfx.tone(900, 0.2, 'sawtooth', 0.1, 1300); const fin = ok => { if (done) return; done = true; if (ok) { Sfx.shh(); T.pr = Math.max(0, T.pr - 5); toast(g.n + ' shuts up', 'For now.', 'good'); } else { T.pr = Math.min(96, T.pr + 14); say('WHO?! WHERE?! #$%@!', 'be_p'); shake(2); bump('bump-bad'); toast(g.n + ' ratted you out', 'She\u2019s more PRESSED', 'bad'); } out(); later(700, then); }; $('button', w).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); fin(true); }; later(Math.max(1100, 2000 - N * 90), () => fin(false));
+      };
+      const next = () => { if (Cross.gate(next)) return; if (T.phase === 'party' && T.done && T.gAt !== T.done && Math.random() < 0.75) { T.gAt = T.done; return guest(next); } if (T.phase === 'demon') { if (T.fdone < 6) run(T.fq[T.fdone]); return; } if (!T.bag.length) T.bag = shuffle(Object.keys(BE_ROUNDS)); if (T.bag[T.bag.length - 1] === T.last) T.bag.unshift(T.bag.pop()); T.last = T.bag.pop(); run(T.last); };
       const finale = () => {
         T.busy = true; T.mute = true; box.innerHTML = ''; Sfx.noise(0.6, 'bandpass', 1200, 0.3, 6); Sfx.tone(800, 0.5, 'sawtooth', 0.1, 80); be.classList.add('xform'); pose('idle'); say('Girls! Get they #$%@! PRESSED MODE!', 'be_f');
         [700, 1300, 1800, 2200, 2500].forEach((ms, i) => later(ms, () => { pose(i % 2 ? 'rage' : 'idle'); shake(i > 2 ? 3 : 1); }));
-        later(2900, () => { be.classList.remove('xform'); be.dataset.phase = 'demon'; T.phase = 'demon'; pose('rage'); $('#be-act', el).textContent = 'PRESSED MODE'; const tr = shuffle(['twerk', 'clap', 'hex', 'money', 'strap']).slice(0, 3); T.fq = tr.flatMap(k => ['whip', k]); T.bpm += 20; T.mute = false; T.busy = false; count(); next(); });
+        later(2900, () => { be.classList.remove('xform'); be.dataset.phase = 'demon'; T.phase = 'demon'; pose('rage'); $('#be-act', el).textContent = 'PRESSED MODE'; const tr = shuffle(['twerk', 'clap', 'hex', 'money', 'strap', 'glue']).slice(0, 3); T.fq = tr.flatMap(k => ['whip', k]); T.bpm += 20; T.mute = false; T.busy = false; count(); next(); });
       };
       const key = e => { if (T.key && !T.busy) T.key(e); };
       document.addEventListener('keydown', key); document.addEventListener('keyup', key);

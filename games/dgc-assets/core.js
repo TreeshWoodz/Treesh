@@ -53,7 +53,7 @@ const SAVE_KEY = 'dgc_save_v1';
 function defSave() {
   return { v: 1, inv: {}, trait: 'steady', traits: ['steady', 'soft'], look: { charm: 'charm_none', light: 'light_warm' }, owned: ['charm_none', 'light_warm', 'light_accent'], ach: {}, diff: 'normal',
     stats: { runs: 0, deaths: 0, rounds: 0, escapes: 0, best: { classic: 0, hush: 0, lullaby: 0, impress: 0 }, earned: 0, spent: 0, items: 0, close: 0, rooms: {}, imp: {}, playMs: 0, bought: 0, bestBank: 0 },
-    set: { vol: 0.8, sound: true, flash: true, shake: true, haptic: true, taunts: true, music: true }, mode: 'classic', seenStory: false, killer: 'hush', gallery: {}, daily: { key: '', played: false, best: 0, streak: 0, last: '' } };
+    set: { vol: 0.8, sound: true, flash: true, shake: true, haptic: true, taunts: true, music: true, sanity: true }, mode: 'classic', seenStory: false, killer: 'hush', gallery: {}, daily: { key: '', played: false, best: 0, streak: 0, last: '' } };
 }
 function loadSave() {
   const d = defSave(), s = LS.get(SAVE_KEY, null); if (!s || typeof s !== 'object') return d;
@@ -117,7 +117,7 @@ function lightRGB() { const v = (cosById(lookOf().light) || cosById('light_warm'
 const MODES = [
   { id: 'classic', name: 'Nightfall', tag: 'Classic', icon: 'moon', voice: false, desc: 'Nine rooms. One killer. Only work while his back is turned.' },
   { id: 'hush', name: 'Dead Silent', tag: 'Voice', icon: 'mic-off', voice: true, desc: 'Same rooms, but your mic is live. Make a sound and he hears you.' },
-  { id: 'lullaby', name: 'Lullaby', tag: 'Voice', icon: 'audio-waveform', voice: true, desc: 'Hum along to his shifting note, and never stop when he\u2019s listening.' },
+  { id: 'lullaby', name: 'Lullaby', tag: 'Voice', icon: 'audio-waveform', voice: true, desc: 'The Hollow Bride wants her song back. Hum along to her shifting note, and never stop while she\u2019s listening.' },
   { id: 'bestie', name: 'Bestie', tag: 'Phone \u00b7 Comedy horror', icon: 'smartphone', voice: false, desc: 'Your best friend needs a few favors. Do what he texts, fast, or he takes your friends one by one.' },
   { id: 'detention', name: 'Detention', tag: 'Classroom', icon: 'graduation-cap', voice: false, desc: 'Miss Florence is so happy to have you in class. Do your work while she writes on the board. Every mistake makes her\u2026 less herself.' },
   { id: 'babysit', name: 'Babysitter', tag: 'Night shift', icon: 'baby', voice: false, desc: 'The parents are going out. Babysit from 12 AM to 6 AM. Baby crawls off through the house. Never lose the baby.' },
@@ -125,6 +125,7 @@ const MODES = [
   { id: 'lash', name: 'The Function', tag: 'Trap \u00b7 Hexes', icon: 'sparkles', voice: false, desc: 'You crashed Big Eyelash\u2019s 3 AM trap-house function. Twerk on beat, clap back, pay her cut and never, EVER insult the lashes.' },
   { id: 'impress', name: 'Impressions', tag: 'Voice \u00b7 Comedy', icon: 'drama', voice: true, desc: 'He\u2019s bored. Sound like a pig. Or a car engine. Or else.' }
 ];
+MODES.splice(1, 0, { id: 'hunt', name: 'The Hunt', tag: 'First person \u00b7 Survival', icon: 'flashlight', voice: false, desc: 'Walk the dark house with a flashlight. Find the keys, hide in the wardrobes, get out. Every killer is home, and each one hunts differently.' });
 const modeById = id => MODES.find(m => m.id === id) || MODES[0];
 
 const TIERS = { bronze: '#c0844a', silver: '#cfd3da', gold: '#e8c25a', platinum: '#9fe7ff' };
@@ -301,8 +302,8 @@ const Sfx = {
   async speak(id, killer, force) {
     if (!S.set.taunts && !force) return; const ac = this.ctx(), buf = await this.loadVoice(id); if (!ac || !buf) return;
     if (!this.verb) { const len = ac.sampleRate * 2.4, ir = ac.createBuffer(2, len, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); } this.verb = ac.createConvolver(); this.verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.55; this.verb.connect(vg); vg.connect(this.master); }
-    const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime, bride = killer === 'bride';
-    src.buffer = buf; src.playbackRate.value = bride ? 1.0 : 0.84; hp.type = 'highpass'; hp.frequency.value = bride ? 320 : 90; g.gain.value = bride ? 1.1 : 1.7;
+    const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime, bride = killer === 'bride', raw = bride || killer === 'guest';
+    src.buffer = buf; src.playbackRate.value = raw ? 1.0 : 0.84; hp.type = 'highpass'; hp.frequency.value = bride ? 320 : 90; g.gain.value = bride ? 1.1 : 1.7;
     src.connect(hp); hp.connect(g); g.connect(this.master); src.start(t);
     if (bride) {
       const s2 = ac.createBufferSource(), g2 = ac.createGain(), trem = ac.createOscillator(), tg = ac.createGain(), wet = ac.createGain();

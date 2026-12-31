@@ -134,6 +134,7 @@ function bestieMini() {
       };
       const cur = () => P.req && (P.req.type === 'boss' ? P.req.sub : P.req);
       const newReq = () => {
+        if ((P.done === 4 || P.done === 8) && P.subAt !== P.done) { P.subAt = P.done; P.busy = true; const id = P.done === 4 ? 'spot' : 'live'; say('b', id === 'spot' ? 'im in ur camera roll. find me ;)' : 'im coming over. dont be weird about it'); return openSub(bos, id, (ok, why) => { P.busy = false; if (ok) { say('b', 'ok that was cute. do NOT do it again'); P.wait = 1.4; draw(); } else fail(why || 'got u.'); }); }
         let t, r; const boss = P.done === NEED - 1;
         if (boss) { r = { type: 'boss', steps: shuffle(['reply', 'wall', 'selfie', 'code', 'loc', 'story']).slice(0, 3), step: 0 }; r.sub = mk(r.steps[0]); r.text = `FINAL FAVOR (1/3): ${r.sub.text}`; }
         else { const c = B_TYPES.filter(x => x !== P.last && (x !== 'block' || P.alive.some(n => !P.blocked.includes(n)))); t = pick(c.length ? c : B_TYPES); P.last = t; r = mk(t); }

@@ -1,7 +1,7 @@
 'use strict';
 /* Don't Get Caught: screens & UI */
 const UI = { charSel: null, loadout: [], shopTab: 'items' };
-const MENU_SCR = ['scr-title', 'scr-story', 'scr-shop', 'scr-trophies', 'scr-loadout', 'scr-gallery'];
+const MENU_SCR = ['scr-title', 'scr-story', 'scr-shop', 'scr-trophies', 'scr-loadout', 'scr-gallery', 'scr-campaign', 'scr-tapes'];
 function show(id) { if (UI.splashed) Sfx.menuMusic(MENU_SCR.includes(id)); $$('.scr').forEach(s => s.classList.toggle('on', s.id === id)); const s = $('#' + id); if (s) s.scrollTop = 0; document.body.dataset.scr = id; }
 const starChip = () => `<span class="stars" data-testid="starlites-display"><i data-lucide="sparkles"></i><b data-star-count data-testid="starlites-display-amount">${fmt(Treesh.balance())}</b></span>`;
 const subTop = (title, back = 'title') => `<header class="topbar sub"><button class="ic-btn" data-act="go" data-to="${back}" data-testid="back-btn" aria-label="Back"><i data-lucide="arrow-left"></i></button><h2>${title}</h2>${starChip()}</header>`;
@@ -31,74 +31,9 @@ function renderDaily() {
 
 /* ---------- Main menu (game-style) ---------- */
 UI.menuIdx = 0; UI.splashed = false;
-function menuItems() {
-  const di = dailyInfo(), best = bestNightAll(), got = ACH.filter(a => S.ach[a.id]).length, inv = Object.values(S.inv).reduce((a, b) => a + (b || 0), 0), done = dailyPlayedToday();
-  return [
-    { label: 'Enter the House', act: 'play', tid: 'start-game-btn', icon: 'skull', mode: true },
-    { label: 'Nightly Challenge', act: 'daily', tid: 'nightly-card', icon: 'calendar-days', sub: `#${di.no} \u00b7 ${di.mod.name} \u00b7 ${done ? 'Survived ' + S.daily.best + ' tonight' : 'Ready'}`, badge: done ? '' : 'Tonight' },
-    { label: 'The Pantry', act: 'go', to: 'shop', tid: 'shop-open-btn', icon: 'shopping-bag', sub: `Tools, traits & looks \u00b7 ${inv} tool${inv === 1 ? '' : 's'} in your bag` },
-    { label: 'Trophies', act: 'go', to: 'trophies', tid: 'achievements-open-btn', icon: 'trophy', sub: `${rankOf(best)} \u00b7 ${got}/${ACH.length} unlocked` },
-    { label: 'Killer Gallery', act: 'go', to: 'gallery', tid: 'gallery-open-btn', icon: 'images', sub: (() => { const all = Object.entries(TAUNTS).flatMap(([k, t]) => Object.values(t).flat().map(id => [k, id])), got = all.filter(([k, id]) => S.gallery[k] && S.gallery[k].lines[id]).length; return `${got}/${all.length} voice lines unlocked`; })() },
-    { label: 'Story', act: 'go', to: 'story', tid: 'story-open-btn', icon: 'book-open', sub: 'How you got here' },
-    { label: 'Settings', act: 'settings', tid: 'settings-open-btn', icon: 'settings', sub: 'Sound, flashes, taunts' }
-  ];
-}
 const DUST = Array.from({ length: 26 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;--s:${(Math.random() * 2.4 + 1).toFixed(1)}px;--d:${(Math.random() * 14 + 10).toFixed(1)}s;--dl:-${(Math.random() * 20).toFixed(1)}s"></i>`).join('');
 const IG_BTN = '<a class="btn btn-ig" href="https://instagram.com/BiggEyelash" target="_blank" rel="noopener" data-testid="follow-bigeyelash-btn"><i data-lucide="instagram"></i>Follow @BiggEyelash (if you dare)</a>';
-const MODE_ART = { classic: 'key_art', hush: 'hush_front', lullaby: 'bed_awake', bestie: 'bestie_art', detention: 'teacher_f0', babysit: 'baby_parents', thane: 'thane_cover', lash: 'be_cover', impress: 'closet_look' }, CARD_ART = Object.assign({}, MODE_ART, { classic: 'hush_back', detention: 'teacher_f2' });
-const titleArt = () => img(MODE_ART[S.mode] || 'key_art');
-function renderTitle() {
-  const t = traitById(S.trait), m = modeById(S.mode), items = menuItems(), best = bestNightAll();
-  UI.menuIdx = clamp(UI.menuIdx, 0, items.length - 1);
-  $('#scr-title').innerHTML = `<div class="title-bg t-${S.mode} ${S.mode === 'bestie' ? 'bestie' : ''}" style="background-image:url(${titleArt()})" data-testid="title-bg"></div><div class="mm-fog f1"></div><div class="mm-fog f2"></div><div class="mm-dust">${DUST}</div><div class="mm-lamp"></div>
-  <header class="mm-top"><button class="prof" data-act="go" data-to="shop" data-testid="user-profile-chip" aria-label="Your profile and looks">${avatarHtml()}<span><small>${esc(rankOf(best))}${best ? ' \u00b7 Night ' + best : ''}</small><b data-testid="user-profile-name">${esc(Treesh.name())}</b></span></button><button class="stars-btn" data-act="go" data-to="shop" data-testid="title-starlites-btn" aria-label="Spend Starlites in the Pantry">${starChip()}</button></header>
-  <div class="mm">
-    <div class="mm-left">
-      <h1 class="logo mm-logo" data-testid="game-logo"><small>Don\u2019t Get</small><span>Caught</span></h1>
-      <nav class="mm-list" role="menu" data-testid="main-menu">${items.map((it, i) => `<div class="mm-item ${i === UI.menuIdx ? 'on' : ''}" role="menuitem" tabindex="-1" data-i="${i}" data-act="${it.act}" ${it.to ? `data-to="${it.to}"` : ''} data-testid="${it.tid}" style="--i:${i}">
-        <i class="mm-cur" aria-hidden="true"></i><span class="mm-lab"><b>${it.label}</b>${it.mode ? `<span class="mm-mode" data-testid="mode-list"><button data-act="mode-step" data-d="-1" data-testid="mode-prev-btn" aria-label="Previous mode"><i data-lucide="chevron-left"></i></button><em data-testid="mode-name"><i data-lucide="${m.icon}"></i>${m.name}${m.voice ? '<i data-lucide="mic" class="mic"></i>' : ''}</em><button data-act="mode-step" data-d="1" data-testid="mode-next-btn" aria-label="Next mode"><i data-lucide="chevron-right"></i></button></span>` : `<small>${esc(it.sub)}</small>`}</span>${it.badge ? `<em class="mm-badge">${it.badge}</em>` : ''}</div>`).join('')}</nav>
-      <p class="mm-desc" data-testid="mode-desc">${UI.menuIdx === 0 ? `<b>${m.tag}${S.stats.best[m.id] ? ' \u00b7 Best night ' + S.stats.best[m.id] : ''}</b>${esc(m.desc)}` : ''}</p>
-    </div>
-    <aside class="mm-show" data-act="go" data-to="shop" data-testid="title-player-card">${playerAvatar('show')}<div class="mm-show-b"><small>${esc(rankOf(best))}${best ? ' \u00b7 Night ' + best : ''}</small><b>${esc(Treesh.name())}</b><span><i data-lucide="${t.icon}"></i>${esc(t.name)}</span></div></aside>
-  </div>
-  <footer class="mm-foot"><span>Treesh Games \u00b7 v1.3</span><span class="mm-hints"><span class="kb-hint"><kbd>\u2191</kbd><kbd>\u2193</kbd>Select</span><span class="kb-hint"><kbd>\u2190</kbd><kbd>\u2192</kbd>Mode</span><span class="kb-hint"><kbd>Enter</kbd>Confirm</span><span class="pad-hint"><i data-lucide="gamepad-2"></i><kbd>D-pad</kbd>Select</span><span class="pad-hint"><kbd>A</kbd>Confirm</span><span class="pad-hint"><kbd>B</kbd>Back</span></span></footer>
-  ${UI.splashed ? '' : `<div class="splash" data-act="splash" data-testid="splash-screen"><div class="title-bg" style="background-image:url(${img('key_art')})"></div><div class="mm-fog f1"></div><div class="splash-b"><p class="kicker">Treesh Games presents</p><h1 class="logo"><small>Don\u2019t Get</small><span>Caught</span></h1><p class="splash-press" data-testid="splash-press">${matchMedia('(hover:none)').matches ? 'Tap to begin' : 'Press any key'}</p><p class="splash-warn"><i data-lucide="headphones"></i>Headphones recommended \u00b7 Contains jump scares</p></div></div>`}`;
-  icons();
-}
-function menuFocus(i) {
-  const items = $$('#scr-title .mm-item'); if (!items.length) return; i = (i + items.length) % items.length;
-  if (i !== UI.menuIdx) { UI.menuIdx = i; Sfx.tick(); Sfx.whisper(0.03); }
-  items.forEach((el, j) => el.classList.toggle('on', j === i));
-  const d = $('#scr-title .mm-desc'), m = modeById(S.mode);
-  if (d) d.innerHTML = i === 0 ? `<b>${m.tag}${S.stats.best[m.id] ? ' \u00b7 Best night ' + S.stats.best[m.id] : ''}</b>${esc(m.desc)}` : '';
-}
-function modeStep(d) {
-  const i = MODES.findIndex(x => x.id === S.mode), m = MODES[(i + d + MODES.length) % MODES.length]; S.mode = m.id; save(); Sfx.tone(d > 0 ? 520 : 440, 0.08, 'triangle', 0.08);
-  const em = $('#scr-title [data-testid="mode-name"]'); if (em) { em.innerHTML = `<i data-lucide="${m.icon}"></i>${m.name}${m.voice ? '<i data-lucide="mic" class="mic"></i>' : ''}`; em.style.animation = 'none'; void em.offsetWidth; em.style.animation = ''; icons(); }
-  const tb = $('#scr-title .title-bg'); if (tb) { tb.style.backgroundImage = `url(${titleArt()})`; tb.classList.toggle('bestie', S.mode === 'bestie'); tb.className = tb.className.replace(/\bt-\w+/g, '') + ' t-' + S.mode; } Sfx.whisper(0.04);
-  menuFocus(0);
-}
-function dismissSplash() {
-  if (UI.splashed) return; UI.splashed = true; Sfx.ctx(); Sfx.shh(); Sfx.thump(0.6); Sfx.menuMusic(true);
-  const sp = $('#scr-title .splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 700); }
-}
-setInterval(() => {
-  if (!UI.splashed || Run.active || document.hidden || !$('#scr-title').classList.contains('on')) return;
-  Math.random() < 0.5 ? Sfx.creak() : Sfx.step(0.12);
-}, 14000);
-document.addEventListener('mouseover', e => { const it = e.target.closest && e.target.closest('#scr-title .mm-item'); if (it) menuFocus(+it.dataset.i); });
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !Run.active && !$('#modal').hidden) { closeModal(); return; }
-  if (!$('#scr-title').classList.contains('on') || !$('#modal').hidden || (e.target.matches && e.target.matches('input'))) return;
-  if (!UI.splashed) { e.preventDefault(); dismissSplash(); return; }
-  const k = e.key;
-  if (k === 'ArrowDown' || k === 's') { e.preventDefault(); menuFocus(UI.menuIdx + 1); }
-  else if (k === 'ArrowUp' || k === 'w') { e.preventDefault(); menuFocus(UI.menuIdx - 1); }
-  else if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') && UI.menuIdx === 0) { e.preventDefault(); modeStep(k === 'ArrowRight' || k === 'd' ? 1 : -1); }
-  else if (k === 'Enter' || k === ' ') { e.preventDefault(); const it = $$('#scr-title .mm-item')[UI.menuIdx]; if (it) it.click(); }
-});
-
-
+const MODE_ART = { hunt: 'h_hall', classic: 'key_art', hush: 'hush_front', lullaby: 'bride_far', bestie: 'bestie_art', detention: 'teacher_f0', babysit: 'baby_parents', thane: 'thane_cover', lash: 'be_cover', impress: 'closet_look' }, CARD_ART = Object.assign({}, MODE_ART, { classic: 'hush_back', detention: 'teacher_f2' });
 /* ---------- Shop ---------- */
 function renderShop() {
   const bal = Treesh.balance(), hosted = /(^|\.)treesh\.app$/i.test(location.hostname), l = lookOf();
@@ -131,11 +66,7 @@ function renderGallery() {
   $('#scr-gallery').innerHTML = `${subTop('Killer Gallery')}<div class="troph"><p class="shop-intro">Every time they catch you, they leave something behind. Replay their jump scares and every line they\u2019ve whispered to you.</p><div class="gal-grid">${cards}</div></div>`;
   icons();
 }
-function previewScare(k) {
-  const js = $('#js'); js.innerHTML = `<img src="${img(SCARE_IMG[k])}" alt="" data-testid="jumpscare-image"><div class="js-cap"><b>${esc(killerById(k).name)}</b></div>`;
-  js.hidden = false; js.classList.toggle('noflash', !S.set.flash); js.classList.remove('go'); void js.offsetWidth; js.classList.add('go');
-  Sfx.scream(); shake(2); haptic([80, 40, 700], 1); setTimeout(() => { js.hidden = true; js.classList.remove('go'); }, 1900);
-}
+const previewScare = k => runScare(k, `<div class="js-cap"><b>${esc(killerById(k).name)}</b></div>`);
 
 /* ---------- Trophies & stats ---------- */
 function renderTrophies() {
@@ -145,7 +76,7 @@ function renderTrophies() {
       <div class="tiers">${Object.keys(TIERS).map(t => `<span style="--c:${TIERS[t]}" data-testid="tier-${t}"><i data-lucide="trophy"></i><b>${cnt(t)}</b><small>${t}</small></span>`).join('')}</div></section>
     <div class="ach-grid" data-testid="achievements-grid">${ACH.map(a => `<article class="ach ${S.ach[a.id] ? 'got' : ''}" style="--c:${TIERS[a.tier]}" data-testid="ach-${a.id}"><i data-lucide="${S.ach[a.id] ? a.icon : 'lock'}"></i><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div><em>${a.tier}</em></article>`).join('')}</div>
     <h3 class="sec-h"><i data-lucide="chart-no-axes-column"></i>Stats</h3>
-    <div class="stats" data-testid="stats-grid">${[['Runs', st.runs], ['Nights survived', st.rounds], ['Times caught', st.deaths], ['Escapes', st.escapes], ['Close calls', st.close], ['Items used', st.items], ['Starlites earned', st.earned], ['Starlites spent', st.spent], ['Best Nightfall', st.best.classic], ['Best Dead Silent', st.best.hush], ['Best Lullaby', st.best.lullaby], ['Best Impressions', st.best.impress], ['Nightly streak', S.daily.streak || 0], ['Play time', Math.round(st.playMs / 60000) + 'm']].map(([k, v]) => `<div><small>${k}</small><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('')}</div></div>`;
+    <div class="stats" data-testid="stats-grid">${[['Runs', st.runs], ['Nights survived', st.rounds], ['Times caught', st.deaths], ['Escapes', st.escapes], ['Close calls', st.close], ['Items used', st.items], ['Starlites earned', st.earned], ['Starlites spent', st.spent], ['Best Nightfall', st.best.classic], ['Best Hunt', st.best.hunt || 0], ['Tapes found', (S.tapes || []).length], ['Bosses beaten', Object.keys(S.bosses || {}).length], ['Break-ins survived', st.cross || 0], ['Best Dead Silent', st.best.hush], ['Best Lullaby', st.best.lullaby], ['Best Impressions', st.best.impress], ['Nightly streak', S.daily.streak || 0], ['Play time', Math.round(st.playMs / 60000) + 'm']].map(([k, v]) => `<div><small>${k}</small><b>${typeof v === 'number' ? fmt(v) : v}</b></div>`).join('')}</div></div>`;
   icons();
 }
 
@@ -168,7 +99,7 @@ function renderLoadout() {
     <h3 class="sec-h"><i data-lucide="backpack"></i>Bring up to 3 tools <small>${UI.loadout.length}/3</small></h3>
     ${own.length ? `<div class="lo-items">${own.map(it => `<button class="lo-item ${UI.loadout.includes(it.id) ? 'on' : ''}" data-act="lo-toggle" data-id="${it.id}" data-testid="loadout-item-${it.id}"><i data-lucide="${it.icon}"></i><span><b>${esc(it.name)} \u00d7${S.inv[it.id]}</b><small>${esc(it.desc)}</small></span><em><i data-lucide="${UI.loadout.includes(it.id) ? 'check' : 'plus'}"></i></em></button>`).join('')}</div>` : `<p class="muted">No tools yet. Buy some in the <a href="#" data-act="go" data-to="shop">Pantry</a> with your Starlites.</p>`}
     <div class="lo-tips"><p><i data-lucide="ear"></i>Listen for footsteps and creaks: that\u2019s him turning.</p><p><i data-lucide="hand"></i>Freeze the moment he turns. One wrong move and it\u2019s over.</p><p><i data-lucide="zap"></i>Clear a room with over half the candle left for a Swift bonus.</p>${m.voice ? '<p><i data-lucide="headphones"></i>Voice mode: use headphones so the game\u2019s sounds don\u2019t reach your mic.</p>' : ''}</div>
-    <div class="row center lo-play" data-testid="loadout-play-bar"><button class="btn btn-acc btn-xl" data-act="go-run" data-testid="loadout-start-btn"><i data-lucide="${m.voice ? 'mic' : m.id === 'detention' ? 'school' : m.id === 'babysit' ? 'baby' : m.id === 'bestie' ? 'smartphone' : 'door-open'}"></i>${m.voice ? 'Set up mic' : m.id === 'detention' ? 'Enter the classroom' : m.id === 'babysit' ? 'Start babysitting' : m.id === 'bestie' ? 'Answer the call' : 'Enter the house'}</button></div></div>`;
+    <div class="row center lo-play" data-testid="loadout-play-bar"><button class="btn btn-acc btn-xl" data-act="go-run" data-testid="loadout-start-btn"><i data-lucide="${m.voice ? 'mic' : m.id === 'detention' ? 'school' : m.id === 'babysit' ? 'baby' : m.id === 'bestie' ? 'smartphone' : 'door-open'}"></i>${m.voice ? 'Set up mic' : m.id === 'detention' ? 'Enter the classroom' : m.id === 'babysit' ? 'Start babysitting' : m.id === 'bestie' ? 'Answer the call' : m.id === 'hunt' ? 'Turn on the flashlight' : 'Enter the house'}</button></div></div>`;
   icons(); const mc = $('#scr-loadout .mode-cards'); if (sl != null) mc.scrollLeft = sl; else { const on = $('.mode-card.on', mc); if (on) mc.scrollLeft = on.offsetLeft - mc.clientWidth / 2 + on.clientWidth / 2; }
 }
 
@@ -187,7 +118,7 @@ async function micSetup() {
     const ps = []; await Mic.sample(2.6, f => { if (f.voiced && f.level > 0.1) ps.push(f.pitch); const e = $('#mc-m'); if (e) e.style.width = f.level * 100 + '%'; const p = $('#mc-p'); if (p) p.textContent = f.voiced ? Math.round(f.pitch) + ' Hz' : 'Listening\u2026'; });
     ps.sort((a, b) => a - b); Mic.base = ps.length > 8 ? ps[ps.length >> 1] : 180;
   }
-  set(`<i data-lucide="check" class="big"></i><h2>Ready.</h2><p>${S.mode === 'hush' ? 'Keep your voice under the line on the meter. Breathing is fine. Talking is not.' : S.mode === 'lullaby' ? 'Hum or sing to keep your dot inside his band.' : 'Do your best impression when he asks. He\u2019s a tough crowd.'}</p><div class="meter big"><i id="mc-m"></i></div><div class="row center"><button class="btn btn-acc btn-xl" data-act="start-run" data-testid="mic-start-btn"><i data-lucide="door-open"></i>Enter the house</button></div>`);
+  set(`<i data-lucide="check" class="big"></i><h2>Ready.</h2><p>${S.mode === 'hush' ? 'Keep your voice under the line on the meter. Breathing is fine. Talking is not.' : S.mode === 'lullaby' ? 'Hum or sing to keep your dot inside her band.' : 'Do your best impression when he asks. He\u2019s a tough crowd.'}</p><div class="meter big"><i id="mc-m"></i></div><div class="row center"><button class="btn btn-acc btn-xl" data-act="start-run" data-testid="mic-start-btn"><i data-lucide="door-open"></i>Enter the house</button></div>`);
   const live = () => { const e = $('#mc-m'); if (!e || !Mic.ok || !$('#scr-mic').classList.contains('on')) return; Mic.read(); e.style.width = Mic.f.level * 100 + '%'; requestAnimationFrame(live); }; live();
 }
 
@@ -199,6 +130,7 @@ function renderGameShell() {
     <div class="hud-candle" data-testid="hud-timer"><i id="h-candle" data-testid="hud-timer-fill"></i><span><i data-lucide="flame"></i><b id="h-time"></b></span></div>
     <main class="hud-main"><section class="kp" id="kp" data-testid="killer-panel"><img class="kp-im on" id="kp-img" alt="The killer"><img class="kp-im" alt=""><div class="kp-fx"></div><div class="kp-badge" id="kp-badge" data-testid="killer-state-badge"></div></section>
       <section class="act" id="act" data-testid="activity-panel"><div class="act-bg" id="act-bg"></div><div class="act-light"></div><div id="act-stage"></div><div class="act-intro" id="act-intro" hidden></div></section></main>
+    <div class="san" id="san" data-testid="sanity-meter" title="Sanity"><i data-lucide="brain"></i><span><i></i></span><b id="san-v">100</b></div>
     <footer class="hud-bot"><div class="prog"><i id="h-prog" data-testid="progress-bar-fill"></i><span id="h-prog-t">0%</span></div>
       <div class="vm nm" id="nm" data-testid="noise-meter" hidden><small><i data-lucide="ear"></i>Noise</small><div class="vm-bar"><i id="nm-f"></i><b id="nm-lim"></b></div></div>
       <div class="vm" id="vm" data-testid="voice-meter" hidden><small>Voice</small><div class="vm-bar"><i id="vm-f"></i><b id="vm-lim"></b></div></div>
@@ -212,15 +144,15 @@ function renderGameShell() {
 function renderOver(res) {
   const m = modeById(res.mode), newA = (Run.newAch || []).map(id => ACH.find(a => a.id === id)).filter(Boolean);
   $('#scr-over').innerHTML = `<div class="over ${res.escaped ? 'esc' : 'dead'}" data-testid="game-over">
-    <div class="over-img">${playerAvatar('lg ' + (res.escaped ? '' : 'gone'))}</div>
-    <div class="over-b"><p class="kicker">${esc(m.name)} \u00b7 ${esc(diffById(Run.diff).name)} \u00b7 ${esc(Treesh.name())}</p><h1 data-testid="game-over-title">${res.escaped ? 'Escaped' : 'Caught'}</h1><p class="over-reason" data-testid="game-over-reason">${esc(res.text)}</p>
+    <div class="over-img">${res.escaped ? '' : `<img class="over-k" src="${img(SPRITE[res.killer] || 'sp_hush')}" alt="">`}${playerAvatar('lg ' + (res.escaped ? '' : 'gone'))}</div>
+    <div class="over-b"><p class="kicker">${res.camp ? 'Chapter ' + (res.camp.i + 1) + ': ' + esc(CHAPS[res.camp.i].name) : esc(m.name)} \u00b7 ${esc(diffById(Run.diff).name)} \u00b7 ${esc(Treesh.name())}</p><h1 data-testid="game-over-title">${res.escaped ? 'Escaped' : 'Caught'}</h1><p class="over-reason" data-testid="game-over-reason">${esc(res.text)}</p>
       ${res.taunt && S.set.taunts ? `<blockquote class="taunt" data-testid="game-over-taunt">\u201c${esc(TAUNT_TEXT[res.taunt])}\u201d<cite>${esc(killerById(res.killer).name)}</cite></blockquote>` : ''}
       <div class="over-stats"><div><small>Nights survived</small><b data-testid="over-nights">${res.survived}</b></div><div><small>Starlites banked</small><b class="gold" data-testid="over-banked"><i data-lucide="sparkles"></i>${fmt(res.banked)}</b></div><div><small>Best (${esc(m.name)})</small><b>${S.stats.best[res.mode] || 0}</b></div></div>
       ${!res.escaped && res.reason !== 'quit' && Run.pocket ? `<p class="muted">He took half your pocket. Escape at a checkpoint to keep it all.</p>` : ''}
       ${res.daily ? `<p class="daily-line" data-testid="over-daily">${res.official ? `<i data-lucide="calendar-check"></i>Nightly #${dailyInfo().no} official run \u00b7 +${fmt(res.dailyBonus)} bonus Starlites included` : `<i data-lucide="calendar-days"></i>Nightly #${dailyInfo().no} practice run (no bonus)`}</p>` : ''}
       ${newA.length ? `<div class="over-ach"><p class="cust-h">New achievements</p>${newA.map(a => `<span style="--c:${TIERS[a.tier]}"><i data-lucide="${a.icon}"></i>${esc(a.name)}</span>`).join('')}</div>` : ''}
       ${res.killer === 'lash' ? IG_BTN : ''}
-      <div class="row"><button class="btn btn-acc btn-xl" data-act="${res.daily ? 'daily' : 'retry'}" data-testid="retry-run-btn"><i data-lucide="rotate-ccw"></i>Try again</button>${res.daily ? `<button class="btn btn-ghost" data-act="share" data-n="${res.survived}" data-testid="over-share-btn"><i data-lucide="share-2"></i>Share</button>` : ''}<button class="btn btn-ghost" data-act="go" data-to="title" data-testid="over-menu-btn"><i data-lucide="house"></i>Menu</button></div></div></div>`;
+      <div class="row"><button class="btn btn-acc btn-xl" data-act="${res.camp ? 'camp-play' : res.daily ? 'daily' : 'retry'}" ${res.camp ? `data-id="${res.camp.i}"` : ''} data-testid="retry-run-btn"><i data-lucide="rotate-ccw"></i>Try again</button>${res.daily ? `<button class="btn btn-ghost" data-act="share" data-n="${res.survived}" data-testid="over-share-btn"><i data-lucide="share-2"></i>Share</button>` : ''}<button class="btn btn-ghost" data-act="go" data-to="${res.camp ? 'campaign' : 'title'}" data-testid="over-menu-btn"><i data-lucide="house"></i>Menu</button></div></div></div>`;
   icons();
 }
 
@@ -230,14 +162,14 @@ function openModal(html, onClose) { const m = $('#modal'); m.innerHTML = `<div c
 function closeModal() { $('#modal').hidden = true; const f = modalClose; modalClose = null; if (f) f(); }
 function openSettings() {
   const t = (k, l, d) => `<label class="tog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-set="${k}" ${S.set[k] ? 'checked' : ''} data-testid="setting-${k}"></label>`;
-  openModal(`<h3>Settings</h3>${t('sound', 'Sound', 'Heartbeat, footsteps and screams')}<label class="tog"><span><b>Volume</b></span><input type="range" min="0" max="1" step="0.05" value="${S.set.vol}" data-set="vol" data-testid="setting-vol"></label>${t('taunts', 'Spoken taunts', 'Killers whisper when they catch you or you escape')}${t('music', 'Menu music', 'A music box that slowly goes out of tune')}${t('flash', 'Flashes', 'Red flashes during jump scares')}${t('shake', 'Screen shake', 'Shake when he looks or catches you')}${t('haptic', 'Vibration', 'On supported phones')}
+  openModal(`<h3>Settings</h3>${t('sound', 'Sound', 'Heartbeat, footsteps and screams')}<label class="tog"><span><b>Volume</b></span><input type="range" min="0" max="1" step="0.05" value="${S.set.vol}" data-set="vol" data-testid="setting-vol"></label>${t('taunts', 'Spoken taunts', 'Killers whisper when they catch you or you escape')}${t('music', 'Menu music', 'A music box that slowly goes out of tune')}${t('sanity', 'Sanity', 'The game lies to you as you lose your mind')}${t('flash', 'Flashes', 'Red flashes during jump scares')}${t('shake', 'Screen shake', 'Shake when he looks or catches you')}${t('haptic', 'Vibration', 'On supported phones')}
     <div class="row"><button class="btn btn-ghost" data-act="story-replay" data-testid="settings-story-btn"><i data-lucide="book-open"></i>Replay story</button><button class="btn btn-acc" data-act="close-modal" data-testid="settings-close-btn">Done</button></div>`);
   $$('#modal [data-set]').forEach(i => i.oninput = () => { S.set[i.dataset.set] = i.type === 'checkbox' ? i.checked : +i.value; save(); Sfx.vol(); if (i.dataset.set === 'music') Sfx.menuMusic(S.set.music && !Run.active); });
 }
 
 /* ---------- Events ---------- */
-const GO = { title: renderTitle, gallery: renderGallery, shop: renderShop, trophies: renderTrophies, story: renderStory, loadout: renderLoadout };
-function go(to) { (GO[to] || renderTitle)(); show('scr-' + to); }
+const GO = { title: renderTitle, gallery: renderGallery, shop: renderShop, trophies: renderTrophies, story: renderStory, loadout: renderLoadout, campaign: renderCampaign, tapes: renderTapes };
+function go(to) { Tapes.stop(); (GO[to] || renderTitle)(); show('scr-' + to); }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) { if (e.target.id === 'modal') closeModal(); return; }
   if (t.tagName === 'A') e.preventDefault();
@@ -246,10 +178,13 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'go': if (t.dataset.to === 'title' && Mic.ok && !Run.active) Mic.stop(); closeModal(); go(t.dataset.to); break;
     case 'splash': dismissSplash(); break;
-    case 'mode-step': modeStep(+t.dataset.d); break;
+    case 'door-step': doorStep(+t.dataset.d); break;
+    case 'door-open': doorOpen(); break;
+    case 'movie': playMovie(); break;
+    case 'camp-play': campPlay(+id); break;
+    case 'tape-play': Tapes.src && Tapes.src.i === +id ? Tapes.stop() : Tapes.play(+id); break;
     case 'mode-classic': Mic.stop(); S.mode = 'classic'; save(); go('loadout'); break;
-    case 'play': go('loadout'); break;
-    case 'story-play': playStory(id, () => { S.seenStories = S.seenStories || {}; S.seenStories[id] = true; save(); renderStory(); Sfx.menuMusic(true); }, true); break;
+    case 'story-play': playStory(id, () => { S.seenStories = S.seenStories || {}; S.seenStories[id] = S.seenStories['v2_' + id] = true; save(); renderStory(); Sfx.menuMusic(true); }, true); break;
     case 'story-replay': closeModal(); go('story'); break;
     case 'settings': openSettings(); break;
     case 'close-modal': closeModal(); break;
@@ -260,7 +195,7 @@ document.addEventListener('click', e => {
     case 'gal-scare': previewScare(id); break;
     case 'gal-line': Sfx.speak(id, t.dataset.k, true); break;
     case 'bpace': S.bpace = id; save(); Sfx.whisper(); renderLoadout(); break;
-    case 'mode-pick': if (S.mode !== id) { S.mode = id; save(); Sfx.whisper(); renderLoadout(); } break;
+    case 'mode-pick': if (S.mode !== id) { UI.door = null; S.mode = id; save(); Sfx.whisper(); renderLoadout(); } break;
     case 'diff': S.diff = id; save(); Sfx.tone(440, 0.1, 'triangle', 0.1); renderLoadout(); break;
     case 'buy': { const it = itemById(id); if (Treesh.spend(it.cost, 'DGC: ' + it.name)) { S.inv[id] = (S.inv[id] || 0) + 1; S.stats.bought++; save(); unlock('shopper'); Sfx.chime([660, 990]); toast('Bought ' + it.name, 'Owned: ' + S.inv[id]); renderShop(); } else toast('Not enough Starlites', '', 'bad'); break; }
     case 'demo-stars': { const st = Treesh.stars(); st.points = (st.points || 0) + 500; LS.set('treesh_stars', st); Treesh.ping(); renderShop(); break; }
