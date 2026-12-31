@@ -1,13 +1,12 @@
 import asyncio
-from playwright.async_api import async_playwright
-from t11_queue import EXE, URL, INIT
-async def main():
+from _mad import *
+async def m():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path=EXE); ctx=await b.new_context(viewport={'width':390,'height':844},is_mobile=True); await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto(URL); await pg.wait_for_timeout(3000); await pg.evaluate("()=>{ state.profile.birthday='1990-02-01'; zhOpen(); }"); await pg.wait_for_timeout(1200)
-    print(await pg.evaluate("()=>[getComputedStyle(document.querySelector('[data-testid=zodiac-hub]')).getPropertyValue('--zc'), !!document.querySelector('[data-testid=zh-color-toggle]')]"))
-    await pg.screenshot(path='/tmp/zh1.png')
-    await pg.locator('[data-testid=zh-color-toggle]').click(); await pg.wait_for_timeout(600)
-    print(await pg.evaluate("()=>getComputedStyle(document.querySelector('[data-testid=zodiac-hub]')).getPropertyValue('--zc')"), errs[:2])
+    b=await p.chromium.launch(executable_path=EXE); c,g=await app(b,1440,900,Repo())
+    S="[madShown(),!!document.getElementById('adm-root'),location.href,JSON.stringify(history.state),_bkN,_bkSkip]"
+    await g.evaluate("admOpen('mad')"); await g.wait_for_timeout(800); print(await g.evaluate(S.replace('madShown()','0')))
+    await T(g,'mad-tool-catalog').click(); await g.wait_for_timeout(4000); print(await g.evaluate(S))
+    await g.evaluate("(()=>{const o=admClose;admClose=function(){console.log('ADMCLOSE',new Error().stack.slice(0,600));return o.apply(this,arguments)}})()"); g.on('console',lambda m:print(m.text) if 'ADMC' in m.text else None)
+    await g.go_back(); await g.wait_for_timeout(800); print(await g.evaluate(S))
     await b.close()
-asyncio.run(main())
+asyncio.run(m())

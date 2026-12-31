@@ -7,16 +7,17 @@ function fxBounds(){ const H=document.documentElement, hd=document.querySelector
   const tick=()=>{ if(!FX_MQ.matches||!on()){ clearInterval(iv); iv=0; return; } fxBounds(); };
   new MutationObserver(()=>{ if(FX_MQ.matches&&on()){ fxBounds(); if(!iv) iv=setInterval(tick,400); } }).observe(document.body,{childList:true,subtree:false,attributes:true,attributeFilter:['class']});
   addEventListener('resize',()=>{ if(on()) fxBounds(); },{passive:true}); })();
-MSH_NAMES['user-profile-menu-modal']=['More options','ellipsis']; MSH_NAMES['profile-options-modal']=['Profile options','user-round'];
+MSH_NAMES['user-profile-menu-modal']=['More options','ellipsis']; MSH_NAMES['profile-options-modal']=['Profile options','user-round']; MSH_NAMES['notification-options-modal']=['Notification options','bell'];
+let _pfbM=[];
 /* a menu sheet already has a back arrow, so plain "Close"/"Cancel" rows go */
 { const _dd=mshDedupe; mshDedupe=function(p,t){ _dd.apply(this,arguments); const menu=p.querySelectorAll('button').length>3&&!p.querySelector('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea');
   p.querySelectorAll('button').forEach(b=>{ if(b.closest('.msh-top')||b.classList.contains('msh-hide')) return; const tx=b.textContent.trim().toLowerCase(); if(tx==='close'||(tx==='cancel'&&menu&&/close|cancel|-x$/.test(b.dataset.act||''))) b.classList.add('msh-hide'); }); }; }
 /* profile top-bar menu becomes a sheet on phones */
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#pfb [data-act="pfb-menu"]'); if(!t||!FX_MQ.matches) return; const menu=document.querySelector('#pfb .pfb-menu'); if(!menu) return; document.getElementById('pfb').classList.remove('menu-open');
-  e.preventDefault(); e.stopImmediatePropagation(); const items=[...menu.querySelectorAll('button')].map((b,i)=>{ b.dataset.pfbmI=i; return `<button type="button" data-pfbm="${i}" data-testid="profile-options-${(b.dataset.testid||'item-'+i).replace(/^pfb-/,'')}" class="pm-item press w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-semibold hover:bg-white/10">${b.innerHTML}</button>`; }).join('');
-  const nm=((document.querySelector('#pfb [data-testid=topbar-profile-name]')||{}).textContent||'').trim()||'Profile options';
-  $("#modal").innerHTML=modalWrap(`<div class="p-3"><h3 class="px-2 pb-2 text-lg font-bold">${esc(nm)}</h3>${items}</div>`,'profile-options-modal','sm'); icons(); },true);
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pfbm]'); if(!b) return; const src=document.querySelector(`#pfb .pfb-menu [data-pfbm-i="${b.dataset.pfbm}"]`); closeModal(); if(src) setTimeout(()=>src.click(),30); },true);
+  e.preventDefault(); e.stopImmediatePropagation(); const nt=document.getElementById('pfb').dataset.kind==='nt', S=nt?{L:[],R:[...document.querySelectorAll('#nt-root .nt-head-r > button:not(.nt-x)')]}:pfbSrc(); _pfbM=[...menu.querySelectorAll('button')].map(b=>{ const k=b.dataset.pfb||'', o=S&&k?(k[0]==='L'?S.L:S.R)[+k.slice(1)]:null; return {b,o,nt,act:o&&o.dataset.act}; }); const items=[...menu.querySelectorAll('button')].map((b,i)=>{ return `<button type="button" data-pfbm="${i}" data-testid="profile-options-${(b.dataset.testid||'item-'+i).replace(/^pfb-/,'')}" class="pm-item press w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-semibold hover:bg-white/10">${b.innerHTML}</button>`; }).join('');
+  const nm=nt?'Notification options':((document.querySelector('#pfb [data-testid=topbar-profile-name]')||{}).textContent||'').trim()||'Profile options';
+  $("#modal").innerHTML=modalWrap(`<div class="p-3"><h3 class="px-2 pb-2 text-lg font-bold">${esc(nm)}</h3>${items}</div>`,nt?'notification-options-modal':'profile-options-modal','sm'); icons(); },true);
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pfbm]'); if(!b) return; const m=_pfbM[+b.dataset.pfbm]; closeModal(); if(m) setTimeout(()=>{ if(m.nt){ if(m.act==='nt-prefs'){ ntcOpen(null,true); return; } if(!state.ntOpen) ntcOpen(null); ntcClick(m.act,m.o); } else if(m.o&&m.o.isConnected) m.o.click(); else if(m.b.isConnected) m.b.click(); },60); },true);
 /* opening someone else's profile closes your edit-profile sheet */
 { const _sxo=sxOpenProfile; sxOpenProfile=function(){ if(state.settingsEditProfile){ state.settingsEditProfile=false; try{ pfeSync(); }catch(e){} } return _sxo.apply(this,arguments); }; }
 /* notifications on phones: page steps aside, swipe right to close */

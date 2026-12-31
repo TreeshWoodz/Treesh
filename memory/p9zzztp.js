@@ -22,7 +22,7 @@ function ntTo(g){ if(g.song){ const s=SONG_BY_ID[g.song]; if(!s){ toast('That so
 ntRoute=function(u){ const q=u.searchParams, m=(u.hash||'').match(/^#\/([a-z-]+)(?:\/([^?#]+))?/i), h=m?m[1]:'', p=m&&m[2]?decodeURIComponent(m[2]):''; let g=null;
   for(const k of ['song','artist','album','playlist','game']){ const v=q.get(k)||(h===k||(k==='game'&&h==='gamepage')?p:''); if(v){ g={[k]:v}; break; } }
   if(g&&g.game&&(!GAME_BY_KEY[g.game]||GAME_BY_KEY[g.game].doc)) g={view:'game'};
-  const st=q.get('studio')||(u.pathname.match(/\/studio\/(photocap|instrum|spinxi)\.html$/)||[])[1];
+  const st=q.get('studio')||(u.pathname.match(/\/studio\/(photocap|instrum|spinxi|covershot)\.html$/)||[])[1];
   if(!g&&st) g={studio:st}; if(!g&&h) g={view:h,param:p||undefined}; if(!g&&q.get('view')) g={view:q.get('view')};
   if(!g) return false; const w=state.ntOpen?240:0; if(state.ntOpen) ntcClose();
   setTimeout(()=>ntReady(()=>{ if(g.studio) stOpenStudio(g.studio); else ntTo(g); }),w); return true; };
@@ -43,7 +43,7 @@ ST3.splice(1,0,{id:'spinxi',mk:'studio-spinxi',act:'spinxi-open',view:'',testid:
 MK_LABELS['studio-spinxi']='Spinxi';
 let _spxBusy=false;
 function spinxiLaunch(){ if(_spxBusy||document.getElementById('spx')) return; _spxBusy=true; const slow=setTimeout(()=>toast('Opening Spinxi\u2026'),500); __lzLoad('spinxi').then(()=>openSpinxi()).catch(e=>{ console.error(e); toast('Couldn\u2019t open Spinxi','Check your connection and try again'); }).finally(()=>{ clearTimeout(slow); _spxBusy=false; }); }
-function stOpenStudio(k){ if(k==='photocap') openImageStudioFree(); else if(k==='spinxi') spinxiLaunch(); else navigate('instrum'); }
+function stOpenStudio(k){ if(k==='photocap') openImageStudioFree(); else if(k==='spinxi') spinxiLaunch(); else if(k==='covershot') cvsLaunch(); else navigate('instrum'); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-act="spinxi-open"]'); if(b&&!state.mkEdit) spinxiLaunch(); });
 BK_LIST.unshift(['spx',()=>!!document.getElementById('spx'),()=>window.spxClose()]);
 { const _o=overlaysOpen; overlaysOpen=function(){ return !!document.getElementById('spx')||_o.apply(this,arguments); }; }
