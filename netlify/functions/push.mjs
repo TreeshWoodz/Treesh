@@ -51,7 +51,7 @@ async function announce(req, b){
   if (url && (url.length > 300 || !(/^https:\/\/[^\s"'<>]+$/i.test(url) || /^\/[^\s"'<>]*$/.test(url)))) throw oops(400, 'Links must start with https:// or / (a page in Treesh).', 'url');
   const ins = await db('announcements', { method: 'POST', body: { title, body: text, url: url || null, audience, kind: 'news', created_by: me.uid || null }, prefer: 'return=representation' }), id = ins.data && ins.data[0] && ins.data[0].id;
   const rows = (await allSubs()).filter(x => (x.prefs || {}).news !== false && (audience === 'all' || x.user_id));
-  const r = await sendTo(rows, { title, body: text, url: url || `./?nt=n${id}`, tag: `news-${id}`, kind: 'news', t: Date.now() }, { ttl: 2 * 86400, urgency: 'normal' });
+  const r = await sendTo(rows, { title, body: text, url: id ? `./?nt=n${id}` : (url || './'), tag: `news-${id}`, kind: 'news', t: Date.now() }, { ttl: 2 * 86400, urgency: 'normal' });
   if (id) await db(`announcements?id=eq.${id}`, { method: 'PATCH', body: { sent: r.sent }, prefer: 'return=minimal' }).catch(() => {});
   return json(200, { ok: true, id, devices: rows.length, ...r });
 }
