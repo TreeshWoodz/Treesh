@@ -298,6 +298,12 @@ var Arenas=(function(){
 
   /* ---------- per-scene ground detail strip ---------- */
   var GKIND={forest:'flowers',beach:'shells',desert:'rocks',snow:'snow',underwater:'shells',city:'roof',candy:'puffs',rain:'reeds',castle:'flowers',cyber:'neon',crystal:'crystal',ember:'ember',volcano:'ember',swamp:'reeds',grove:'flowers',meadow:'flowers',speedway:'track',rooftop:'roof',neon:'neon',space:'rocks',living:'rug',aurora:'snow',shrooms:'shroom',autumn:'leaves',lagoon:'shells',sakura:'petals',clouds:'puffs'};
+  /* PERF: pebbles, lip and grass tufts baked once per scene (was up to 280 fills every frame) */
+  function groundTile(id,sc,s,gt,lip){var k='gt:'+id+':'+Math.round(s*20);if(cache[k])return cache[k];var w=Math.round(TW*s),top=Math.ceil(9*s),cv=mk(w,top+Math.ceil(80*Math.max(1,s))),c=cv.getContext('2d'),R=rng(7);c.translate(0,top);
+    c.fillStyle='rgba(0,0,0,.14)';for(var d=0;d<70;d++){var dx=R()*w,dy=14+R()*50,dr=(1.5+R()*3)*s;c.beginPath();c.ellipse(dx,dy,dr*1.6,dr,0,0,7);c.fill();}
+    c.fillStyle=lip;c.fillRect(0,0,w,7*s);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(0,0,w,1.5);
+    if(sc.tufts){c.fillStyle=lip;for(var tx=0;tx<w;tx+=18*s){c.beginPath();c.moveTo(tx,6*s);c.lineTo(tx+4*s,-3*s-((tx*7|0)%5));c.lineTo(tx+8*s,6*s);c.fill();}}
+    cv._top=top;cache[k]=cv;return cv;}
   function groundStrip(id,sc,s){var k='gs:'+id+':'+Math.round(s*20);if(cache[k])return cache[k];var w=Math.round(TW*s),top=Math.round(40*s),h=top+Math.round(70*s),cv=mk(w,h),c=cv.getContext('2d'),R=rng(id.length*71+id.charCodeAt(0)*13),lip=sc.lip||tint(sc.floor,.35),fl=sc.floor,kind=GKIND[id]||'flowers',a=(sc.pal&&sc.pal.a)||'#ffffff',i;
     var gy=top;/* lip band highlight + soil speckle in the ground band */
     c.fillStyle='rgba(0,0,0,.16)';for(i=0;i<160;i++){var px=R()*w,py=gy+10*s+R()*56*s;c.beginPath();c.ellipse(px,py,(1+R()*3)*s,(0.8+R()*1.6)*s,0,0,7);c.fill();}
@@ -356,10 +362,8 @@ var Arenas=(function(){
     sc.layers.forEach(function(L,li){var cv=strip(id,li,L),tw=TW*s,th=L.h*s,base=H*.995+(floorY-H*.995)*Math.min(1,L.par*1.6)+(L.dy||0)*s;if(base-th>H)return;var off=-((cx*L.par)%tw);if(off>0)off-=tw;for(var x=off;x<W;x+=tw)ctx.drawImage(cv,x,base-th,tw,th);});
     /* themed ground band (replaces the flat glossy floor slab) */
     if(floorY<H+4&&sc.floor){var gt=sc.floor,lip=sc.lip||tint(gt,.35),gy=floorY;var gg=ctx.createLinearGradient(0,gy,0,Math.min(H,gy+120));gg.addColorStop(0,tint(gt,.06));gg.addColorStop(1,tint(gt,-.5));ctx.fillStyle=gg;ctx.fillRect(0,gy,W,H-gy+2);
-      var sR=rng(7),gw=TW*s,go=-((cx)%gw);if(go>0)go-=gw;ctx.fillStyle='rgba(0,0,0,.14)';for(var d=0;d<70;d++){var dx=sR()*gw,dy=gy+14+sR()*50,dr=(1.5+sR()*3)*s;for(var ox=go;ox<W;ox+=gw){ctx.beginPath();ctx.ellipse(ox+dx,dy,dr*1.6,dr,0,0,7);ctx.fill();}}
-      ctx.fillStyle=lip;ctx.fillRect(0,gy,W,7*s);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,gy,W,1.5);
-      if(sc.floorGlow){ctx.save();ctx.shadowColor=sc.floorGlow;ctx.shadowBlur=14;ctx.fillStyle=rgba(sc.floorGlow,.7);ctx.fillRect(0,gy+7*s,W,2);ctx.restore();}
-      if(sc.tufts){ctx.fillStyle=lip;for(var tx=go;tx<W+gw;tx+=18*s){ctx.beginPath();ctx.moveTo(tx,gy+6*s);ctx.lineTo(tx+4*s,gy-3*s-((tx*7|0)%5));ctx.lineTo(tx+8*s,gy+6*s);ctx.fill();}}}
+      var GT=groundTile(id,sc,s,gt,lip),gw=GT.width,go=-(cx%gw);if(go>0)go-=gw;for(var gx0=go;gx0<W;gx0+=gw)ctx.drawImage(GT,gx0,gy-GT._top);
+      if(sc.floorGlow){ctx.save();ctx.shadowColor=sc.floorGlow;ctx.shadowBlur=14;ctx.fillStyle=rgba(sc.floorGlow,.7);ctx.fillRect(0,gy+7*s,W,2);ctx.restore();}}
     /* NEW: world-locked ground detail strip (pebbles, tufts, flowers, crystals, embers…) so every floor reads as a real place */
     if(floorY<H+4&&sc.floor&&!sc._noDetail){var gs=groundStrip(id,sc,s),gw2=gs.width,go2=-((cx)%gw2);if(go2>0)go2-=gw2;for(var gx2=go2;gx2<W;gx2+=gw2)ctx.drawImage(gs,gx2,floorY-gs._top);}
     /* extras in front of layers + particles */

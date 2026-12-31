@@ -6,18 +6,20 @@
    Used by the Flea House (Zen) and by the Zen Sandbox objects.
    ===================================================================== */
 var Furni=(function(){
-  function hx(h){h=(h||'#888888').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var n=parseInt(h,16)||0;return [(n>>16)&255,(n>>8)&255,n&255];}
+  function hx(h){var m=/^rgba?\(([^)]+)\)/.exec(h||'');if(m)return m[1].split(',').slice(0,3).map(Number);if(/^hsl/.test(h||'')){var q=h.match(/[\d.]+/g).map(Number),S1=q[1]/100,L1=q[2]/100,k=function(n){n=(n+q[0]/30)%12;return Math.round(255*(L1-S1*Math.min(L1,1-L1)*Math.max(-1,Math.min(n-3,9-n,1))));};return [k(0),k(8),k(4)];}h=(h||'#888888').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var n=parseInt(h,16)||0;return [(n>>16)&255,(n>>8)&255,n&255];}
   function sh(h,f){var r=hx(h);r=r.map(function(v){return Math.round(f<0?v*(1+f):v+(255-v)*f);});return 'rgb('+r[0]+','+r[1]+','+r[2]+')';}
   function a(h,al){var r=hx(h);return 'rgba('+r[0]+','+r[1]+','+r[2]+','+al+')';}
   function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
   function lg(c,x0,y0,x1,y1,st){var g=c.createLinearGradient(x0,y0,x1,y1);st.forEach(function(s,i){g.addColorStop(s[0],s[1]);});return g;}
-  function box(c,x,y,w,h,r,col,o){o=o||{};c.fillStyle=lg(c,x,y,x,y+h,[[0,sh(col,.28)],[.5,col],[1,sh(col,-.32)]]);rr(c,x,y,w,h,r);c.fill();
-    if(o.gloss!==false){c.fillStyle='rgba(255,255,255,.22)';rr(c,x+w*.06,y+h*.08,w*.88,Math.max(2,h*.22),Math.min(r,h*.11));c.fill();}
-    c.strokeStyle=o.line||'rgba(255,255,255,.18)';c.lineWidth=1;rr(c,x+.5,y+.5,w-1,h-1,r);c.stroke();}
-  function shadow(c,x,y,w){c.save();var g=c.createRadialGradient(x+w/2,y,1,x+w/2,y,w*.55);g.addColorStop(0,'rgba(0,0,0,.38)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.ellipse(x+w/2,y,w*.55,5,0,0,7);c.fill();c.restore();}
-  function glow(c,x,y,r,col,al){var g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,a(col,al||.55));g.addColorStop(1,a(col,0));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
-  function leg(c,x,y,h,col){c.fillStyle=lg(c,x,y,x+4,y,[[0,sh(col,.2)],[1,sh(col,-.35)]]);rr(c,x,y,4,h,2);c.fill();}
-  function ball(c,x,y,r,col){var g=c.createRadialGradient(x-r*.4,y-r*.4,r*.1,x,y,r);g.addColorStop(0,sh(col,.6));g.addColorStop(.6,col);g.addColorStop(1,sh(col,-.4));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+  /* v3 look: clean colour, soft light from the top left, one darker outline in the item's own colour */
+  function box(c,x,y,w,h,r,col,o){o=o||{};c.fillStyle=lg(c,x,y,x+w*.25,y+h,[[0,sh(col,.24)],[.45,col],[1,sh(col,-.16)]]);rr(c,x,y,w,h,r);c.fill();
+    if(o.gloss!==false&&h>7){c.fillStyle='rgba(255,255,255,.3)';rr(c,x+Math.min(5,w*.08),y+Math.min(3,h*.1),w-Math.min(10,w*.16),Math.max(1.4,Math.min(3,h*.07)),2);c.fill();c.fillStyle='rgba(30,12,60,.1)';rr(c,x,y+h*.78,w,h*.22,Math.min(r,h*.11));c.fill();}
+    c.strokeStyle=o.line||edge(col);c.lineWidth=Math.max(.9,Math.min(1.7,Math.min(w,h)*.06));rr(c,x+.4,y+.4,w-.8,h-.8,r);c.stroke();}
+  function edge(col){return sh(col,-.48);}
+  function shadow(c,x,y,w){c.save();c.fillStyle='rgba(24,14,52,.2)';c.beginPath();c.ellipse(x+w/2,y,w*.5,3.4,0,0,7);c.fill();c.fillStyle='rgba(24,14,52,.16)';c.beginPath();c.ellipse(x+w/2,y,w*.38,2.2,0,0,7);c.fill();c.restore();}
+  function glow(c,x,y,r,col,al){var g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,a(col,(al||.55)*.8));g.addColorStop(.45,a(col,(al||.55)*.28));g.addColorStop(1,a(col,0));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+  function leg(c,x,y,h,col){c.fillStyle=sh(col,.12);rr(c,x,y,4.5,h,2);c.fill();c.strokeStyle=edge(col);c.lineWidth=.9;c.stroke();}
+  function ball(c,x,y,r,col){var g=c.createRadialGradient(x-r*.35,y-r*.45,r*.1,x,y,r*1.05);g.addColorStop(0,sh(col,.42));g.addColorStop(.55,col);g.addColorStop(1,sh(col,-.2));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();if(r>3){c.strokeStyle=edge(col);c.lineWidth=Math.min(1.5,r*.09);c.stroke();c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(x-r*.36,y-r*.46,r*.2,r*.12,-.6,0,7);c.fill();}}
 
   var D={}; /* each: function(c,x,y,w,h,o,col) */
   D.bed=function(c,x,y,w,h,o,col){var fy=y+h;shadow(c,x,fy,w);
@@ -82,9 +84,10 @@ var Furni=(function(){
   var CAT_SIZE={};
   return {draw:draw,has:function(t){return !!D[t];},types:Object.keys(D),def:DEF,thumb:thumb,sizes:CAT_SIZE,shade:sh,alpha:a,rr:rr,
     /* extension API (seasonal packs etc.) */
-    add:function(type,fn,defCol){D[type]=fn;if(defCol)DEF[type]=defCol;},
+    add:function(type,fn,defCol){D[type]=fn;if(this.types.indexOf(type)<0)this.types.push(type);if(defCol)DEF[type]=defCol;},
     h:{box:box,ball:ball,shadow:shadow,glow:glow,leg:leg,lg:lg,rr:rr,sh:sh,a:a}};
 })();
+window.Furni=Furni;
 /* ---- Zen Sandbox: route matching object types through the new art ---- */
 (function(){
   var SWAP={couch:1,lamp:1,plant:1,tv:1,chair:1,table:1,bed:1,rug:1,bookshelf:1,fridge:1,piano:1,clock:1,mirror:1,fireplace:1,crate:1,gift:1,mushroom:1};

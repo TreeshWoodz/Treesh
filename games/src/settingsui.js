@@ -22,10 +22,11 @@ var FreaGameplay=(function(){
   var STR={soft:.66,normal:.82,super:1},SENS={low:240,normal:175,high:120};
   function dragLen(){var sc=Math.max(.62,Math.min(1,Math.min(innerWidth,innerHeight)/820));return (SENS[C.sens]||175)*sc;}
   function strength(){return STR[C.jump]||.82;}
-  getLaunchVec=function(){var px=player.cx-camera.x,py=player.cy-camera.y,dx=aim.x-px,dy=aim.y-py,d=Math.hypot(dx,dy),md=dragLen(),dead=6;MAX_DRAG=md;
+  /* pull is measured from where the finger went down, so a drag works from anywhere on screen */
+  getLaunchVec=function(){var dx=aim.x-aim.sx,dy=aim.y-aim.sy,d=Math.hypot(dx,dy),md=dragLen(),dead=6;MAX_DRAG=md;
     var u=Math.max(0,Math.min(1,(d-dead)/(md-dead))),sp=PLAYER_MAX*strength()*Math.pow(u,1.4),nx=d>0?dx/d:0,ny=d>0?dy/d:0;
     var v={vx:-nx*sp,vy:-ny*sp,pow:u};if(C.fling==='forward'){v.vx=-v.vx;v.vy=-v.vy;}return v;};
-  return {feel:function(){return {strength:strength(),drag:dragLen(),sens:C.sens,jump:C.jump,max:PLAYER_MAX};},testVec:function(dx,dy){var ox=aim.x,oy=aim.y;aim.x=player.cx-camera.x+dx;aim.y=player.cy-camera.y+dy;var v=getLaunchVec();aim.x=ox;aim.y=oy;return v;},get:get,set:set,apply:apply,puRate:function(){return C.pu==='off'?0:C.pu==='lots'?0.5:C.pu==='few'?1.8:1;},defaults:D};
+  return {feel:function(){return {strength:strength(),drag:dragLen(),sens:C.sens,jump:C.jump,max:PLAYER_MAX};},testVec:function(dx,dy){var o=[aim.x,aim.y,aim.sx,aim.sy];aim.sx=aim.sy=0;aim.x=dx;aim.y=dy;var v=getLaunchVec();aim.x=o[0];aim.y=o[1];aim.sx=o[2];aim.sy=o[3];return v;},get:get,set:set,apply:apply,puRate:function(){return C.pu==='off'?0:C.pu==='lots'?0.5:C.pu==='few'?1.8:1;},defaults:D};
 })();
 window.FreaGameplay=FreaGameplay;
 

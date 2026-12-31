@@ -3,7 +3,7 @@ var FreaZenBuild=(function(){
   function el(id){return document.getElementById(id);}
   var q='';
   function head(){var d=el('zen-dock');if(!d||d.querySelector('.zb-head'))return;var h=document.createElement('div');h.className='zb-head';
-    h.innerHTML='<div class="zb-title"><b>BUILD</b><small>Tap an item · it drops in front of you</small></div><span class="zb-count" data-testid="zen-build-object-count">0 objects</span><button class="zb-min" data-testid="zen-build-minimise" aria-label="Hide build panel">\u2715</button>';
+    h.innerHTML='<div class="zb-title"><b>Zen Studio</b><small>Build, shape and play</small></div><span class="zb-count" data-testid="zen-build-object-count">0 objects</span><button class="zb-min" data-testid="zen-build-minimise" aria-label="Hide build panel">\u2715</button>';
     var s=document.createElement('input');s.className='zb-search';s.type='search';s.placeholder='Search items\u2026';s.setAttribute('data-testid','zen-build-search');s.setAttribute('aria-label','Search build items');
     var row=document.createElement('div');row.className='zb-head';row.appendChild(s);
     d.insertBefore(row,d.firstChild);d.insertBefore(h,d.firstChild);

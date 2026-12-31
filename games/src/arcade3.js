@@ -133,7 +133,7 @@ var FreaArcade3=(function(){
   var CARDS={layout:'box',maxAi:3,
     bounds:function(bw,bh){return [bw,bh];},
     build:function(){return true;},
-    setup:function(){var hs=+(G('cards','hand')||7);K={rules:{stack:(G('cards','stack')||'on')!=='off',seven:G('cards','seven')==='on',zero:G('cards','zero')==='on'},deck:deck(),pile:[],hands:[],seats:fleas.slice(0,4),turn:0,dir:1,color:0,stack:0,stackV:null,busy:false,said:{},msg:'',anim:[],over:false,t0:performance.now()};
+    setup:function(){var hs=+(G('cards','hand')||7);K={rules:{stack:(G('cards','stack')||'on')!=='off',seven:(G('cards','seven')||'on')!=='off',zero:G('cards','zero')==='on'},deck:deck(),pile:[],hands:[],seats:fleas.slice(0,4),turn:0,dir:1,color:0,stack:0,stackV:null,busy:false,said:{},msg:'',anim:[],over:false,t0:performance.now()};
       K.seats.forEach(function(f){f.hidden=true;K.hands.push([]);});fleas.slice(4).forEach(function(f){f.hidden=true;});
       for(var n=0;n<hs;n++)K.hands.forEach(function(h){h.push(K.deck.pop());});var first;do{first=K.deck.pop();if(first.c===-1)K.deck.unshift(first);}while(first.c===-1);K.pile.push(first);K.color=first.c;
       K.turn=Math.random()*K.seats.length|0;mount();say(nm(K.seats[K.turn])+' start'+(K.seats[K.turn].isP?'':'s')+'!');setT('Cards',hs);setTimeout(function(){next(true);},60);},

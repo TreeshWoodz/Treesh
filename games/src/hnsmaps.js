@@ -17,7 +17,7 @@ var FreaHnsMaps=(function(){
     toyroom:{name:'Toy Room',ico:'🧸',big:['bed','beanbag','arcade','trampoline','teddy','blocks','easel'],small:['gift','blocks','ball','teddy','fishbowl']},
     library:{name:'Grand Library',ico:'📚',big:['bookshelf','desk','armchair','floorlamp','clock','globe','table','chair'],small:['bookstack','lamp','globe','candle','plant']}
   };
-  var KEYS=Object.keys(TH);
+  var KEYS=[];
   /* sizes in world px (a flea is ~26 x 24) */
   var SZ={couch:[112,48],armchair:[56,54],bookshelf:[64,104],floorlamp:[28,88],clock:[34,96],piano:[100,70],bigplant:[48,82],dresser:[74,58],table:[78,42],chair:[34,54],mirror:[42,84],fireplace:[96,84],
     lamp:[22,34],plant:[30,40],vase:[20,32],candelabra:[30,38],bookstack:[30,26],fishbowl:[28,26],gift:[30,30],sheetchair:[58,62],coffin:[44,100],cauldron:[56,46],pumpkin:[30,26],skull:[22,20],candle:[12,26],
@@ -270,6 +270,6 @@ var FreaHnsMaps=(function(){
     paint();d.addEventListener('click',function(e){var b=e.target.closest('[data-hm]');if(!b)return;setPref(b.dataset.hm);paint();});host.parentNode.insertBefore(d,host.nextSibling);d.style.display=host.style.display;}
   var _sync=syncSettingsUI;syncSettingsUI=function(){var r=_sync.apply(this,arguments);row();var m=document.getElementById('hns-map-row');if(m)m.style.display=gameMode==='hns'?'':'none';return r;};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',row);else row();
-  return {themes:TH,current:function(){return cur;},set:setPref,pref:pref,sizes:SZ};
+  return {themes:TH,art:C,keys:KEYS,current:function(){return cur;},set:setPref,pref:pref,sizes:SZ};
 })();
 window.FreaHnsMaps=FreaHnsMaps;

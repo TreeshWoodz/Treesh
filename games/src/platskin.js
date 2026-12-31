@@ -42,6 +42,9 @@ var FreaSkin=(function(){
     cyber:{t:'neon',b:['#160c2e','#0a0618'],nc:'#2de2ff'},neon:{t:'neon',b:['#1a0a30','#0a0618'],nc:'#ff3db5'},
     space:{t:'rock',b:['#70707e','#3a3a48'],top:'tech',tc:['#9b6bff','#2de2ff']},
     living:{t:'wood',b:['#dca474','#a86a40'],top:'polish',tc:['#f6d0a8','#c88a5a']},
+    /* Frea World lands */
+    xccitia:{t:'neon',b:['#1a0a30','#0a0618'],nc:'#ff3db5'},zandland:{t:'sand',b:['#e8a864','#a8683a'],top:'strata',tc:['#f6c88a','#c47a44']},mazi:{t:'brick',b:['#7a8a62','#46543a'],mo:'#2c3824',top:'moss',tc:['#8ae05a','#3f9a2a']},
+    yana:{t:'ice',b:['#c4e8ff','#7aa8d8'],top:'snow',tc:['#ffffff','#dcecff']},lucille:{t:'cloud',b:['#ffffff','#ffd6e8']},muma:{t:'wood',b:['#c98a54','#8a5630'],top:'shell',tc:['#fff4d0','#e8c88a']},
     clouds:{t:'cloud',b:['#ffffff','#d6e4ff']},lagoon:{t:'bamboo',b:['#a6d872','#5a9a3a']}};
   function mat(id){return M[id]||M.meadow;}
   function rng(seed){var s=seed>>>0||1;return function(){s^=s<<13;s^=s>>>17;s^=s<<5;return ((s>>>0)%10000)/10000;};}
@@ -116,8 +119,8 @@ var FreaSkin=(function(){
     if(this.deco||this.wall||this._dirt||this.kind==='dirt'||isBound(this))return _pd.apply(this,arguments);
     if(this.bx+this.bw<cx-PAD||this.bx>cx+W+PAD||this.by+this.bh<cy-PAD||this.by>cy+H+PAD)return;
     if(plat==='basic'){basic(this,cx,cy);return;}
-    if(this.matBase||(this.ptype&&this.ptype!=='normal'))return _pd.apply(this,arguments);
-    var s=skin(this,sceneNow());ctx.save();ctx.translate(this.cenx-cx,this.ceny-cy);if(this.kind!=='rect'&&this.spinA!==s.a0)ctx.rotate((this.spinA||0)-s.a0);
+    var fwl=this._fw&&window.__fwLand&&M[window.__fwLand]?window.__fwLand:'';if((this.matBase&&!fwl)||(this.ptype&&this.ptype!=='normal'))return _pd.apply(this,arguments);
+    var s=skin(this,fwl||sceneNow());ctx.save();ctx.translate(this.cenx-cx,this.ceny-cy);if(this.kind!=='rect'&&this.spinA!==s.a0)ctx.rotate((this.spinA||0)-s.a0);
     ctx.drawImage(s.cv,-s.ox,-s.oy,s.cw,s.ch);ctx.restore();
     if(this.mv){ctx.save();ctx.globalAlpha=.5;ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(this.cenx-cx,this.ceny-cy,2.5,0,7);ctx.fill();ctx.restore();}};
   /* ---------- basic (blank) background ---------- */

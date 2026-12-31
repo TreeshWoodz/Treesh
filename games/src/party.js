@@ -58,7 +58,7 @@ var Party=(function(){
   function saveOrig(){ORIG={configAi:configAi,matchTime:matchTime,seekTime:seekTime,hide:HNS_HIDE_MS,hoops:Object.assign({},HOOPS_CFG),mode:gameMode,round:window.FreaModes?FreaModes.round():60};}
   function restore(){if(!ORIG)return;configAi=ORIG.configAi;matchTime=ORIG.matchTime;seekTime=ORIG.seekTime;HNS_HIDE_MS=ORIG.hide;Object.assign(HOOPS_CFG,ORIG.hoops);if(window.FreaModes)FreaModes.setRound(ORIG.round);gameMode=ORIG.mode;ORIG=null;}
   function override(m){configAi=P.rivals;matchTime=60;if(window.FreaModes)FreaModes.setRound(50);
-    if(m==='hns'){seekTime=60;HNS_HIDE_MS=12000;}else if(ORIG){seekTime=ORIG.seekTime;HNS_HIDE_MS=ORIG.hide;}
+    if(m==='hns'){seekTime=30;}else if(ORIG){seekTime=ORIG.seekTime;HNS_HIDE_MS=ORIG.hide;}
     if(m==='hoops'){HOOPS_CFG.teamSize=0;HOOPS_CFG.ball=0;HOOPS_CFG.time=45;}}
 
   /* ---------------- run ---------------- */

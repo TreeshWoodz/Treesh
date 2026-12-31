@@ -432,3 +432,18 @@ Status: In Progress
 - freaworld.js/.css: Zen chooser card "Frea World" → world map (6 islands, pins, land card, passport). Lands: Xccitia (neon city, dance floor), Zandland (desert, sandstorms, relic digs), Mazi (jungle temple, showers, bouncy mushrooms, fruit), Yana (snow village, icy ledges, snowball fights F key), Lucille (sky gardens, low gravity, balloon lifts, lanterns), Muma (lagoon, tides/swimming, lighthouse, shells). 3 gems/land, 3 stamps/land (visit/activity/gems) saved in localStorage frea_world_v1. Edge signposts + travel prompt to neighbouring lands. API: FreaWorld.open/go/state/leave
 - settingsui.js: Fling Strength (Gentle/Normal/Strong; normal = .82 of old max) + Fling Sensitivity (Low/Normal/High drag length 240/175/120 scaled to screen) with ease-in power curve + 6px dead zone. FreaGameplay.testVec/feel
 - zenplay.js: perform() — flea hops to object (2 tries), faces it, runs action, verb-matched gesture if action had none, reach sparkles, object bounce, emote pop; generic Move buttons also gesture. Frea World activities animate the flea (dig stomp, cheer, wiggle, heart, bow, karate throw, wave on travel)
+
+## Phase N+4 — Hide & Seek 3, Settings 3, Dressing Room shop (Status: IN PROGRESS)
+- DONE: hns3.js life-size worlds (house, haunted, school, market, park, beach, forest, farm), 30s seek clock, moving hiders, limited tools (Point/Reveal/+10s, Decoy/Swap/Escape). Null seek-target crash fixed; 10-setup sweep clean
+- DONE: touch.js contact choreography (action-state checks only; visual pass across all items still due)
+- TODO: verify eyes draw above arms + antennae (Studio + gameplay)
+- TODO: settings redesign (declutter, all variants, desktop + mobile)
+- TODO: shop -> full-screen Frea dressing room matching the Character Studio, live try-on, purchases persist
+
+## Phase N+5 — Zen Mode 3.0 (Status: IN PROGRESS)
+- Orb powers, 30s each: golden = healthier, more agile, swifter. Burning = contact turns other freas to ash, they respawn elsewhere after 10s
+- Zen orbs must match the orbs of their respective modes
+- Build houses for freas in the sandbox; change environment (sky, time, weather, ground)
+- More activities across Sandbox, Flea House and Frea World
+- Redraw every Zen item and global item; redesign all Zen UI
+- Then: testing agent over all of N+4 and N+5

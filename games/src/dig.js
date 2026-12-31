@@ -34,7 +34,7 @@ var FreaDig=(function(){
     var nb=Math.round(cols*rows/260);for(var b=0;b<nb;b++){var bc=2+Math.random()*(cols-4)|0,br=4+Math.random()*(rows-6)|0,rad=Math.random()<0.6?1:1.6;
       for(var rr=-2;rr<=2;rr++)for(var cc=-2;cc<=2;cc++){if(Math.hypot(rr,cc)>rad)continue;var R=br+rr,Cc=bc+cc;if(R<3||R>=rows||Cc<0||Cc>=cols)continue;this.t[R*cols+Cc]=4;this.hp[R*cols+Cc]=HP[4];}}
     this.off=document.createElement('canvas');this.off.width=this.gw;this.off.height=this.gh;this.oc=this.off.getContext('2d');this.redrawAll();}
-  var DP=Dirt.prototype;
+  var DP=Dirt.prototype;window.DirtPlatform=Dirt;
   DP.update=function(){this.pdx=0;this.pdy=0;this.drot=0;};
   DP._shift=function(){};DP._rotate=function(){};DP._computeBBox=function(){};
   DP.topPoint=function(){return {x:this.gx+this.gw/2,y:this.gy};};

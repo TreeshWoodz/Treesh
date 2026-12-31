@@ -123,7 +123,7 @@ var FreaWorld=(function(){
 
   function go(k,from){if(!LANDS[k])return false;closeMap();var prevEnv=null;try{prevEnv=localStorage.getItem('frea_zenenv');}catch(e){}if(!FW.land)FW.prevEnv=prevEnv;
     splash(LANDS[k],function(){FW.land=k;window.__fwLand=k;try{setMode('zen');}catch(e){}window.__zenSandbox=true;try{FreaArenas.start('zen','fw_'+k);}catch(e){console.warn('fw start',e);}finally{window.__zenSandbox=false;}
-      setupRuntime();document.body.classList.add('fw-on');var dk=document.getElementById('zen-dock');if(dk)dk.classList.add('collapsed');mountHud();
+      setupRuntime();document.body.classList.add('fw-on');var dk=document.getElementById('zen-dock');if(dk)dk.classList.add('collapsed');dockOpen=false;var zf=document.getElementById('zen-fab');if(zf)zf.classList.remove('open');mountHud();
       if(from){var fromLeft=ORDER.indexOf(from)===(ORDER.indexOf(k)+1)%ORDER.length;if(player){player.x=fromLeft?WORLD_W-260:200;}}
       try{flash(LANDS[k].name+' · '+LANDS[k].climate.l,LANDS[k].col);}catch(e){}});return true;}
   function leave(){if(!FW.land)return;FW.land=null;window.__fwLand=null;document.body.classList.remove('fw-on');unmountHud();try{if(FW.prevEnv)localStorage.setItem('frea_zenenv',FW.prevEnv);}catch(e){}}
@@ -292,7 +292,7 @@ var FreaWorld=(function(){
   /* ---------- passport ---------- */
   function openPass(){var o=document.getElementById('fw-pass');if(o)o.remove();o=document.createElement('div');o.id='fw-pass';o.setAttribute('data-testid','fw-passport');
     o.innerHTML='<div class="fwp-card"><div class="fwp-head"><div><b>FREA WORLD PASSPORT</b><small>'+totalStamps()+' / 18 stamps collected</small></div><button class="fwm-x" data-testid="fw-passport-close" aria-label="Close passport">✕</button></div><div class="fwp-grid">'+
-      ORDER.map(function(k){var d=LANDS[k],s=D.s[k]||{};return '<div class="fwp-land" style="--fw:'+d.col+'" data-testid="fw-pass-'+k+'"><div class="fwp-n"><i>'+ICON[k]+'</i><b>'+d.name+'</b><small>'+d.climate.t+'</small></div><div class="fwp-st"><span class="'+(s.visit?'got':'')+'" title="Visit">📍</span><span class="'+(s.act?'got':'')+'" title="'+d.act.n+'">'+d.act.i+'</span><span class="'+(s.gems?'got':'')+'" title="All gems">💎</span></div><small class="fwp-p">'+d.act.n+' '+Math.min(D.a[k]||0,d.act.goal)+'/'+d.act.goal+' · Gems '+gemsOf(k)+'/3</small></div>';}).join('')+'</div></div>';
+      ORDER.map(function(k){var d=LANDS[k],s=D.s[k]||{};return '<div class="fwp-land" style="--fw:'+d.col+'" data-testid="fw-pass-'+k+'"><div class="fwp-n"><i>'+ICON[k]+'</i><b>'+d.name+'</b><small>'+d.climate.t+'</small></div><div class="fwp-st"><span class="'+(s.visit?'got':'')+'" title="Visit">📍</span><span class="'+(s.act?'got':'')+'" title="'+d.act.n+'">'+d.act.i+'</span><span class="'+(s.gems?'got':'')+'" title="All gems">💎</span></div><small class="fwp-p">'+d.act.n+' '+Math.min(D.a[k]||0,d.act.goal)+'/'+d.act.goal+' · Gems '+gemsOf(k)+'/'+GEMN+'</small></div>';}).join('')+'</div></div>';
     document.body.appendChild(o);o.addEventListener('pointerdown',function(e){e.stopPropagation();});o.querySelector('.fwm-x').onclick=function(){o.remove();};o.onclick=function(e){if(e.target===o)o.remove();};}
 
   /* ---------- Zen chooser entry card ---------- */

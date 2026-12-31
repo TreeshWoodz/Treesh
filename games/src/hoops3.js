@@ -73,12 +73,13 @@ var FreaHoops3=(function(){
     ctx.fillStyle=S.board==='wood'?'#3a2a1a':'#4a5068';ctx.beginPath();ctx.moveTo(x-r*.28,y+r*.02);ctx.lineTo(x+r*.28,y+r*.02);ctx.lineTo(x+r*.16,y+r*.28);ctx.lineTo(x-r*.16,y+r*.28);ctx.closePath();ctx.fill();
     return {bx:bx,by:by,bw:bw,bh:bh};}
   function net(h,camX,camY,S,blur){if(!h.net)return;var nc=h.bad?'rgba(255,130,130,':S.net;ctx.lineCap='round';
-    for(var s=0;s<h.net.length-1;s++){var A=h.net[s],B=h.net[s+1];for(var k=0;k<NET_SEGS;k++){var al=(.85-k*.1).toFixed(2);ctx.strokeStyle=nc+al+')';ctx.lineWidth=S.netW*(1-k*.08);
-        if(S.chain){ctx.setLineDash([2.4,1.6]);}
-        ctx.beginPath();ctx.moveTo(A[k].x-camX,A[k].y-camY);ctx.lineTo(B[k+1].x-camX,B[k+1].y-camY);ctx.stroke();ctx.beginPath();ctx.moveTo(B[k].x-camX,B[k].y-camY);ctx.lineTo(A[k+1].x-camX,A[k+1].y-camY);ctx.stroke();ctx.setLineDash([]);}}
+    if(S.chain)ctx.setLineDash([2.4,1.6]);
+    for(var k=0;k<NET_SEGS;k++){ctx.strokeStyle=nc+(.85-k*.1).toFixed(2)+')';ctx.lineWidth=S.netW*(1-k*.08);ctx.beginPath();
+      for(var s=0;s<h.net.length-1;s++){var A=h.net[s],B=h.net[s+1];ctx.moveTo(A[k].x-camX,A[k].y-camY);ctx.lineTo(B[k+1].x-camX,B[k+1].y-camY);ctx.moveTo(B[k].x-camX,B[k].y-camY);ctx.lineTo(A[k+1].x-camX,A[k+1].y-camY);}ctx.stroke();}
+    if(S.chain)ctx.setLineDash([]);
     ctx.strokeStyle=nc+'.5)';ctx.lineWidth=S.netW;ctx.beginPath();for(var s3=0;s3<h.net.length;s3++){var nn=h.net[s3][NET_SEGS];if(!s3)ctx.moveTo(nn.x-camX,nn.y-camY);else ctx.lineTo(nn.x-camX,nn.y-camY);}ctx.stroke();
     /* net hooks under the rim */
-    ctx.fillStyle=nc+'.9)';for(var s4=0;s4<h.net.length;s4++){var a=h.net[s4][0];ctx.beginPath();ctx.arc(a.x-camX,a.y-camY+1,1.3,0,TAU);ctx.fill();}}
+    ctx.fillStyle=nc+'.9)';ctx.beginPath();for(var s4=0;s4<h.net.length;s4++){var a=h.net[s4][0];ctx.moveTo(a.x-camX+1.3,a.y-camY+1);ctx.arc(a.x-camX,a.y-camY+1,1.3,0,TAU);}ctx.fill();}
   drawHoops=function(camX,camY){var S=style(),blur=perfMode?0:1;
     for(var i=0;i<hoops.length;i++){var h=hoops[i],x=h.x-camX,y=h.y-camY,r=h.r,RC=h.bad?'#ff3b3b':rimCol(S);ctx.save();ctx.lineJoin='round';
       var b=board(h,x,y,r,h.bad?STY.neon:S,blur);if(h.bad){ctx.strokeStyle='#ff3b3b';ctx.lineWidth=2.6;ctx.shadowColor='#ff3b3b';ctx.shadowBlur=blur*14;rr(b.bx,b.by,b.bw,b.bh,10);ctx.stroke();ctx.shadowBlur=0;}

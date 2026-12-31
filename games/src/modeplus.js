@@ -170,6 +170,7 @@ var FreaPlus=(function(){
         if(hnsSeeker&&!hnsSeeker.isP&&Math.hypot(hnsSeeker.cx-c.x,hnsSeeker.cy-c.y)<520&&Math.random()<0.5)hnsSeeker._seekTarget={p:pr};}
       alert('TAUNT! −3s','#ff3db5','The seeker might have heard that');}}
   function abilityState(){if(gameMode!=='hns'||!player||STATE!=='play')return null;var t=T();
+    return null;
     if(hnsSeeker===player)return {id:'radar',label:'Radar',key:'Q',ready:hnsPhase==='seek'&&t>=R.radarCD,cd:Math.max(0,R.radarCD-t),max:12000,col:'#ffd23d'};
     if(hnsPhase==='seek'&&player.hidden)return {id:'taunt',label:'Taunt',key:'Q',ready:t>=R.tauntCD,cd:Math.max(0,R.tauntCD-t),max:8000,col:'#ff3db5'};return null;}
   document.addEventListener('keydown',function(e){if(e.code==='KeyQ')hnsAbility();});
