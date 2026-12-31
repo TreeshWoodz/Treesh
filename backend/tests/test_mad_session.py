@@ -37,8 +37,7 @@ def test_session_initial_signed_out(anon):
     r = anon.get(f"{GH}/session")
     assert r.status_code == 200
     d = r.json()
-    assert d["signedIn"] is False
-    assert d["repo"] == REPO
+    assert d == {"signedIn": False}
 
 
 def test_session_wrong_passcode(anon):

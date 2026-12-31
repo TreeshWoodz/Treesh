@@ -1,0 +1,36 @@
+{
+  "summary": "Tested the new M.A.D. accounts + applications + isolation surface (backend) and did a focused frontend smoke on the signed-out gate and applicant signup/home on mobile 390x844 and desktop 1440x800. Backend: created /app/backend/tests/test_mad_accounts_apps.py (40 tests) covering signup/login/forgot/confirm/token/password, artist and model apply flows (new/edit/withdraw/delete/upload with real PNG bytes), the two-applicant isolation matrix (A cannot PUT/DELETE/withdraw B's form -> 404), applicant 403 on /repo, /activity, /imagekit-auth, /cloudinary-sign, /alert-test, /link-report, /icon-admin, /apply-admin, anonymous 401 on same, and admin flows (list, decline-with-note visible to applicant, stale-review 409). All 40 pass in isolation on the preview URL. Also fixed one stale assertion in test_mad_session.py that still expected the old signed-out body (repo field); the new body is exactly {signedIn: false}. Frontend smoke: gate renders clean on desktop (1440x800) and mobile (390x844); no admin words (admin, passcode, github, netlify, team, pull request, settings) appear in visible innerText; ?signin=denied&why=x shows no toast; Ctrl+K opens no palette/dialog; GET /api/github/session returns exactly {signedIn: false}. After signup, the applicant home shows the two apply buttons and a Sign out, and open-review-btn exists in DOM but is hidden (0x0, offsetParent null) so no admin control reaches the applicant. Artist form opens as 'Step 1 of 4 — Your photos' with photo/banner upload tiles and 'Paste a photo link instead'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Artist form Step 1 Next without a photo", "issue": "Clicking apply-next-btn on step 1 with no photo uploaded and no link pasted did not show any inline error; the client advances. Backend will still reject on submit, but step-level validation is missing for 'photo required'. Repro: signup, Apply as music artist, click Next.", "selector": "[data-testid=apply-next-btn]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_mad_accounts_apps.py",
+    "/app/backend/tests/test_mad_session.py",
+    "/app/test_reports/pytest/accounts_apps.xml"
+  ],
+  "action_items": [
+    "Optional: add step-level validation on the artist form step 1 so Next shows an error when no photo is attached (backend already returns 400 'Add a profile photo.')."
+  ],
+  "critical_code_review_comments": [
+    "server.py now 1053 lines; the accounts+applications block is tidy, but clean_form and the admin dispatcher in /apply-admin are both doing a lot — consider splitting approve/decline/start/release into named handlers.",
+    "songcoder.html is still one 6572-line file; the new signed-out gate, applicant home and apply drawers should eventually live in their own module.",
+    "The 'open-review-btn' admin element is rendered into the DOM for applicants (just hidden by CSS). Prefer conditional rendering so it isn't in the DOM at all for non-admin sessions — hardens against CSS regressions exposing admin controls.",
+    "clean_form's measurement loop uses round(float(meas[k]), 1) but silently drops non-numeric values; a validation error would be clearer for applicants."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_mad_accounts_apps.py (new)",
+    "/app/backend/tests/test_mad_session.py (fixed stale signed-out body assertion)"
+  ],
+  "success_rate": {"backend": "100% (40/40 new accounts+apps tests; pre-existing cross-module reset pollution in older suites is unchanged and unrelated)", "frontend": "smoke-only (signed-out gate + applicant home + artist form open) — all checks pass except the Step 1 photo-required validation above"},
+  "test_credentials": "Passcode TreeshMAD-test-2026; fresh applicant accounts created per test (TEST_appA_<rand>@example.com etc., all prefixed TEST_).",
+  "seed_data_creation": "Each backend test creates its own uuid-suffixed applicant account via POST /api/github/account/signup; mock state is reset once per test session via POST /api/mockgh/reset. No real users touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run `REACT_APP_BACKEND_URL=... pytest /app/backend/tests/test_mad_accounts_apps.py -v` for the accounts/applications suite in isolation (40 tests, ~11s). Running the full /app/backend/tests folder together has pre-existing failures caused by shared /api/mockgh/reset across modules under xdist loadscope; those are long-standing and not caused by this iteration. Frontend testids verified: gate-tab-signin/signup, gate-name-input, gate-email-input, gate-password-input, gate-signup-btn, gate-signout-btn, gate-account-name, gate-account-email, gate-home-title, gate-claim-btn, apply-artist-btn, apply-model-btn, apply-close-btn, apply-step-count, apply-step-photos, apply-photo-upload-btn, apply-bg-upload-btn, apply-photo-link-btn, apply-bgPos-input, apply-bgPosMobile-input, apply-next-btn. Admin element open-review-btn is in DOM but 0x0/hidden for applicants (not a leak). apply-name-input is on a later step than step 1 (photos first).",
+  "rca of the issue": "N/A — no customer_case was attached."
+}

@@ -287,6 +287,9 @@ async def reset():
     for d in (ACCOUNTS, APPS, LIMITS):
         d.clear()
     ACTIVITY.clear()
+    MOD_LOG.clear()
+    MOD_USERS.clear()
+    MOD_USERS.update(mod_seed())
     OAUTH["on"] = True
     return {"ok": True}
 
@@ -486,6 +489,7 @@ async def oauth_callback(request: Request):
 
 @api.delete("/github/session")
 async def session_delete(response: Response):
+    response.delete_cookie("mad_staff", path="/api/github")
     set_cookie(response, "", 0)
     return {"signedIn": False, "repo": REPO}
 
@@ -1032,6 +1036,93 @@ async def apply_admin_post(request: Request):
     if a["type"] == "artist":
         ICONS["approved"][uid] = {"uid": uid, "name": a["data"]["name"], "email": a["who"]["email"], "artistId": page_id, "approvedAt": now_ms()}
     return {"ok": True}
+
+
+# ---------- mock of the treesh.app staff tools (production: Supabase staff_* functions) ----------
+STAFF_COOKIE = "mad_staff"
+MOD_LOG = []
+
+
+def mod_uid(n):
+    return f"00000000-0000-4000-8000-{n:012d}"
+
+
+def mod_seed():
+    people = [("savionce", "SAVIONCE", "admin"), ("modmia", "Mia", "moderator"), ("jordanfan", "Jordan Fan", "user"), ("loudleo", "Leo", "user"), ("quietkay", "Kay", "user")]
+    return {mod_uid(i): {"id": mod_uid(i), "username": u, "display_name": n, "bio": "Listening on Treesh.", "avatar_url": f"https://picsum.photos/seed/{u}/200", "banner_url": None, "role": r,
+                         "verified": i == 0, "verified_icon": None, "banned_until": None, "ban_reason": None, "muted_until": None, "mute_reason": None, "limits": None, "starlites": 100} for i, (u, n, r) in enumerate(people)}
+
+
+MOD_USERS = mod_seed()
+
+
+@api.post("/github/mod-login")
+async def mod_login(request: Request, response: Response):
+    require_admin(request)
+    b = await body_json(request)
+    if b.get("email") != "sav@example.com" or b.get("password") != "staffpass1":
+        raise GhError(400, "That email and password don’t match.", "login")
+    response.set_cookie(STAFF_COOKIE, "mock-savionce", path="/api/github", max_age=3600, httponly=True, secure=True, samesite="strict")
+    return {"ok": True}
+
+
+@api.post("/github/mod")
+async def mod_call(request: Request):
+    require_admin(request)
+    b = await body_json(request)
+    fn, a = b.get("fn"), b.get("args") or {}
+    if (b.get("access_token") or request.cookies.get(STAFF_COOKIE)) != "mock-savionce":
+        raise GhError(403, "Connect your Treesh staff account first.", "staff_signin")
+    rows = [{**u, "suspended": bool(u["banned_until"])} for u in MOD_USERS.values()]
+    q = str(a.get("q") or "").lower().lstrip("@")
+    hits = [u for u in rows if q in u["username"] or q in u["display_name"].lower()]
+    if fn == "staff_users":
+        return {"data": {"rows": hits, "total": len(hits)}}
+    if fn == "search_users":
+        return {"data": hits}
+    if fn == "staff_log":
+        return {"data": MOD_LOG}
+    if fn == "staff_list":
+        test = {"suspended": lambda u: u["banned_until"], "muted": lambda u: u["muted_until"], "staff": lambda u: u["role"] != "user", "verified": lambda u: u["verified"]}[a["kind"]]
+        return {"data": [u for u in rows if test(u)]}
+    if fn == "get_user_profile":
+        u = next((x for x in rows if x["username"] == a.get("uname")), None)
+        return {"data": u and {**u, "mod": {"viewer_role": "admin", "live": u, **{k: u[k] for k in ("banned_until", "ban_reason", "muted_until", "mute_reason")}}}}
+    u = MOD_USERS.get(a.get("target"))
+    if not u:
+        raise GhError(400, "Pick a person first.", "form")
+    if fn == "staff_get_limits":
+        return {"data": u["limits"]}
+    act = "edit"
+    if fn == "staff_set_ban":
+        u.update(banned_until=a["until"], ban_reason=a["reason"])
+        act = "ban" if a["until"] else "unban"
+    elif fn == "staff_set_mute":
+        u.update(muted_until=a["until"], mute_reason=a["reason"])
+        act = "mute" if a["until"] else "unmute"
+    elif fn == "staff_set_limits":
+        u["limits"] = a["lims"]
+    elif fn == "staff_edit_profile":
+        u.update({k: v for k, v in a["changes"].items() if k in ("display_name", "username", "bio")})
+        if a["changes"].get("remove_avatar"):
+            u["avatar_url"] = None
+    elif fn == "staff_set_verified":
+        u.update(verified=a["on_off"], verified_icon=a["icon"])
+        act = "verify" if a["on_off"] else "unverify"
+    elif fn == "staff_set_role":
+        act = {"moderator": "make_mod", "admin": "make_admin", "user": "remove_mod"}[a["new_role"]]
+        u["role"] = a["new_role"]
+    elif fn == "staff_set_starlites":
+        u["starlites"] = a["amount"] + (u["starlites"] if a["mode"] == "add" else 0)
+    elif fn == "staff_set_joined":
+        u["joined"] = a["joined_ms"]
+    elif fn == "staff_delete_user":
+        MOD_USERS.pop(u["id"])
+        act = "delete"
+    else:
+        raise GhError(400, "Unknown tool.", "form")
+    MOD_LOG.insert(0, {"action": act, "actor_username": "savionce", "target_username": u["username"], "detail": {k: a[k] for k in ("until", "reason") if a.get(k)}, "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+    return {"data": True}
 
 
 @api.api_route("/github/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])

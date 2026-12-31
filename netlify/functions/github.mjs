@@ -122,7 +122,7 @@ async function session(req, context, method){
     if (s.role === 'applicant') return json(200, { signedIn: true, role: 'applicant', login: s.login, account: s.email, uid: s.uid, expires: s.exp });
     return json(200, { uid: (s && s.uid) || null, accounts: accountsReady(), account: s && s.role === 'applicant' ? s.email : null, signedIn: !!s, expires: s ? s.exp : null, login: (s && s.login) || null, role: (s && s.role) || (s ? 'admin' : null), artistId: (s && s.artistId) || null, repo: REPO, activity: !!blobs(), oauth: oauthReady(), email: s && !s.role && emailReady() ? maskEmail(alertTo()) : null, version: MAD_VERSION, features: { email: emailReady(), imagekit: !!((process.env.IMAGEKIT_PUBLIC_KEY || '').trim() && (process.env.IMAGEKIT_PRIVATE_KEY || '').trim()), icons: !!((process.env.SUPABASE_URL || '').trim() && (process.env.SUPABASE_ANON_KEY || '').trim()), oauth: oauthReady(), audio: cloudReady() } }, up);
   }
-  if (method === 'DELETE') return json(200, { signedIn: false }, { 'Set-Cookie': cookie('', 0) });
+  if (method === 'DELETE'){ const r = json(200, { signedIn: false }, { 'Set-Cookie': cookie('', 0) }); r.headers.append('Set-Cookie', staffCookie('', 0)); return r; }
   if (method !== 'POST') return json(405, { message: 'Method not allowed.' });
   const key = failKey(clientIp(req, context));
   const f = await readKey(key, { n: 0, until: 0 });
@@ -593,6 +593,39 @@ async function applicationsAdmin(req, method){
   }
   return json(400, { message: 'Unknown action.', code: 'form' });
 }
+/* ---------- moderation: M.A.D. admins only, using their own Treesh staff account. The database checks the staff role again on every call. ---------- */
+const STAFF_COOKIE = 'mad_staff';
+const staffCookie = (v, age) => `${STAFF_COOKIE}=${v}; Path=/api/github; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`;
+const MOD_FNS = { staff_users: ['filt', 'sort_by', 'q', 'lim', 'skip'], staff_list: ['kind'], staff_log: ['lim'], search_users: ['q'], get_user_profile: ['uname'], staff_get_limits: ['target'], staff_set_ban: ['target', 'until', 'reason'], staff_set_mute: ['target', 'until', 'reason'], staff_set_limits: ['target', 'lims'], staff_edit_profile: ['target', 'changes'], staff_set_verified: ['target', 'on_off', 'icon'], staff_set_role: ['target', 'new_role'], staff_set_starlites: ['target', 'mode', 'amount', 'reason'], staff_set_joined: ['target', 'joined_ms'], staff_delete_user: ['target'] };
+const needStaff = () => json(403, { message: 'Connect your Treesh staff account first.', code: 'staff_signin' });
+async function cleanBucket(token, bucket, uid, re){
+  const h = { apikey: process.env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, at = `${supaBase()}/storage/v1/object`;
+  try { const list = await fetch(`${at}/list/${bucket}`, { method: 'POST', headers: h, body: JSON.stringify({ prefix: uid, limit: 1000 }) }).then(r => r.ok ? r.json() : []), prefixes = list.filter(x => !re || re.test(x.name)).map(x => `${uid}/${x.name}`); if (prefixes.length) await fetch(`${at}/${bucket}`, { method: 'DELETE', headers: h, body: JSON.stringify({ prefixes }) }); } catch (e){ console.error('cleanup', bucket, e); }
+}
+async function moderation(req){
+  let b = {}; try { b = await req.json(); } catch {}
+  const keys = Object.hasOwn(MOD_FNS, b.fn) ? MOD_FNS[b.fn] : null, token = String(b.access_token || readCookie(req, STAFF_COOKIE) || '');
+  if (!keys) return json(400, { message: 'Unknown tool.', code: 'form' });
+  if (!accountsReady()) return json(503, { message: 'Add SUPABASE_URL and SUPABASE_ANON_KEY in Netlify to use moderation.', code: 'accounts' });
+  if (!token) return needStaff();
+  const args = Object.fromEntries(keys.filter(k => b.args && b.args[k] !== undefined).map(k => [k, b.args[k]]));
+  if (keys.includes('target') && !/^[0-9a-f-]{36}$/i.test(args.target || '')) return json(400, { message: 'Pick a person first.', code: 'form' });
+  const r = await fetch(`${supaBase()}/rest/v1/rpc/${b.fn}`, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }).catch(() => null);
+  if (!r) return json(502, { message: 'Couldn’t reach Treesh accounts. Try again.', code: 'upstream' });
+  const d = await r.json().catch(() => null);
+  if (r.status === 401) return needStaff();
+  if (!r.ok) return json(r.status === 404 || (d && d.code === 'PGRST202') ? 501 : 400, { message: d && d.code === 'PGRST202' ? 'This tool isn’t switched on in Supabase yet. Run the same SQL update the treesh.app panel needs.' : /staff|admin|permission|not allowed/i.test((d && d.message) || '') ? 'Your Treesh account isn’t allowed to do that.' : (d && d.message) || 'That didn’t go through. Try again.', code: 'mod' });
+  if (b.fn === 'staff_delete_user') await Promise.all([cleanBucket(token, 'avatars', args.target), cleanBucket(token, 'treesh-data', args.target)]);
+  if (b.fn === 'staff_edit_profile' && args.changes && (args.changes.remove_avatar || args.changes.remove_banner)) await cleanBucket(token, 'avatars', args.target, args.changes.remove_avatar ? /^avatar\./ : /^banner\./);
+  return json(200, { data: d });
+}
+async function moderationLogin(req, context){
+  let b = {}; try { b = await req.json(); } catch {}
+  if (!accountsReady()) return json(503, { message: 'Add SUPABASE_URL and SUPABASE_ANON_KEY in Netlify to use moderation.', code: 'accounts' });
+  if (!await underLimit(`staff:${clientIp(req, context)}`, 8, 9e5)) return tooMany();
+  const r = await supaAuth('/token?grant_type=password', { email: String(b.email || '').trim().toLowerCase(), password: String(b.password || '') });
+  return r.ok && r.data.access_token ? json(200, { ok: true }, { 'Set-Cookie': staffCookie(r.data.access_token, r.data.expires_in || 3600) }) : json(400, { message: 'That email and password don’t match.', code: 'login' });
+}
 async function guarded(fn){ try { return await fn(); } catch (e){ return e instanceof AppError ? json(e.status, { message: e.message, code: e.code, field: e.field }) : json(500, { message: 'Something went wrong saving that. Try again.', code: 'storage' }); } }
 
 async function activity(sess){
@@ -627,6 +660,7 @@ export default async (req, context) => {
   if (sess.role && sess.role !== 'icon') return json(403, { message: 'That isn’t available to this account.', code: 'role' });
   if (sess.role === 'icon' && sub === '/apply-admin') return json(403, { message: 'Admins only.', code: 'admin' });
   if (sess.role === 'icon' && sess.uid && /^\/apply(\/|-upload$|$)/.test(sub)) return guarded(() => applicantRoutes(req, method, sub, sess));
+  if (/^\/mod(-login)?$/.test(sub)){ if (sess.role) return json(403, { message: 'Admins only.', code: 'admin' }); if (method !== 'POST') return json(405, { message: 'Method not allowed.' }); return sub === '/mod' ? moderation(req) : moderationLogin(req, context); }
   if (sub === '/apply-admin') return guarded(() => applicationsAdmin(req, method));
   if (sess.role === 'icon' && (sub === '/activity' || sub === '/icon-admin')) return json(403, { message: 'Admins only.', code: 'admin' });
   if (sub === '/activity' && method === 'GET') return activity(sess);
