@@ -14,7 +14,7 @@ var Hud=(function(){
     koth:{how:['Stand inside the glowing zone','Alone it fills fast, shared it fills slowly. The zone moves every 13s']},
     lava:{how:['The lava starts rising after 3 seconds','Flashing platforms crumble, so keep hopping higher']},
     stars:{how:['Gold star +1, green mega star +5','Pink spiky stars sting you: −3 and a short stun']},
-    redlight:{how:['Move toward FINISH while the light is green','Freeze on red. Moving sends you back!']},
+    redlight:{how:['Fling past walls, hammers, mud and webs on green','On red, any fling (even mid-air) sends you back!']},
     freeze:{how:['IT (blue ring) freezes anyone it touches','Touch frozen friends to set them free']}
   };
   try{var X=window.FreaModes&&FreaModes.info;if(X)Object.keys(X).forEach(function(k){var d=X[k];INFO[k]=Object.assign({ico:d.ico,name:d.name,goal:d.desc,col:d.mc},INFO[k]||{});});}catch(e){}

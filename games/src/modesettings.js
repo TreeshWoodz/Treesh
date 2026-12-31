@@ -63,7 +63,7 @@ var FreaModeSettings=(function(){
   register('stars',[{k:'time',l:'Round Length',opts:TIME,def:60},{k:'spikes',l:'Spiky Stars',opts:[['none','None'],['some','Some'],['lots','Lots']],def:'some'}]);
   (function(){var A=X('stars');if(!A)return;var _a=A.add;A.add=function(){var r=_a.apply(this,arguments);var st=S().stars,s=st&&st[st.length-1],v=party()?'some':get('stars','spikes');if(s){if(v==='none'&&s.k==='spike'){s.k='gold';s.r=11;}else if(v==='lots'&&s.k==='gold'&&Math.random()<0.3){s.k='spike';s.r=14;}}return r;};})();
   /* Red Light, Green Light */
-  register('redlight',[{k:'time',l:'Time Limit',sub:'Doubled for the long course',opts:TIME,def:60},{k:'track',l:'Track Length',opts:[[0.6,'Short'],[1,'Normal'],[1.5,'Long']],def:1}]);
+  register('redlight',[{k:'time',l:'Time Limit',sub:'Doubled for the long course',opts:TIME,def:60},{k:'track',l:'Track Length',opts:[[0.6,'Short'],[1,'Normal'],[1.5,'Long']],def:1},{k:'obs',l:'Obstacles',sub:'Walls, gates, hammers, mud, webs and wind',opts:[['off','Off'],['few','Few'],['normal','Normal'],['lots','Lots']],def:'normal'}]);
   (function(){var R=X('redlight');if(!R)return;var _b=R.bounds;R.bounds=function(bw,bh){var b=_b.apply(this,arguments),m=party()?1:get('redlight','track');return [Math.round(Math.max(4000,b[0]*m)),b[1]];};})();
   /* Freeze Tag */
   register('freeze',[{k:'time',l:'Round Length',opts:TIME,def:60},{k:'its',l:'Taggers (IT)',opts:[[0,'Auto'],[1,'1'],[2,'2'],[3,'3']],def:0}]);
