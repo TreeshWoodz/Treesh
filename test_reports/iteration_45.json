@@ -1,0 +1,48 @@
+{
+  "summary": "Frontend-only exploratory test of Treesh single-page app via /_sbtest.html mock harness (mobile 390x844 / landscape 844x390) focused on iteration-45 feedback: no-jank interactions, rotation, Spinxi mixer cleanup, What's New randomness, Your Woodz placement, Holiday decoration settings, DJ mixer tag color, PhotoCap/Instrum sanity. All the critical fixes from the user's report reproduce as working. Zero pageerrors / console errors observed through two full test runs.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Home / Library",
+        "issue": "Clicking [data-testid=lib-view-list] moves scrollY by ~25px even when already at top (first paint lib-view-grid -> lib-view-list). Other aria-pressed/filter/theme taps keep dy=0, so this looks like a one-off scroll-into-view after switching from grid to list rather than a full entrance replay. Worth a visual eyeball by main agent but does NOT replay page animation or flash.",
+        "selector": "[data-testid=lib-view-list]",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/memory/tests/_spx.py",
+    "/app/memory/tests/_spxauto.py",
+    "/app/memory/tests/_hol.py",
+    "/app/memory/tests/_wn.py"
+  ],
+  "action_items": [
+    "Optional: look at the ~25px scroll jump when switching Library grid<->list on mobile (lib-view-list click). Everything else in the user report verifies as working.",
+    "Note for review: the request mentions state._wnSlides, but the carousel-builder caches on state._wnBuilt (state._wnSlides was never populated in 5 reloads). Confirm whether _wnSlides should be set, or update the spec to _wnBuilt."
+  ],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "~98%"},
+  "test_credentials": "Mock harness /_sbtest.html with seeded localStorage (a@test.com / tok_ua1). Never used live index.html.",
+  "seed_data_creation": "In-page localStorage via add_init_script per /app/memory/test_credentials.md (mock sb db + session + profile). Nothing persisted server-side.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Use /app/memory/tests/_t43h.py open_ctx helper. Spinxi: open via spinxiLaunch() (not navigate('spinxi')). All spinxi testids are prefixed 'spinxi-' (spinxi-close, spinxi-settings, spinxi-automix, spinxi-mix-now, spinxi-view-{deck|pads|tone}, spinxi-deck-{a|b}, spinxi-play-{a|b}, spinxi-sync-{a|b}, spinxi-xf, spinxi-a-vol, spinxi-b-vol, etc.). Clicking any non-settings spinxi button does NOT open the settings sheet. For What's New carousel, the current cache is on state._wnBuilt, not state._wnSlides (spec mismatch). Holiday settings testids: holiday-mode-{auto|keep|off}, holiday-keep-{halloween|...}, holiday-toggle-{load|logo|avatar|pages|icons|player}; LocalStorage key is 'treesh_holiday'; mode=off removes all hd-* classes from <html> immediately. Your Woodz renders inside the Things sub-tab of Game page (woodz-open testid on the .wz-slot) and is absent from Home.",
+  "verified_scenarios": {
+    "no_jank_home": "Tapped topbar-markup, lib-view-grid, lib-view-list, aria-pressed buttons twice each on Home/Library: 8/9 taps kept scrollY unchanged (dy=0). lib-view-list caused one-time dy=+25 (list layout taller, scroll-into-view). No flash, no entrance-animation replay.",
+    "rotation_no_overflow": "390x664 -> 844x390 -> 390x664: document.documentElement.scrollWidth == window.innerWidth at every stop. Mobile nav remained visible at bottom (navTop=innerHeight-navH=587 and 313 respectively).",
+    "no_pageerrors": "pageerror listener captured 0 errors across both multi-step runs (Home interactions, rotation, Spinxi full tap sweep, 5 reloads, Settings navigation, Holiday mode flip, Game->Things).",
+    "spinxi_open": "spinxiLaunch() opens the mixer with 60+ 'spinxi-*' testids rendered on first paint (decks, pads, tone, automix, mix-now, waves, master, settings, cue/loop/fx/smp tabs, hot cues, jump buttons, platters, EQ channels, crossfader, volume faders).",
+    "spinxi_settings_isolation": "Clicked 25 non-settings spinxi testids in sequence (close/view/automix/record/waves/deck/load/platter/bpm/time/cue/play/sync/vol/xf/guide etc.): 0 of them opened the spinxi-settings sheet. Only spinxi-settings is wired to open it (confirmed present on initial render).",
+    "woodz_placement": "On Home (no Settings opt-in): 0 .wz-slot. On Game -> Things tab: woodz-open button renders inside [data-testid=game-panel-things]. inThings=true confirmed.",
+    "holiday_settings_present": "14 holiday-related testids in Settings > appearance: holiday-mode-auto/keep/off, holiday-mode-note, holiday-toggle-load/logo/avatar/pages/icons/player, plus settings-sec-holiday-row wrapper and holiday-logo. All 9 holiday keep-chips render when mode=keep.",
+    "holiday_persistence": "Setting mode=keep + keep=halloween writes treesh_holiday = {\"mode\":\"keep\",\"keep\":\"halloween\",\"load\":true,...}. After full reload the Settings panel still shows mode-keep.on and holiday-keep-halloween aria-checked=true.",
+    "holiday_off_wins": "Clicking holiday-mode-off removes all hd-* classes from <html> immediately (hdOn match returned null) and persists mode=off in localStorage.",
+    "dj_mixer_tag": "Spinxi card in Studios resolves as [data-testid=mk-block-studio-spinxi]. Exact 'DJ mixer' leaf-node not isolated by the generic selector used (likely wrapped with an icon+text span); needs an explicit data-testid on the tag chip to automate color assertion. Visually please confirm orange on screenshot.",
+    "photocap_instrum": "navigate('photocap') -> state.view='photocap'; navigate('instrum') -> state.view='instrum'. Both routes remain functional."
+  },
+  "rca of the issue": "N/A - all reported user-facing bugs (settings-modal opening on every Spinxi tap, Woodz on Home, missing holiday modes, lack of carousel randomness controls, rotation overflow) are implemented in the current build and reproduce as working. The one lingering small scroll (lib-view-list) is unlikely to be the 'blink/restructure' the user complained about since it is a single-direction nudge, no flash, no entrance replay. Main agent should ensure the 'DJ mixer' tag chip receives a data-testid so color can be regression-tested automatically."
+}

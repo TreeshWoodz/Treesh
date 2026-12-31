@@ -2681,7 +2681,9 @@ html.theme-light .um-panel{ background:rgba(12,10,20,.9); }
 </style>
 </head>
 <body class="min-h-[100dvh] overflow-x-hidden">
+  <div id="sp-veil" aria-hidden="true" data-testid="splash-glass"></div>
   <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Treesh" data-testid="app-splash">
+    <div class="sp-base" aria-hidden="true"></div>
     <div class="sp-aura" aria-hidden="true"></div>
     <div class="splash-inner">
       <div class="splash-word" data-testid="splash-word" aria-hidden="true"><span class="sp-c" style="--i:0;--o:2"><span class="sp-m"><b>T</b></span></span><span class="sp-c" style="--i:1;--o:1"><span class="sp-m"><b>R</b></span></span><span class="sp-c" style="--i:2;--o:0"><span class="sp-m"><b>E</b></span></span><span class="sp-c" style="--i:3;--o:0"><span class="sp-m"><b>E</b></span></span><span class="sp-c" style="--i:4;--o:1"><span class="sp-m"><b>S</b></span></span><span class="sp-c" style="--i:5;--o:2"><span class="sp-m"><b>H</b></span></span></div>
@@ -2693,7 +2695,7 @@ html.theme-light .um-panel{ background:rgba(12,10,20,.9); }
   /* boot splash: waits (briefly) for the display font so TREESH never swaps mid-reveal, plays the intro once, then leaves when the app is ready */
   (function(){ var sp=document.getElementById('app-splash'); if(!sp) return; var ac='#9328ff', lt=false;
     try{ var a=JSON.parse(localStorage.getItem('treesh_accent')||'null'); if(/^#[0-9a-f]{6}$/i.test(a||'')){ ac=a; document.documentElement.style.setProperty('--treesh-purple',a); } var th=JSON.parse(localStorage.getItem('treesh_theme')||'null'); lt=th==='light'||(th==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches); }catch(e){}
-    if(lt) sp.classList.add('is-light'); sp.style.setProperty('--sp-ac',ac);
+    if(lt){ sp.classList.add('is-light'); document.getElementById('sp-veil').classList.add('is-light'); } sp.style.setProperty('--sp-ac',ac);
     var gName=''; try{ var pf=JSON.parse(localStorage.getItem('treesh_profile')||'null'); gName=pf&&String(pf.nickname||pf.username||pf.name||'').trim().split(/\s+/)[0].slice(0,18)||''; }catch(e){}
     if(gName){ var G=['Welcome back, %','Let\u2019s rock, %','Get ready, %','Turn it up, %','The Woodz missed you, %','Press play, %','Back in the booth, %','Let\u2019s get loud, %','Stage is yours, %','Headphones on, %','Run it back, %','Let\u2019s vibe, %','Drop the needle, %','Mic check, %','Your encore, %','Lights up, %','Feel the bass, %','Ready to cook, %','Good to see you, %','Back on the beat, %','Let\u2019s make noise, %'], gi=Math.floor(Math.random()*G.length), g=G[gi]; try{ var lg=+localStorage.getItem('treesh_splash_g'); if(lg===gi) g=G[(gi+1)%G.length]; localStorage.setItem('treesh_splash_g',String(G.indexOf(g))); }catch(e){}
       var sb=sp.querySelector('.splash-sub'); if(sb){ var nm=document.createElement('b'); nm.className='sp-gname'; nm.textContent=gName; var parts=g.split('%'); sb.textContent=''; sb.appendChild(document.createTextNode(parts[0])); sb.appendChild(nm); sb.appendChild(document.createTextNode(parts[1]||'')); sb.classList.add('is-greet'); sp.classList.add('sp-greet'); sp.setAttribute('aria-label',g.replace('%',gName)); } }
@@ -2708,9 +2710,11 @@ html.theme-light .um-panel{ background:rgba(12,10,20,.9); }
       window.__splashName=function(n){ if(n){ lk.n=String(n).slice(0,48); put(); } }; } }
     var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, t0=0, go=false, pend=null, fin=false;
     function finish(cb){ var wait=rm?0:Math.max(0,(sp.classList.contains('sp-greet')?2300:780)-(performance.now()-t0)); setTimeout(function(){ sp.classList.add('sp-out'); setTimeout(cb,rm?0:240); },wait); }
-    function start(){ if(go) return; go=true; t0=performance.now(); sp.classList.add('sp-go'); if(pend){ var c=pend; pend=null; finish(c); } }
-    try{ if(document.fonts&&document.fonts.load) document.fonts.load('400 1em "Special Gothic Expanded One"','TREESH').then(start,start); }catch(e){}
-    setTimeout(start,450);
+    function start(){ if(go) return; go=true; t0=window.__spT0=performance.now(); var w=sp.querySelector('.sp-swap'); if(w) w.classList.remove('sp-swap'); sp.classList.add('sp-go'); if(pend){ var c=pend; pend=null; finish(c); } }
+    try{ if(document.fonts&&document.fonts.load) document.fonts.load('400 1em "Special Gothic Expanded One"','TREESH').then(function(){ font=true; },function(){ font=true; }); else font=true; }catch(e){ font=true; }
+    /* the intro only plays once the page can really draw it: right after the app is ready, or during a quiet wait on the network */
+    var font=false, b0=performance.now(), pv=b0, ok=0, okAt=b0;
+    requestAnimationFrame(function f(){ if(go) return; var n=performance.now(); if(n-pv<45) ok++; else { ok=0; okAt=n; } pv=n; if(((font||n-b0>900)&&(window.__spReady?ok>=5:n-okAt>500))||n-b0>6000) start(); else requestAnimationFrame(f); });
     window.__splashDone=function(cb){ if(fin) return; fin=true; cb=cb||function(){}; if(go) finish(cb); else pend=cb; };
   })();
   </script>
