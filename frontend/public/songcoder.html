@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0a0a0b" />
 <meta name="robots" content="noindex" />
 <script>try { if (window.self !== window.top) document.documentElement.classList.add('in-frame'); } catch (e) { document.documentElement.classList.add('in-frame'); }</script>
-<meta name="mad-build" content="2026-12-31 21:10 · v7.2" />
+<meta name="mad-build" content="2026-12-31 22:10 · v7.3" />
 <link rel="icon" type="image/png" href="https://ik.imagekit.io/treesh/IMG_7235.png" />
 <link rel="apple-touch-icon" href="https://ik.imagekit.io/treesh/IMG_7235.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1557,6 +1557,18 @@ body:not(.is-admin) .tab[data-view=moderation]{display:none !important}
 .md-who{margin:0 0 14px;color:rgba(255,255,255,.7)}.md-now{margin:0;padding:11px 14px;border-radius:14px;background:rgba(255,193,94,.1);font-size:13.5px}
 .md-tool{border-radius:22px;background:rgba(255,255,255,.045);margin:0 0 8px}.md-tool summary{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 16px;list-style:none;cursor:pointer}.md-tool summary::-webkit-details-marker{display:none}.md-tool summary>svg{flex:none;width:20px;height:20px;color:var(--purple-2)}.md-tool summary span{flex:1}.md-tool summary b,.md-tool summary small{display:block}.md-tool summary small{margin-top:2px;color:rgba(255,255,255,.62);font-size:13px}.md-tool .chev{transition:transform .3s var(--ease)}.md-tool[open] .chev{transform:rotate(180deg)}
 .md-in{display:grid;gap:10px;padding:4px 14px 16px}.md-in .ap-acts{margin-top:4px}.md-chips{display:flex;flex-wrap:wrap;gap:7px}.md-chips .sug{min-height:40px;padding:8px 14px}.md-chips .sug.on,.md-secs .sug.on{background:var(--purple);color:#fff;border-color:transparent}
+/* labels grow 16% when resting, so cap their width to stay inside the field */
+.field:has(>.input,>.select,>.textarea)>label{max-width:calc((100% - 34px)/1.16)}
+.field:has(>.with-btn)>label{max-width:calc((100% - 81px)/1.16)}
+/* vertical panels never move sideways; rows meant to swipe keep their own scroll */
+.drawer-body,.modal,.g-body,.g-split,#song-form{overflow-x:hidden}
+.drawer-body>*,.set-sec,.act-box,.grid2>*,.field{min-width:0;max-width:100%}
+.drawer-body p,.drawer-body code,.modal p,.modal code{overflow-wrap:anywhere}
+.fix-btn{flex:none;min-height:36px;margin:-4px -8px -4px 4px;padding:6px 14px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:700;white-space:nowrap}.fix-btn:hover{background:rgba(255,255,255,.22)}
+.fix{margin-top:10px;text-align:left}.fix summary{cursor:pointer;min-height:32px;font-weight:700;color:var(--purple-2)}.fix-steps{margin:8px 0 0;padding-left:22px;text-align:left;color:rgba(255,255,255,.85);font-size:14px;font-weight:500;line-height:1.5}.fix-steps li{margin:0 0 8px;padding-left:4px;overflow-wrap:anywhere}
+.hm-err{display:flex;gap:14px;margin:0 0 16px;padding:18px;border-radius:22px;border:1px solid rgba(255,92,122,.3);background:rgba(255,92,122,.08)}.hm-err>svg{flex:none;color:#ff9fb2}.hm-err p{margin:4px 0 0;color:rgba(255,255,255,.75);font-size:14px}
+.tog{min-width:0;max-width:100%}.tog>span:not(.tico){min-width:0}
+#view-whatsnew *{min-width:0}
 </style>
 </head>
 <body class="gated">
@@ -2271,7 +2283,7 @@ async function authReq(method, body, path = '/session'){
   try { r = await fetch(`${API}${path}`, { method, credentials:'same-origin', cache:'no-store', headers: body ? { 'Content-Type':'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
   catch { throw new Error('Can’t reach the M.A.D. server. Check your connection.'); }
   let d = null; try { d = await r.json(); } catch {}
-  if (!r.ok || !d) throw Object.assign(new Error((d && d.message) || (r.status === 404 ? 'Secure sign-in isn’t available here. Open M.A.D. on treesh.app.' : `Sign-in error ${r.status}`)), { status: r.status, code: d && d.code, data: d });
+  if (!r.ok || !d) throw noteErr(Object.assign(new Error((d && d.message) || (r.status === 404 ? 'Secure sign-in isn’t available here. Open M.A.D. on treesh.app.' : `Sign-in error ${r.status}`)), { status: r.status, code: d && d.code, data: d }));
   return d;
 }
 function setAuth(d){
@@ -2341,11 +2353,62 @@ function openAccessRequest(token, d){
 }
 
 /* ---------- toasts & modals ---------- */
+/* ---------- how to fix it: admins get steps with every system error; nobody else sees setup details ---------- */
+const FIX_ENV = 'In Netlify, open your site → Site configuration → Environment variables.', FIX_DEPLOY = 'Go to Deploys → Trigger deploy → Deploy site. Changes only count after a new deploy.', FIX_SET = 'In M.A.D., open Settings.';
+const FIX_RELOAD = ['Copy anything you typed that you want to keep.', 'Tap Refresh on that page, or reload M.A.D.', 'Make your change again and save.'];
+const FIXES = [
+  [/server.s GitHub token can.t write|token is read-only/i, ['On GitHub, open Settings → Developer settings → Fine-grained tokens and pick the token M.A.D. uses.', 'Under Repository permissions, set Contents and Pull requests to Read and write, then save.', 'If GitHub gives you a new token, put it in GITHUB_TOKEN in Netlify and redeploy.']],
+  [/rejected the server token/i, ['The GitHub token expired or was deleted. On GitHub, open Settings → Developer settings → Fine-grained tokens and make a new one for the Treesh repo.', 'Give it Contents and Pull requests: Read and write.', FIX_ENV + ' Replace GITHUB_TOKEN.', FIX_DEPLOY]],
+  [/rate limit/i, ['GitHub limits how much M.A.D. can load per hour. Close extra M.A.D. tabs.', 'Wait a few minutes, then try again. It clears within an hour.']],
+  [/Not found\. Check owner|isn.t a file GitHub can return/i, [FIX_SET + ' Look at Repository and check the branch and file paths. Capital letters matter.', 'Tap Test connection. It shows which one is wrong.', 'If everything there is right, check on GitHub that the token still has access to the repo.']],
+  [/can.t merge this one automatically/i, ['Open the change in Icon review and tap Reject.', 'Write a note asking them to make the change again. Their new version will start from the current file.']],
+  [/changed on GitHub|changed while you worked|in the file\. Refresh/i, FIX_RELOAD],
+  [/just changed\. Look at the latest/i, ['They edited their form while you had it open. Close Icon review and open it again.', 'Read the parts marked as changed, then approve or decline.']],
+  [/couldn.t reach GitHub/i, ['Check githubstatus.com for an outage.', 'If GitHub is fine, wait a minute and try again.']],
+  [/ImageKit isn.t set up|Photo uploads aren.t set up/i, ['In ImageKit, open Developer options and copy the public and private keys.', FIX_ENV + ' Add IMAGEKIT_PUBLIC_KEY and IMAGEKIT_PRIVATE_KEY.', FIX_DEPLOY, 'Until then, paste a photo link instead.']],
+  [/cannot be authenticated|invalid signature.*image|ImageKit upload failed \(40[13]\)/i, ['The ImageKit keys don’t match. In ImageKit, open Developer options and copy both keys again.', FIX_ENV + ' Replace IMAGEKIT_PUBLIC_KEY and IMAGEKIT_PRIVATE_KEY.', FIX_DEPLOY]],
+  [/ImageKit.s free plan|up to 20 MB/i, ['Save the photo as a JPG, or make it smaller. 2000 pixels wide is plenty.', 'Upload it again.']],
+  [/Audio uploads aren.t set up/i, ['In Cloudinary, open Settings → API Keys and copy the key and the secret.', FIX_ENV + ' Add CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.', FIX_DEPLOY, 'Until then, use “Host on JukeHost” and paste the link.']],
+  [/upload preset/i, ['In Cloudinary, open Settings → Upload → Upload presets.', 'Check the preset exists and its signing mode is Unsigned.', FIX_SET + ' Under Cloudinary uploads, type the preset name exactly as Cloudinary shows it.']],
+  [/invalid signature|invalid api.?key|unknown api.?key|invalid cloud_?name/i, ['The Cloudinary details don’t match. In Cloudinary, open Settings → API Keys and copy the cloud name, key and secret again.', FIX_ENV + ' Replace CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.', FIX_DEPLOY]],
+  [/up to 100 MB|file size too large/i, ['Export the song as an MP3 at 320 kbps. Most songs come out under 15 MB.', 'Upload the MP3, or host it on JukeHost and paste the link.']],
+  [/Email alerts aren.t set up/i, ['In Resend, open API Keys and create a key.', FIX_ENV + ' Add RESEND_API_KEY, and MAD_ALERT_EMAIL with the address that should get alerts.', FIX_DEPLOY, 'Come back to Settings and tap Send test email.']],
+  [/Resend:.*(testing emails|own email|verif)/i, ['Resend only delivers to your own address until treesh.app is verified.', 'In Resend, open Domains → Add domain and enter treesh.app.', 'Add the DNS records it shows wherever treesh.app’s domain is managed, then tap Verify.', 'Send the test email again.']],
+  [/Resend:.*(api key|unauthori|restricted)/i, ['In Resend, open API Keys and create a new key with Sending access.', FIX_ENV + ' Replace RESEND_API_KEY.', FIX_DEPLOY]],
+  [/Resend/i, ['Check the Logs page in Resend to see why the email was refused.', 'Fix what it lists, then send the test email again.']],
+  [/SUPABASE_URL|Accounts aren.t available/i, ['In Supabase, open your project’s settings and copy the project URL and the publishable (anon) key.', FIX_ENV + ' Add SUPABASE_URL and SUPABASE_ANON_KEY.', FIX_DEPLOY]],
+  [/isn.t switched on in Supabase/i, ['Your Supabase database is missing this tool. Find the Treesh SQL update file that adds it (the treesh.app moderation panel uses the same one).', 'In Supabase, open SQL Editor, paste the file and tap Run.', 'Try again here.']],
+  [/isn.t staff|isn.t allowed to do that/i, ['Check you connected the right Treesh account. It needs the admin role for this.', 'If it’s the right one, ask another Treesh admin to open it in Moderation and change its role.', 'Moderators can only mute people and edit profiles.']],
+  [/reach Treesh accounts|load your account/i, ['Check status.supabase.com for an outage.', 'In Supabase, check the project isn’t paused. Free projects pause when they’re not used.', 'Try again.']],
+  [/can.t be saved right now|went wrong saving/i, ['M.A.D. saves this in Netlify Blobs. Check that package.json in your repo lists @netlify/blobs under dependencies.', FIX_DEPLOY, 'If it still fails, open Netlify → Logs → Functions → github and read the newest red line.']],
+  [/Secure sign-in isn.t available|needs the latest github\.mjs|Unknown M\.A\.D\. route/i, ['The server file is missing or older than this page. Put the latest github.mjs in netlify/functions/ in your repo.', FIX_DEPLOY, 'Reload M.A.D.']],
+  [/isn.t allowed in M\.A\.D\./i, [FIX_ENV + ' Add the GitHub username to MAD_GITHUB_USERS, separated by commas.', FIX_DEPLOY, 'Or sign out of GitHub and sign in with an approved account.']],
+  [/Client secret in Netlify/i, ['On GitHub, open Settings → Developer settings → OAuth Apps and pick the M.A.D. app.', 'Tap Generate a new client secret and copy it.', FIX_ENV + ' Replace GITHUB_OAUTH_CLIENT_SECRET.', FIX_DEPLOY]],
+  [/callback URL/i, ['On GitHub, open Settings → Developer settings → OAuth Apps and pick the M.A.D. app.', 'Set the Authorization callback URL to https://treesh.app/api/github/oauth/callback and save.']],
+  [/failed sign-in (try|tries)/i, [FIX_SET + ' Look at Sign-in activity for the place and device.', 'If it was you, there’s nothing to do.', 'If it wasn’t, change MAD_PASSCODE in Netlify to something new with at least 12 characters, then redeploy. You’ll have to sign in again.']],
+  [/isn.t valid JSON/i, ['Don’t publish yet. Publishing now would replace the old file.', 'On GitHub, open that file, tap History, and find the last version that worked.', 'Copy that version back into the file and commit it, then reload M.A.D.']],
+  [/play that audio link|unreachable|no audio link/i, ['Open the audio link in a new tab. If it doesn’t play, the file was moved or deleted.', 'Upload the song again, or paste a new link that ends in .mp3.', 'Save the song.']],
+  [/Deploy the netlify\.toml block/i, [FIX_SET + ' Under treesh.app media links, tap Copy block.', 'Paste it in netlify.toml in your repo, above the rule that catches everything (from = "/*").', 'Commit, wait for the deploy, then tap Check in Settings.']],
+  [/reach the M\.A\.D\. server|Network error|check your connection/i, ['Check that this device is online.', 'If other sites work, open netlifystatus.com to see if there’s an outage.', 'Try again. What you typed is still here.']]
+];
+const errSeen = new Map();
+const noteErr = e => { errSeen.set(e.message, { status: e.status, code: e.code }); return e; };
+function fixSteps(msg){
+  if (!isAdmin()) return null;
+  const hit = FIXES.find(([re]) => re.test(msg)); if (hit) return hit[1];
+  const e = [...errSeen].reverse().find(([m]) => m && String(msg).includes(m)); if (!e || !(e[1].status >= 500 || /^(GitHub|Sign-in) error|failed \(\d+\)/.test(e[0]))) return null;
+  return ['Wait a minute and try again.', 'If it happens again, open Netlify → Logs → Functions → github and look for a red line from the same time.', `Send that line to whoever looks after the site, with this: ${[e[1].status, e[1].code].filter(Boolean).join(' · ')}.`];
+}
+const fixList = steps => `<ol class="fix-steps" data-testid="error-fix-steps">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
+const fixHtml = (msg, open) => { const s = fixSteps(msg); return s ? `<details class="fix" ${open ? 'open' : ''} data-testid="error-fix"><summary>How to fix it</summary>${fixList(s)}</details>` : ''; };
+const showFix = msg => modal({ title:'How to fix it', ico:'wrench', testid:'error-fix-modal', body:`<p>${esc(msg)}</p>${fixList(fixSteps(msg))}`, actions:[{ label:'Got it', kind:'btn-primary', testid:'error-fix-close-btn' }] });
 function toast(msg, kind = 'info', ms = 3200){
+  const fix = kind === 'bad' && fixSteps(msg); if (fix) ms = Math.max(ms, 12000);
   const ic = { ok:'check-circle-2', bad:'alert-circle', info:'info' }[kind] || 'info';
   const el = document.createElement('div');
   el.className = `toast ${kind}`; el.setAttribute('data-testid', 'toast');
-  el.innerHTML = `${icon(ic)}<span>${esc(msg)}</span>`;
+  el.innerHTML = `${icon(ic)}<span>${esc(msg)}</span>${fix ? '<button type="button" class="fix-btn" data-testid="toast-fix-btn">How to fix</button>' : ''}`;
+  if (fix) $('.fix-btn', el).addEventListener('click', () => { el.remove(); showFix(msg); });
   $('#toasts').appendChild(el); icons();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, ms);
 }
@@ -2395,7 +2458,7 @@ const gh = {
     let d = null; try { d = await r.json(); } catch {}
     if (!r.ok){
       if (d && d.code === 'session' && state.auth.signedIn && !state.auth.preview) setAuth({ signedIn:false });
-      const e = new Error(d && d.code ? d.message : ghError(r.status, d && d.message)); e.status = r.status; throw e;
+      const e = new Error(d && d.code ? d.message : ghError(r.status, d && d.message)); e.status = r.status; e.code = d && d.code; throw noteErr(e);
     }
     return d;
   },
@@ -2735,7 +2798,7 @@ function wireJukeHost(){
 const DROP_DEFAULT = {};
 function resetDrop(kind){ const d = $('#drop-' + kind); d.className = 'drop' + (kind === 'cover' ? ' drop-cover' : ''); d.innerHTML = DROP_DEFAULT[kind]; icons(); }
 function dropStatus(kind, html){ const s = $(`#drop-${kind} .status-line`); if (s) s.outerHTML = html; icons(); }
-const statusHtml = (cls, ic, msg, tid) => `<div class="status-line ${cls}" data-testid="${tid}">${ic === 'eq' ? '<span class="eq"><span></span><span></span><span></span><span></span></span>' : icon(ic)}<span>${esc(msg)}</span></div>`;
+const statusHtml = (cls, ic, msg, tid) => `<div class="status-line ${cls}" data-testid="${tid}">${ic === 'eq' ? '<span class="eq"><span></span><span></span><span></span><span></span></span>' : icon(ic)}<span>${esc(msg)}${/bad|warn/.test(cls) ? fixHtml(msg) : ''}</span></div>`;
 function readTags(file){
   return new Promise(res => {
     if (!window.jsmediatags) return res({});
@@ -2880,7 +2943,7 @@ function updateConn(){
   c.dataset.state = st; c.classList.toggle('icon', isIcon());
   t.textContent = st === 'github' ? (isIcon() ? `${myName()} · Icon` : `${cfg.owner}/${cfg.repo} · ${cfg.branch}`) : st === 'site' ? 'Read-only · treesh.app' : (signedIn() ? 'GitHub error' : 'Not signed in');
   c.title = state.catalog.error || t.textContent; c.dataset.short = st === 'github' ? (isIcon() ? 'Icon' : 'GitHub') : st === 'site' ? 'Site' : 'Offline';
-  $('#cat-count').textContent = state.catalog.songs.length || '··';
+  $('#cat-count').textContent = state.catalog.songs.length || '··'; homePaint();
 }
 
 /* ---------- catalog view ---------- */
@@ -4406,7 +4469,7 @@ function done(r, kind, title, extra = {}){
   else modal({ title: { delete:'Removed from Treesh', artist:'Artist added', 'artist-edit':'Artist updated', 'artist-delete':'Artist removed', reorder:'New order is live', pin:'Pinned to the top', lyrics:'Lyrics are live', project:'Project page is live', model:'Model added', 'model-edit':'Model updated', post:'Post is live', 'post-edit':'Post updated', 'post-delete':'Post removed', whatsnew:'What’s New is live', 'model-delete':'Model removed', comp:'Comp card is live' }[kind] || 'Live on Treesh', ico: kind === 'pin' ? 'pin' : 'zap', tone:'success', testid:'publish-success-modal', body:`<p>${kind === 'reorder' ? 'The catalog order was updated' : what + ' was ' + verb} on <b>${esc(cfg.branch)}</b>.</p><p>Netlify usually redeploys within a minute.</p>`, actions:[{ label:'Close', testid:'success-close-btn' }, extra.href ? { label:'Open page', kind:'btn-primary', icon:'arrow-up-right', href: extra.href, testid:'success-open-page-link' } : { label: viewLbl[0], kind:'btn-primary', icon: viewLbl[1], testid:'success-view-catalog-btn', onClick: c => { c(); switchView(view); } }] });
 }
 function failModal(e){
-  modal({ title:'That didn’t go through', ico:'alert-triangle', tone:'danger', testid:'publish-error-modal', body:`<p data-testid="publish-error-message">${esc(e.message)}</p>`, actions:[{ label:'Close', testid:'error-close-btn' }, ...(e.status === 401 || e.status === 403 || e.status === 404 ? [{ label:'Open settings', kind:'btn-primary', icon:'settings-2', testid:'error-open-settings-btn', onClick: c => { c(); openSettings(); } }] : [])] });
+  modal({ title:'That didn’t go through', ico:'alert-triangle', tone:'danger', testid:'publish-error-modal', body:`<p data-testid="publish-error-message">${esc(e.message)}</p>${fixHtml(e.message, true)}`, actions:[{ label:'Close', testid:'error-close-btn' }, ...(e.status === 401 || e.status === 403 || e.status === 404 ? [{ label:'Open settings', kind:'btn-primary', icon:'settings-2', testid:'error-open-settings-btn', onClick: c => { c(); openSettings(); } }] : [])] });
 }
 async function publish(){
   if (state.busy) return;
@@ -4788,6 +4851,7 @@ function renderHome(){
   const todo = [rv && ['review', 'inbox', `${rv} waiting for your review`, 'Forms, changes and access requests'], drafts && ['drafts', 'notebook-pen', `${drafts} unfinished draft${drafts > 1 ? 's' : ''}`, 'Pick up where you left off'], prs && ['prs', 'send', ic ? `${prs} change${prs > 1 ? 's' : ''} in review` : `${prs} open pull request${prs > 1 ? 's' : ''}`, ic ? 'Waiting for review' : 'Not live yet']].filter(Boolean);
   const songs = state.catalog.songs.filter(mine).slice(0, 8);
   $('#view-home').innerHTML = `<h1 class="hm-hi" data-testid="home-title">${h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${ic ? ', ' + esc(me ? me.name : myName()) : ''}</h1>
+    ${isAdmin() && state.catalog.error ? `<div class="hm-err" role="alert" data-testid="home-error">${icon('triangle-alert')}<div><b>Songs didn’t load</b><p>${esc(state.catalog.error)}</p>${fixHtml(state.catalog.error, true)}</div></div>` : ''}
     ${todo.length ? `<div class="hm-todo">${todo.map(([k, i, t, s]) => `<button type="button" data-home="${k}" data-testid="home-${k}-btn"><span>${icon(i)}</span><em><b>${t}</b><small>${s}</small></em>${icon('chevron-right', 'go')}</button>`).join('')}</div>` : ''}
     <div class="hm-acts">${acts.map(([k, i, t, s], n) => `<button type="button" class="${n ? '' : 'main'}" data-home="${k}" data-testid="home-${k}-btn"><span>${icon(i)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>
     ${songs.length ? `<div class="hm-row"><h2>${ic ? 'Your latest songs' : 'Latest songs'}</h2><button type="button" class="g-link" data-home="catalog" data-testid="home-all-songs-btn">See all</button></div><div class="hm-songs">${songs.map((s, i) => `<button type="button" data-home="song" data-i="${i}" data-testid="home-song-${i}"><img src="${esc(s.cover)}" alt="" loading="lazy"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></button>`).join('')}</div>` : ''}`;
@@ -4822,7 +4886,7 @@ const mdTags = u => [(u.suspended || u.banned_until) && ['Banned', 'bad'], u.mut
 function renderMod(){
   const el = $('#view-moderation'), typing = document.activeElement && document.activeElement.id === 'md-q', E = MD.err;
   const list = E ? (E.code === 'staff_signin' ? `<form id="md-login" class="md-login" data-testid="moderation-login"><h2>Connect your Treesh staff account</h2><p class="g-sub">These tools use your own Treesh account, so every action is logged under your name.</p>${gfield('md-email', 'Treesh email', 'email', { ac:'username', tid:'moderation-email-input' })}${gfield('md-pass', 'Password', 'password', { ac:'current-password', tid:'moderation-password-input' })}<button class="btn btn-primary btn-big" data-testid="moderation-connect-btn">Connect</button></form>`
-      : `<div class="empty" data-testid="moderation-error">${icon('triangle-alert')}<b>Couldn’t load this</b><span>${esc(E.message)}</span><button class="btn btn-sm" data-md="reload" data-testid="moderation-retry-btn">Try again</button></div>`)
+      : `<div class="empty" data-testid="moderation-error">${icon('triangle-alert')}<b>Couldn’t load this</b><span>${esc(E.message)}</span>${fixHtml(E.message, true)}<button class="btn btn-sm" data-md="reload" data-testid="moderation-retry-btn">Try again</button></div>`)
     : !MD.rows ? '<div class="ap-card skel" data-testid="moderation-loading"></div>'
     : !MD.rows.length ? `<div class="empty" data-testid="moderation-empty">${icon('user-search')}<b>${MD.q ? 'No one matches' : 'Nobody here'}</b><span>${MD.q ? 'Try their exact @username.' : 'This list is empty right now.'}</span></div>`
     : MD.sec === 'log' && !MD.q ? MD.rows.map((x, i) => { const who = x.target_username || x.target_name, d = x.detail || {}; return `<button type="button" class="md-row" ${x.target_username ? `data-md="open" data-u="${esc(x.target_username)}"` : 'disabled'} data-testid="moderation-log-${i}"><span class="tx"><b>@${esc(x.actor_username || 'staff')} ${esc(MD_ACT[x.action] || x.action)} ${who ? '@' + esc(who) : 'an account'}</b><small>${when(x.created_at)}${d.until ? ' · ' + esc(mdUntil(d.until)) : ''}${d.reason ? ' · ' + esc(d.reason) : ''}</small></span></button>`; }).join('')
@@ -5614,7 +5678,7 @@ function openReview(){
     if (open.has(p.number)){ open.delete(p.number); return paint(); }
     open.add(p.number); paint();
     if (!state.rvDiff[p.number]){
-      try { state.rvDiff[p.number] = await rvDiff(p); } catch (err){ state.rvDiff[p.number] = `<p class="hint" data-testid="review-diff-error">Couldn’t load the changes: ${esc(err.message)}</p>`; }
+      try { state.rvDiff[p.number] = await rvDiff(p); } catch (err){ state.rvDiff[p.number] = `<p class="hint" data-testid="review-diff-error">Couldn’t load the changes: ${esc(err.message)}</p>${fixHtml(err.message)}`; }
       paint();
     }
   });
@@ -6404,7 +6468,7 @@ async function openWNHistory(){
     const cs = await gh.req(`/commits?path=${encodeURIComponent(cfg.wnPath)}&sha=${encodeURIComponent(cfg.branch)}&per_page=25`);
     list = await Promise.all(cs.map(async c => { let data = null; try { data = wnNorm(JSON.parse((await gh.getFile(cfg.wnPath, c.sha)).text)); } catch {}
       return { sha: c.sha, url: c.html_url, msg: ((c.commit && c.commit.message) || '').split('\n')[0], date: c.commit && c.commit.author && c.commit.author.date, by: (c.author && c.author.login) || (c.commit && c.commit.author && c.commit.author.name) || '', data }; }));
-  } catch (e){ const h = $('#wn-hist', root); if (h) h.innerHTML = `<div class="empty" data-testid="wn-history-error">${esc(e.status === 403 ? 'The M.A.D. server on treesh.app needs the latest github.mjs to read history.' : e.message)}</div>`; return; }
+  } catch (e){ const h = $('#wn-hist', root); if (h) h.innerHTML = `<div class="empty" data-testid="wn-history-error">${esc(e.status === 403 ? 'The M.A.D. server on treesh.app needs the latest github.mjs to read history.' : e.message)}${fixHtml(e.status === 403 ? 'needs the latest github.mjs' : e.message)}</div>`; return; }
   const host = $('#wn-hist', root); if (!host) return;
   const compare = (h) => { const ch = wnDiff(state.wn.data, h.data);
     return `<div class="wn-cmp" data-testid="wn-history-compare">${ch.length ? `<p class="hint">Restoring this version would change:</p>${ch.map(c => `<div class="wn-cmp-row" data-testid="wn-history-diff-${esc(c.key.replace(':', '-'))}">${icon(c.ic)}<span>${esc(c.label)}</span>${c.key.startsWith('popup:') && h.data.popups[c.key.slice(6)] ? `<button class="icon-btn" data-ha="pv" data-key="${esc(c.key)}" title="Preview this version" data-testid="wn-history-preview-btn-${esc(c.key.slice(6))}">${icon('eye')}</button>` : ''}<button class="btn btn-sm" data-ha="restore" data-key="${esc(c.key)}" data-testid="wn-history-restore-btn-${esc(c.key.replace(':', '-'))}">${icon('undo-2')}Restore</button></div>`).join('')}` : '<p class="hint">Same as your current What’s New.</p>'}</div>`; };
