@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0a0a0b" />
 <meta name="robots" content="noindex" />
 <script>try { if (window.self !== window.top) document.documentElement.classList.add('in-frame'); } catch (e) { document.documentElement.classList.add('in-frame'); }</script>
-<meta name="mad-build" content="2026-12-31 20:30 · v7.1" />
+<meta name="mad-build" content="2026-12-31 21:10 · v7.2" />
 <link rel="icon" type="image/png" href="https://ik.imagekit.io/treesh/IMG_7235.png" />
 <link rel="apple-touch-icon" href="https://ik.imagekit.io/treesh/IMG_7235.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2276,6 +2276,7 @@ async function authReq(method, body, path = '/session'){
 }
 function setAuth(d){
   state.auth = { signedIn: !!d.signedIn, expires: d.expires || null, login: d.login || '', oauth: d.oauth ?? state.auth.oauth, role: d.signedIn ? d.role || 'admin' : null, email: d.email || '', version: d.version || '', features: d.features || null, emailFrom: state.auth.emailFrom || '', artistId: d.signedIn && d.artistId ? String(d.artistId) : '', uid: d.uid || '', account: d.account || '', error:'' };
+  if (d.signedIn) localStorage.removeItem('mad_out');
   if (d.repo && d.repo.includes('/')) [cfg.owner, cfg.repo] = d.repo.split('/');
   applyRole();
 }
@@ -2307,7 +2308,7 @@ function sbToken(){
   for (let i = 0; i < localStorage.length; i++){
     const k = localStorage.key(i); if (!/^sb-.+-auth-token$/.test(k || '')) continue;
     const d = safeJSON(localStorage.getItem(k)), s = d.currentSession || d;
-    if (s && s.access_token) return { token: s.access_token, exp: +s.expires_at || 0 };
+    if (s && s.access_token) return { token: s.access_token, exp: +s.expires_at || 0, uid: (s.user && s.user.id) || '' };
   }
   return null;
 }
@@ -4480,7 +4481,7 @@ function switchView(v){
 /* ---------- settings ---------- */
 /* ---------- accounts + applications: people without an Icon page only ever see this full-screen space ---------- */
 const isApplicant = () => signedIn() && state.auth.role === 'applicant';
-const gate = { view:'boot', forms:false, token:'', team: location.hash === '#team' || sessionStorage.getItem('mad_team') === '1', busy:false, err:'', email:'', apps:null, F:null, dir:'' };
+const gate = { hold:true, view:'boot', forms:false, token:'', team: location.hash === '#team' || sessionStorage.getItem('mad_team') === '1', busy:false, err:'', email:'', apps:null, F:null, dir:'' };
 const gated = () => gate.forms || !!gate.token || !signedIn() || isApplicant();
 const LOGO = 'https://ik.imagekit.io/treesh/IMG_5825.png';
 const POS_OPTS = [['center center', 'Center'], ['center top', 'Top'], ['center 25%', 'A little higher'], ['center 75%', 'A little lower'], ['center bottom', 'Bottom']];
@@ -4523,18 +4524,19 @@ function apPics(type, d){
 }
 
 function paintGate(){
+  if (gate.hold) return;
   const on = gated(); document.body.classList.toggle('gated', on); $('#gate').hidden = !on;
   if (!on){ gate.view = 'boot'; return; }
   const inside = isApplicant() || gate.forms;
   if (gate.token) gate.view = 'newpass';
-  else if (inside && !['home', 'form'].includes(gate.view)){ gate.view = 'home'; loadMine(); }
+  else if (inside && !['home', 'pick', 'form'].includes(gate.view)){ gate.view = 'home'; loadMine(); }
   else if (!inside && !['signin', 'signup', 'forgot', 'sent'].includes(gate.view)) gate.view = 'signin';
   renderGate();
 }
 const gfield = (id, label, type, o = {}) => `<div class="field"><label for="${id}">${label}</label><div class="with-btn"><input class="input" id="${id}" name="${o.name || id}" type="${type}" placeholder=" " autocomplete="${o.ac || 'off'}" value="${esc(o.v || '')}" ${type === 'email' ? 'inputmode="email" autocapitalize="none"' : ''} data-testid="${o.tid}">${type === 'password' ? `<button type="button" class="in-btn" data-g="peek" aria-label="Show password" data-testid="${o.tid}-show-btn">${icon('eye')}</button>` : ''}</div></div>`;
 function renderGate(){
   const el = $('#gate'), v = gate.view;
-  if (v === 'home') return renderMine();
+  if (v === 'home' || v === 'pick') return renderMine();
   if (v === 'form') return renderForm();
   const off = !!state.auth.error && !signedIn(), sb = sbToken();
   const err = gate.err ? `<p class="g-err" role="alert" data-testid="gate-error">${icon('circle-alert')}<span>${esc(gate.err)}</span></p>` : '';
@@ -4545,7 +4547,7 @@ function renderGate(){
     newpass: ['Pick a new password', 'You’ll be signed in right after.', `${gfield('g-pass', 'New password (8 or more characters)', 'password', { ac:'new-password', tid:'gate-password-input' })}${err}<button class="btn btn-primary btn-big" data-testid="gate-newpass-btn">Save password</button>`],
     sent: ['Check your email', gate.sent === 'forgot' ? `If ${esc(gate.email)} has an account, a reset link is on its way.` : `Open the link we sent to ${esc(gate.email)}, then sign in. Already have an account? Just sign in.`, `${err}<button type="button" class="btn btn-primary btn-big" data-g="signin" data-testid="gate-sent-signin-btn">Go to sign in</button>${gate.sent === 'signup' ? `<button type="button" class="g-link" data-g="resend" data-testid="gate-resend-btn">Send the email again</button>` : ''}`]
   }[v] || ['', '', ''];
-  el.innerHTML = `<div class="g-split"><div class="g-hero"><img src="${LOGO}" alt="Treesh"><h1>Put your name on Treesh.</h1><p>Make an account, send your artist or model form, and follow it here until it’s approved.</p></div>
+  el.innerHTML = `<div class="g-split"><div class="g-hero"><img src="${LOGO}" alt="Treesh"><h1>Your music on Treesh.</h1><p>Sign in with your Treesh account, or make a free one.</p></div>
     <div class="g-panel" data-testid="gate-panel">${v === 'signin' || v === 'signup' ? `<div class="g-tabs" data-on="${v}"><i></i><button type="button" data-g="signin" class="${v === 'signin' ? 'on' : ''}" data-testid="gate-tab-signin">Sign in</button><button type="button" data-g="signup" class="${v === 'signup' ? 'on' : ''}" data-testid="gate-tab-signup">New account</button></div>` : ''}
       <form id="g-form" novalidate><h2 data-testid="gate-title">${V[0]}</h2><p class="g-sub" data-testid="gate-subtitle">${V[1]}</p>${V[2]}</form>
       ${v === 'signin' && sb ? `<button type="button" class="btn g-wide" data-g="treesh" data-testid="gate-treesh-btn">${icon('user-round-check')}Use my treesh.app sign-in</button>` : ''}
@@ -4594,6 +4596,13 @@ function wireGate(){
   window.addEventListener('keydown', e => { if (gated() && (e.metaKey || e.ctrlKey) && /^(k|Enter)$/i.test(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
 const teamOff = () => { gate.team = false; sessionStorage.removeItem('mad_team'); if (location.hash === '#team') history.replaceState(null, '', location.pathname + location.search); };
+// Opening M.A.D. while signed in on treesh.app signs you in here too, unless you signed out of M.A.D. yourself.
+async function treeshAuto(){
+  const t = sbToken(), a = state.auth;
+  if (!t || (t.exp && t.exp * 1000 < Date.now()) || gate.team || gate.token || isAdmin() || localStorage.getItem('mad_out')) return;
+  if (signedIn() && ((t.uid && a.uid && t.uid !== a.uid) || localStorage.getItem('mad_checked') === t.token.slice(-24))) return;
+  try { setAuth(await authReq('POST', { access_token: t.token }, '/account/token')); localStorage.setItem('mad_checked', t.token.slice(-24)); await checkSession(); } catch {}
+}
 async function gateHash(){
   const h = new URLSearchParams(location.hash.slice(1)), t = h.get('access_token'), type = h.get('type');
   if (!t && !h.get('error_description')) return;
@@ -4607,31 +4616,33 @@ async function gateHash(){
 async function loadMine(){
   try { gate.apps = (await authReq('GET', null, '/apply')).apps; gate.loadErr = ''; }
   catch (e){ gate.loadErr = e.message; if (e.status === 401) return checkSession(); }
-  if (gate.view === 'home') renderMine();
+  if (gate.view === 'home' || gate.view === 'pick') renderMine();
 }
 function openForms(){ gate.forms = true; paintGate(); }
 function renderMine(){
+  const pickView = gate.view === 'pick' || gate.forms;
   const apps = gate.apps, el = $('#gate'), left = apps ? ['artist', 'model'].filter(t => !apps.some(a => a.type === t) && !(isIcon() && t === 'artist')) : [];
   const card = a => { const s = AP_ST[a.status] || AP_ST.pending, edit = !['approved', 'publishing'].includes(a.status);
     return `<article class="ap-card st-${a.status}" data-id="${a.id}" data-testid="application-${a.type}"><div class="ap-ph" ${bgImg(apPhoto(a))}></div><div class="ap-in"><span class="ap-st" data-testid="application-status">${icon(s[1])}${s[0]}</span><h2 data-testid="application-name">${esc(a.data.name)}</h2><p>${apType(a.type)} form · sent ${when(a.updatedAt)}</p>
       <p class="ap-say">${a.status === 'approved' ? (a.type === 'model' ? 'Your model profile is on Treesh.' : 'You have an Icon page now.') : s[2]}</p>${a.note ? `<p class="ap-note" data-testid="application-note"><b>From Treesh:</b> ${esc(a.note)}</p>` : ''}
       <div class="ap-acts">${edit ? `<button class="btn btn-primary" data-g="edit" data-testid="application-edit-btn">${icon('pencil')}${a.status === 'pending' ? 'Change it' : 'Change and send again'}</button>` : ''}${a.status === 'pending' ? `<button class="btn" data-g="stop" data-testid="application-stop-btn">${icon('circle-pause')}Stop review</button>` : ''}${edit ? `<button class="btn btn-ghost-danger" data-g="delete" data-testid="application-delete-btn">${icon('trash-2')}Delete</button>` : ''}${a.status === 'approved' && a.type === 'artist' && !isIcon() ? `<button class="btn btn-primary" data-g="enter" data-testid="application-enter-btn">Open my Icon tools</button>` : ''}</div></div></article>`; };
   const pick = t => `<button type="button" class="ap-pick ${t}" data-g="new" data-type="${t}" data-testid="apply-${t}-btn"><span>${icon(t === 'model' ? 'camera' : 'mic-vocal')}</span><b>${t === 'model' ? 'Apply as a model' : 'Apply as a music artist'}</b><small>${hasApDraft(t) ? 'Pick up where you left off' : t === 'model' ? 'Photos, measurements and your look' : 'Photos, your name and your story'}</small>${icon('arrow-right', 'go')}</button>`;
-  el.innerHTML = `<div class="g-page"><header class="g-top"><img src="${LOGO}" alt="Treesh"><span class="g-me"><b data-testid="gate-account-name">${esc(state.auth.login || 'Your account')}</b><small data-testid="gate-account-email">${esc(state.auth.account || '')}</small></span>${gate.forms ? `<button class="btn btn-sm" data-g="leave" data-testid="gate-leave-btn">${icon('x')}Close</button>` : `<button class="btn btn-sm" data-g="signout" data-testid="gate-signout-btn">${icon('log-out')}Sign out</button>`}</header>
-    <div class="g-body soft-scroll"><h1 data-testid="gate-home-title">${apps && apps.length ? 'Your forms' : 'What do you want to apply for?'}</h1>
-      ${!apps ? (gate.loadErr ? `<div class="g-off"><span data-testid="gate-load-error">${esc(gate.loadErr)}</span><button class="btn btn-sm" data-g="reload" data-testid="gate-reload-btn">Try again</button></div>` : `<div class="ap-card skel" data-testid="gate-loading"></div>`) : `${apps.map(card).join('')}${apps.length && left.length ? '<h3 class="g-h3">You can also</h3>' : ''}<div class="ap-picks">${left.map(pick).join('')}</div>`}
-      ${isApplicant() && apps ? `<button type="button" class="g-link" data-g="claim" data-testid="gate-claim-btn">Already have an Icon page on Treesh? Link it to this account</button>` : ''}</div></div>`;
+  el.innerHTML = `<div class="g-page"><header class="g-top"><img src="${LOGO}" alt="Treesh"><span class="g-me"><b data-testid="gate-account-name">${esc(state.auth.login || 'Your account')}</b><small data-testid="gate-account-email">${esc(state.auth.account || '')}</small></span>${pickView && !gate.forms ? `<button class="btn btn-sm" data-g="home" data-testid="gate-pick-back-btn">${icon('arrow-left')}Back</button>` : gate.forms ? `<button class="btn btn-sm" data-g="leave" data-testid="gate-leave-btn">${icon('x')}Close</button>` : `<button class="btn btn-sm" data-g="signout" data-testid="gate-signout-btn">${icon('log-out')}Sign out</button>`}</header>
+    <div class="g-body soft-scroll"><h1 data-testid="gate-home-title">${pickView ? (left.length ? 'What do you want to apply for?' : 'Your forms') : `Welcome, ${esc(state.auth.login || 'friend')}`}</h1>
+      ${!apps ? (gate.loadErr ? `<div class="g-off"><span data-testid="gate-load-error">${esc(gate.loadErr)}</span><button class="btn btn-sm" data-g="reload" data-testid="gate-reload-btn">Try again</button></div>` : `<div class="ap-card skel" data-testid="gate-loading"></div>`) : `${pickView && !gate.forms ? '' : apps.map(card).join('')}${pickView ? `<div class="ap-picks">${left.map(pick).join('')}</div>` : left.length ? `${apps.length ? '' : '<p class="g-sub">You’re signed in. Want your own page on Treesh? You can apply any time.</p>'}<button type="button" class="btn ${apps.length ? '' : 'btn-primary'} btn-big" data-g="apply" data-testid="gate-apply-btn">${icon('sparkles')}${apps.length ? 'Apply for something else' : 'Apply to be an artist or model'}</button>` : ''}`}
+      ${isApplicant() && apps && pickView ? `<button type="button" class="g-link" data-g="claim" data-testid="gate-claim-btn">Already have an Icon page on Treesh? Link it to this account</button>` : ''}</div></div>`;
   icons();
 }
 async function mineAct(a, b){
   const card = b.closest('[data-id]'), app = card && gate.apps.find(x => x.id === card.dataset.id);
   const send = async (method, path, msg) => { try { gate.apps = (await authReq(method, null, path)).apps; toast(msg, 'ok'); } catch (e){ toast(e.message, 'bad', 5000); await loadMine(); } renderMine(); };
   if (a === 'reload') return loadMine();
+  if (a === 'apply' || a === 'home'){ gate.view = a === 'apply' ? 'pick' : 'home'; return renderMine(); }
   if (a === 'new') return openForm(b.dataset.type, null);
   if (a === 'edit') return openForm(app.type, app);
   if (a === 'enter'){ await checkSession(); if (!gated()) reloadAll(); return; }
   if (a === 'leave'){ gate.forms = false; return paintGate(); }
-  if (a === 'signout'){ try { setAuth(await authReq('DELETE')); gate.apps = null; toast('Signed out on this device.', 'info'); } catch (e){ toast(e.message, 'bad'); } return; }
+  if (a === 'signout'){ try { localStorage.setItem('mad_out', '1'); setAuth(await authReq('DELETE')); gate.apps = null; toast('Signed out on this device.', 'info'); } catch (e){ toast(e.message, 'bad'); } return; }
   if (a === 'stop'){ if (await confirmModal({ title:'Stop the review?', ico:'circle-pause', testid:'application-stop-modal', body:'<p>Treesh won’t review this form anymore. It stays here, and you can send it again any time.</p>', ok:'Stop review' })) send('POST', `/apply/${app.id}/withdraw`, 'Review stopped.'); return; }
   if (a === 'delete'){ if (await confirmModal({ title:'Delete this form?', ico:'trash-2', tone:'danger', testid:'application-delete-modal', body:'<p>It’s removed for you and for Treesh. You can’t get it back.</p>', ok:'Delete form', okKind:'btn-danger' })){ localStorage.removeItem(apKey(app.type)); send('DELETE', `/apply/${app.id}`, 'Form deleted.'); } return; }
   if (a === 'claim') return modal({ title:'Link your Icon page', ico:'link-2', testid:'claim-modal', body:`<p>Tell Treesh which Icon you are and how they can check it’s you.</p><div class="field"><label for="claim-note">Your Icon name and proof</label><textarea class="textarea" id="claim-note" rows="3" maxlength="300" placeholder=" " data-testid="claim-note-input"></textarea></div>`, actions:[{ label:'Cancel', testid:'claim-cancel-btn' }, { label:'Send request', kind:'btn-primary', testid:'claim-send-btn', onClick: async c => { const note = $('#claim-note').value.trim(); if (!note) return toast('Write your Icon name first.', 'bad'); try { await authReq('POST', { note }, '/icon-request'); c(); toast('Sent. You’ll get your Icon tools here once Treesh links it.', 'ok', 5000); } catch (e){ toast(e.message, 'bad'); } } }] });
@@ -6525,6 +6536,7 @@ function openSettings(){
   $('#s-github').addEventListener('click', () => { location.href = `${API}/oauth/start?return=${encodeURIComponent(location.pathname)}`; });
   $('#s-pass').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); signIn(); } });
   $('#s-signout').addEventListener('click', async () => {
+    localStorage.setItem('mad_out', '1');
     try { setAuth(await authReq('DELETE')); } catch { state.auth = { signedIn:false, expires:null, error:'' }; }
     state.allPrs = []; state.prs = []; state.rvDiff = {}; renderPRs(); paintPrCount();
     
@@ -6669,7 +6681,7 @@ function boot(){
   refreshAll(); paintDraft(); moveInd(); paintModelBtn();
   if (document.fonts) document.fonts.ready.then(moveInd);
   if (hadOldToken){ saveCfg(); toast('Your old saved GitHub token was removed from this device. Sign in with your passcode instead.', 'info', 6000); }
-  gateHash().then(checkSession).then(() => { signinNotice(); if (gated()) return; reloadAll(); if (isAdmin()) checkActivityAlert(); maybeWhatsNew(); if (isIcon()) setTimeout(() => startTour(), 1500); });
+  gateHash().then(checkSession).then(treeshAuto).then(() => { gate.hold = false; paintGate(); signinNotice(); if (gated()) return; reloadAll(); if (isAdmin()) checkActivityAlert(); maybeWhatsNew(); if (isIcon()) setTimeout(() => startTour(), 1500); });
   setInterval(() => { if (isAdmin()){ loadPRs(); loadIconAdmin(); } else if (isIcon()) loadPRs(); }, 60000);
 }
 boot();
