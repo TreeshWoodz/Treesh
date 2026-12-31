@@ -127,7 +127,7 @@ function babyMini() {
       return {
         update(dt) {
           $('#bb-clock', el).textContent = hourStr(); const h = Math.min(5, Math.floor(R.t / BB_HOUR)); B.hourN = h; bb.dataset.h = h;
-          if (h !== B.hour) { B.hour = h; if (h > 0) { bb.classList.remove('blackout'); void bb.offsetWidth; bb.classList.add('blackout'); toast(`${hourStr()}`, pick(['The house feels colder.', 'Baby is getting faster.', 'Something is wrong with the lights.', 'You hear the parents\u2019 car\u2026 no. Just the wind.']), 'bad'); Sfx.tone(110, 1.2, 'sine', 0.2, 55); } }
+          if (h !== B.hour) { B.hour = h; if (h > 0) { bb.classList.remove('blackout'); void bb.offsetWidth; bb.classList.add('blackout'); toast(`${hourStr()}`, pick(['The house feels colder.', 'Baby is getting faster.', 'Something is wrong with the lights.', 'You hear the parents\u2019 car\u2026 no. Just the wind.']), 'bad'); Sfx.tone(110, 1.2, 'sine', 0.2, 55); if (h < 5) { B.holding = false; openSub(bb, h % 2 ? 'monitor' : 'bottle', ok => { B.lost = ok ? Math.max(0, B.lost - 25) : Math.min(90, B.lost + 32); bump(ok ? 'bump' : 'bump-bad'); if (!ok) { toast('Baby is furious', 'It crawled off somewhere.', 'bad'); B.sec = false; B.react = null; babyMoves(); } }); return; } } }
           ctx.set(R.t / R.limit * 100);
           const here = B.p === B.b;
           if (here && !B.sec && !B.react) { B.ft -= dt; if (B.ft <= 0) { B.f ^= 1; const a = B.act; B.ft = (B.leaving ? 0.12 : a.d[B.f]) * (0.8 + Math.random() * 0.4); const sp = $('.bb-baby', room); if (sp) sp.classList.toggle('f1', B.f === 1); if (started && !B.leaving) BB_FX[a.fx](B.f); } }
