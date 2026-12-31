@@ -1,0 +1,1 @@
+module.exports={content:['/tmp/tw_full.html','/app/single_html/chunks/*.js'],future:{hoverOnlyWhenSupported:true},theme:{extend:{fontFamily:{display:['"Special Gothic Expanded One"','sans-serif'],sans:['Manrope','system-ui','sans-serif'],doto:['Doto','monospace']}}}};

@@ -133,7 +133,7 @@ try{ document.execCommand('defaultParagraphSeparator',false,'div'); }catch(e){}
 
 /* ---------- P9zzv: LyricFlow, revert to the song's default lyrics (Write) or default timestamps (Sync) ---------- */
 function lsDef(){ const ls=state.ls, s=ls&&!ls.isBlank&&SONG_BY_ID[ls.songId]; return s&&!s._user&&Array.isArray(s._ly0)?s._ly0:null; }
-function lsRevLyBtn(){ if(!lsDef()) return ''; return `<button type="button" data-act="ls-rev-ly" data-testid="ls-revert-lyrics" title="Revert back to the default lyrics" aria-label="Revert back to the default lyrics" class="lsx-fb is-rev press"><i data-lucide="history"></i><span>Revert lyrics</span></button>`; }
+function lsRevLyBtn(){ if(!lsDef()) return ''; return `<button type="button" data-act="ls-rev-ly" data-testid="ls-revert-lyrics" title="Revert back to the default lyrics" aria-label="Revert back to the default lyrics" class="lsx-fb is-rev press"><i data-lucide="history"></i><span>Revert</span></button>`; }
 function lsRevTsBtn(){ const d=lsDef(); if(!d||!d.some(l=>typeof l.t==='number'&&String(l.text||'').trim())) return ''; return `<button type="button" data-act="ls-rev-ts" data-testid="ls-revert-timestamps" class="ls-rev-ts press"><i data-lucide="history"></i><span>Revert to default timestamps</span></button>`; }
 function lsRevCur(){ lsCommitEdits(); return (state.ls.items||[]).map(it=>Object.assign({},it,it.words?{words:it.words.slice()}:{})); }
 function lsRevSame(a,b){ const f=X=>X.map(it=>it.type+'|'+String(it.text||'').trim()+'|'+(it.type==='line'?(it.t==null?'-':Math.round(it.t*100)):'')+'|'+(it.words&&it.words.length?it.words.length:0)).join('\n'); return f(a)===f(b); }

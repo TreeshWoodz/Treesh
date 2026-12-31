@@ -119,8 +119,9 @@ function vsSnapT(t,ex){ if(!_vs.snap) return {t,hit:false}; const thr=10/_vs.pps
 /* ---------- elements + audio ---------- */
 function vsEls(){ const ids=new Set(); for(const c of _vs.p.clips){ if(c.kind==='text') continue; ids.add(c.id); const m=vsMd(c.media); if(!m||!m.url) continue; let E=_vs.el[c.id]; if(E&&E.src===m.url) continue; if(E) vsKill(c.id);
   if(c.kind==='image'){ const el=new Image(); el.onload=vsQ; el.src=m.url; E={el,src:m.url,av:false}; }
-  else { const el=document.createElement(c.kind); el.preload='auto'; el.playsInline=true; el.setAttribute('playsinline',''); if(m.remote) el.crossOrigin='anonymous'; el.src=m.url; el.addEventListener('seeked',vsQ); el.addEventListener('loadeddata',vsQ); document.getElementById('vs-pool').appendChild(el); E={el,src:m.url,av:true,remote:!!m.remote}; if(_vs.ac) vsRoute(E); }
+  else { const el=document.createElement(c.kind); el.preload='auto'; el.playsInline=true; el.setAttribute('playsinline',''); if(m.remote) el.crossOrigin='anonymous'; el.src=m.url; el.addEventListener('seeked',vsQ); el.addEventListener('loadeddata',vsQ); el.addEventListener('loadedmetadata',()=>{ if(_vs&&!_vs.playing){ vsSync(_vs.t,false); vsQ(); } }); document.getElementById('vs-pool').appendChild(el); try{ el.load(); }catch(e){} E={el,src:m.url,av:true,remote:!!m.remote}; if(m.thumb){ E.th=new Image(); E.th.onload=vsQ; E.th.src=m.thumb; } if(_vs.ac) vsRoute(E); }
   _vs.el[c.id]=E; } Object.keys(_vs.el).forEach(id=>{ if(!ids.has(id)) vsKill(id); }); }
+function _vsTh(c){ const E=_vs.el[c.id], t=E&&E.th; return t&&t.naturalWidth?t:null; }
 function vsKill(id){ const E=_vs.el[id]; if(!E) return; try{ if(E.el.pause){ E.el.pause(); E.el.removeAttribute('src'); E.el.load(); E.el.remove(); } }catch(e){} try{ E.g&&E.g.disconnect(); }catch(e){} delete _vs.el[id]; }
 function vsAC(){ if(_vs.ac) return; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; try{ const a=new AC(); _vs.ac=a; _vs.mg=a.createGain(); _vs.spk=a.createGain(); _vs.mg.connect(_vs.spk); _vs.spk.connect(a.destination); if(a.createMediaStreamDestination){ _vs.dest=a.createMediaStreamDestination(); _vs.mg.connect(_vs.dest); } }catch(e){ _vs.ac=null; } }
 function vsRoute(E){ if(!_vs.ac||E.g||E.remote||!E.av) return; try{ const s=_vs.ac.createMediaElementSource(E.el); E.g=_vs.ac.createGain(); s.connect(E.g); E.g.connect(_vs.mg); }catch(e){} }
@@ -146,8 +147,8 @@ function vsTxt(ctx,c,lt,len,W,H){ const T=c.text, px=T.size/100*H, fam=T.font&&V
 function vsDC(ctx,c,t,W,H,o){ o=o||{}; const lt=t-c.start, len=vsEnd(c)-c.start; let a=vsV(c,'opacity',lt)/100*(o.a??1)*vsEnv(c,lt); if(a<=.001) return; ctx.save(); ctx.globalAlpha=a;
   ctx.translate(W/2+vsV(c,'x',lt)/100*W/2+(o.dx||0)*W, H/2+vsV(c,'y',lt)/100*H/2); ctx.rotate(vsV(c,'rot',lt)*Math.PI/180); const sc=vsV(c,'scale',lt)/100*(o.sc||1); ctx.scale(sc,sc);
   if(c.kind==='text'){ vsTxt(ctx,c,lt,len,W,H); ctx.restore(); return; }
-  const E=_vs.el[c.id], el=E&&E.el, iw=el&&(el.videoWidth||el.naturalWidth), ih=el&&(el.videoHeight||el.naturalHeight); if(!iw||!ih){ ctx.restore(); return; }
-  const k=(c.fit==='fill'?Math.max:Math.min)(W/iw,H/ih), dw=iw*k, dh=ih*k, A=vsAdj(c), f=vsFilt(A,W); if(f) ctx.filter=f; try{ ctx.drawImage(el,-dw/2,-dh/2,dw,dh); }catch(e){} ctx.filter='none';
+  const E=_vs.el[c.id], el=E&&E.el, th=el&&_vsTh(c), iw=el&&(el.videoWidth||el.naturalWidth||th&&th.naturalWidth), ih=el&&(el.videoHeight||el.naturalHeight||th&&th.naturalHeight); if(!iw||!ih){ ctx.restore(); return; }
+  const k=(c.fit==='fill'?Math.max:Math.min)(W/iw,H/ih), dw=iw*k, dh=ih*k, A=vsAdj(c), f=vsFilt(A,W); if(f) ctx.filter=f; try{ ctx.drawImage(el.readyState<2&&th||el,-dw/2,-dh/2,dw,dh); }catch(e){} ctx.filter='none';
   if(A.temp){ ctx.globalCompositeOperation='soft-light'; ctx.fillStyle=A.temp>0?`rgba(255,140,40,${Math.min(1,A.temp/100*.7)})`:`rgba(40,140,255,${Math.min(1,-A.temp/100*.7)})`; ctx.fillRect(-dw/2,-dh/2,dw,dh); ctx.globalCompositeOperation='source-over'; }
   if(A.vignette>0){ const g=ctx.createRadialGradient(0,0,Math.min(dw,dh)*.3,0,0,Math.hypot(dw,dh)/2); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,`rgba(0,0,0,${Math.min(.9,A.vignette/100)})`); ctx.fillStyle=g; ctx.fillRect(-dw/2,-dh/2,dw,dh); }
   ctx.restore(); }

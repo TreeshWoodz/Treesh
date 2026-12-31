@@ -304,3 +304,12 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Profiles redesigned (p9pfx.js/.css), welcome redesigned on phones, default name "Friend", avatars locked 1:1, Don't Get Caught updated Dec 31 2026.
 - Shop: sideways scroll and hidden payment sheet fixed. Tests: tests/_lt.py, _ob2.py, _shop.py, _fin.py, tests/letters.sql (Postgres on /tmp/pg:5599).
 - Not verified: LyricFlow audio transcription end to end; translations need native-speaker review; no real iPhone test.
+
+## Dec 31, 2026 - Unstyled site, PhotoCap Video on iPhone, main handover
+- Unstyled site cause (from user screenshot): layout depended on cdn.tailwindcss.com; when it fails the page loses its layout. patch_p9.py now compiles Tailwind 3.4.17 (tw.cfg.js, tw.in.css) into <style id="tw">. Class names built from string pieces are NOT picked up: write full class names. Compare test: tests/_tw.py (needs the old build as single_html/_cdn.html).
+- Main had chunks/photocap.js's content uploaded as studio/photocap.html, and an old chunks/photocap.js, so PhotoCap fixes never went live.
+- PhotoCap Video: song menu above the editor, import retry, templates open the file picker, clips show thumbnail until their frame loads. Passed in WebKit with the iPhone 11 profile (tests/_pv2.py), not on a real iPhone.
+- LyricFlow tool row is one matching grid (p9pfx.css). Your Woodz removed from Home and Settings, still under Games & Things.
+- User wants current main (treeshwoodz/treesh) as the base: always fetch it first with export_main.py --check.
+- Voice (p9vx.js/.css): vxSnap counts only visible app changes (page, theme, accent, overlays, modals); shrinks on those, stays small until tapped, never auto-closes. Mic waits for the previous session to end before restarting, reopens after each reply unless music is playing or the user typed. "Listening" only shows once audio starts. Test: tests/_vx.py (fake mic that goes deaf on overlap). Not tested on a real iPhone.
+- LyricFlow tools: one row, equal size, one colour per tool (p9vx.css).

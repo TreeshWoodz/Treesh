@@ -1,6 +1,6 @@
 # Files to copy into treeshwoodz/treesh, branch main
 
-Made 2026-12-31 04:57 UTC, against main at `aefaa38 2026-12-30 22:48:31 -0500 Update push-lib.mjs`.
+Made 2026-12-31 15:44 UTC, against main at `850c534 2026-12-31 02:22:59 -0500 Add files via upload`.
 Copy everything inside `to_main/` into the root of main, keeping the folders. Paths below are the same on main.
 
 ## New on main (1)
@@ -8,19 +8,19 @@ Copy everything inside `to_main/` into the root of main, keeping the folders. Pa
 
 ## Replace the version on main (8)
 - `index.html`
-- `netlify/push-lib.mjs`
 - `version.json`
-- `chunks/` (2 files)
+- `chunks/` (3 files)
 - `studio/` (3 files)
 
 
-## Already the same on main, nothing to do (116)
+## Already the same on main, nothing to do (117)
 - `apple-touch-icon.png`
 - `favicon.ico`
 - `manifest.webmanifest`
 - `netlify/functions/deploy-succeeded.mjs`
 - `netlify/functions/icon.mjs`
 - `netlify/functions/push.mjs`
+- `netlify/push-lib.mjs`
 - `privacy.html`
 - `support.html`
 - `sw-push.js`
@@ -30,8 +30,8 @@ Copy everything inside `to_main/` into the root of main, keeping the folders. Pa
 - `content/help/m/` (49 files)
 - `icons/` (7 files)
 
-## Changed on main since the last export: NOT included, needs a hand merge (1)
-- `chunks/` (1 files)
+## Changed on main since the last export: NOT included, needs a hand merge (0)
+- (none)
 
 ## Not shipped on purpose
 - `_sbtest.html`: test page for the mock database

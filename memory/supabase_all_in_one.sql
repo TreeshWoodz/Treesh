@@ -1017,6 +1017,11 @@ create index if not exists star_orders_user on public.star_orders (user_id, id d
 create index if not exists star_orders_status on public.star_orders (status, id);
 create table if not exists public.star_owned (user_id uuid not null references auth.users(id) on delete cascade, item text not null references public.star_items(id), qty int not null default 1, created_at timestamptz not null default now(), primary key (user_id, item));
 create table if not exists public.star_gifts (id bigint generated always as identity primary key, sender uuid not null references auth.users(id) on delete cascade, receiver uuid not null references auth.users(id) on delete cascade, item text not null references public.star_items(id), note text, created_at timestamptz not null default now());
+alter table public.star_gifts add column if not exists status text not null default 'accepted' check (status in ('pending','accepted','returned'));
+alter table public.star_gifts add column if not exists stars int not null default 0 check (stars >= 0);
+alter table public.star_gifts add column if not exists earned int not null default 0;
+alter table public.star_gifts add column if not exists bought int not null default 0;
+alter table public.star_gifts add column if not exists back_seen boolean not null default false;
 create index if not exists star_gifts_to on public.star_gifts (receiver, id desc);
 create table if not exists public.star_ledger (id bigint generated always as identity primary key, user_id uuid not null references auth.users(id) on delete cascade, rid uuid unique, kind text not null, ref text, bought int not null default 0, earned int not null default 0, result jsonb, created_at timestamptz not null default now());
 -- no policies on purpose: only the functions below can touch these tables
@@ -1039,7 +1044,9 @@ begin
   return jsonb_build_object('bought', w.bought, 'equip', w.equip,
     'owned', coalesce((select jsonb_object_agg(o.item, o.qty) from public.star_owned o where o.user_id = me and o.qty > 0), '{}'::jsonb),
     'orders', coalesce((select jsonb_agg(to_jsonb(x)) from (select id, code, pack, stars, cents, method, status, note, created_at from public.star_orders where user_id = me and status <> 'cancelled' order by id desc limit 20) x), '[]'::jsonb),
-    'gifts', (select count(*) from public.star_gifts g where g.receiver = me));
+    'gifts', (select count(*) from public.star_gifts g where g.receiver = me and g.status = 'accepted'),
+    'pending', coalesce((select jsonb_agg(to_jsonb(x)) from (select g.id, g.item, g.note, g.stars, g.earned + g.bought as total, a.username, a.display_name from public.star_gifts g join public.treesh_pub a on a.id = g.sender where g.receiver = me and g.status = 'pending' order by g.id desc limit 50) x), '[]'::jsonb),
+    'back', coalesce((select jsonb_agg(to_jsonb(x)) from (select g.id, g.item, g.earned, g.bought from public.star_gifts g where g.sender = me and g.status = 'returned' and not g.back_seen limit 50) x), '[]'::jsonb));
 end $$;
 
 create or replace function public.shop_order(pack_id text, pay_with text)
@@ -1079,7 +1086,8 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create or replace function public.shop_buy(item_id text, use_bought int, rid uuid, to_user text default null, gift_note text default null)
+drop function if exists public.shop_buy(text,int,uuid,text,text);
+create or replace function public.shop_buy(item_id text, use_bought int, rid uuid, to_user text default null, gift_note text default null, gift_stars int default 0)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); i public.star_items%rowtype; w public.star_wallets%rowtype; t record; cost int; res jsonb; ro float8; tier text; got text; old record;
 begin
@@ -1100,6 +1108,11 @@ begin
     if not found or i.box is not null then raise exception 'That item isn''t for sale'; end if;
     if i.lim is not null and i.lim <> (floor(extract(epoch from now()) / 604800)::bigint % 4)::int then raise exception 'That drop has ended. It comes back around'; end if;
     cost := i.price;
+    if coalesce(gift_stars, 0) <> 0 then
+      if i.kind <> 'gift' then raise exception 'Try again'; end if;
+      if gift_stars < 0 or gift_stars > 1000000 then raise exception 'You can add up to 1,000,000 Starlites'; end if;
+      cost := cost + gift_stars;
+    end if;
     if use_bought is null or use_bought < 0 or use_bought > cost then raise exception 'Try again'; end if;
     if i.premium and use_bought <> cost then raise exception 'This one needs purchased Starlites'; end if;
     if use_bought > w.bought then raise exception 'You don''t have enough purchased Starlites'; end if;
@@ -1109,8 +1122,9 @@ begin
       if t.id = me then raise exception 'Pick a friend to send this to'; end if;
       if public.treesh_relation(me, t.id) <> 'friends' then raise exception 'You can only send gifts to friends'; end if;
       if (select count(*) from public.star_gifts g where g.sender = me and g.created_at > now() - interval '1 day') >= 30 then raise exception 'That''s 30 gifts today. Try again tomorrow'; end if;
-      insert into public.star_gifts (sender, receiver, item, note) values (me, t.id, i.id, nullif(left(trim(coalesce(gift_note, '')), 80), ''));
-      perform public.treesh_notify(t.id, 'gift', me, jsonb_build_object('item', i.id, 'name', i.name, 'note', nullif(left(trim(coalesce(gift_note, '')), 80), '')));
+      if gift_note is not null and to_regprocedure('public.treesh_text_check(text)') is not null then execute 'select public.treesh_text_check($1)' into tier using gift_note; if tier is not null then raise exception '%', case tier when 'link' then 'Links can''t be sent in gift notes' when 'html' then 'HTML can''t be sent in gift notes' else 'Gift notes can''t have strong language or adult content' end; end if; end if;
+      insert into public.star_gifts (sender, receiver, item, note, status, stars, earned, bought) values (me, t.id, i.id, nullif(left(trim(coalesce(gift_note, '')), 80), ''), 'pending', coalesce(gift_stars, 0), cost - use_bought, use_bought);
+      perform public.treesh_notify(t.id, 'gift', me, jsonb_build_object('item', i.id, 'name', i.name, 'total', cost, 'note', nullif(left(trim(coalesce(gift_note, '')), 80), '')));
     elsif i.kind = 'boost' then
       insert into public.star_owned as o (user_id, item, qty) values (me, i.id, i.qty) on conflict (user_id, item) do update set qty = o.qty + excluded.qty;
     else
@@ -1124,6 +1138,33 @@ begin
   insert into public.star_ledger (user_id, rid, kind, ref, bought, earned, result) values (me, shop_buy.rid, 'buy', got, -coalesce(use_bought, 0), -(cost - coalesce(use_bought, 0)), res);
   return res;
 end $$;
+
+-- The person who got a gift decides. Purchased Starlites move here; earned ones are added in the app. Safe to call twice.
+create or replace function public.shop_gift_answer(gift_id bigint, accept boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); g public.star_gifts%rowtype; who uuid;
+begin
+  if me is null then raise exception 'Sign in to use the shop'; end if;
+  select * into g from public.star_gifts x where x.id = gift_id and x.receiver = me for update;
+  if not found then raise exception 'That gift isn''t here anymore'; end if;
+  if g.status = 'pending' then
+    who := case when accept then me else g.sender end;
+    update public.star_gifts set status = case when accept then 'accepted' else 'returned' end where id = g.id;
+    if g.bought > 0 then
+      insert into public.star_wallets (user_id) values (who) on conflict do nothing;
+      update public.star_wallets set bought = star_wallets.bought + g.bought where user_id = who;
+    end if;
+    insert into public.star_ledger (user_id, kind, ref, bought, earned) values (who, case when accept then 'gift_in' else 'gift_back' end, g.id::text, g.bought, g.earned);
+    if accept then perform public.treesh_notify(g.sender, 'gift', me, jsonb_build_object('action', 'accepted', 'item', g.item, 'name', (select i.name from public.star_items i where i.id = g.item))); end if;
+    g.status := case when accept then 'accepted' else 'returned' end;
+  end if;
+  return jsonb_build_object('status', g.status, 'earned', g.earned, 'boughtin', g.bought, 'bought', coalesce((select w.bought from public.star_wallets w where w.user_id = me), 0));
+end $$;
+
+create or replace function public.shop_gift_back_seen(ids bigint[])
+returns void language sql security definer set search_path = public as $$
+  update public.star_gifts set back_seen = true where sender = auth.uid() and status = 'returned' and id = any(ids);
+$$;
 
 create or replace function public.shop_equip(slot text, item_id text)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -1151,7 +1192,7 @@ begin
   select * into p from public.treesh_pub t where t.username = lower(trim(uname));
   if not found or not public.treesh_can_see(p.id, p.is_private) then return null; end if;
   return jsonb_build_object('equip', coalesce((select w.equip from public.star_wallets w where w.user_id = p.id), '{}'::jsonb),
-    'gifts', coalesce((select jsonb_agg(to_jsonb(x)) from (select g.id, g.item, g.note, a.username, a.display_name from public.star_gifts g join public.treesh_pub a on a.id = g.sender where g.receiver = p.id order by g.id desc limit 30) x), '[]'::jsonb));
+    'gifts', coalesce((select jsonb_agg(to_jsonb(x)) from (select g.id, g.item, g.note, a.username, a.display_name from public.star_gifts g join public.treesh_pub a on a.id = g.sender where g.receiver = p.id and g.status = 'accepted' order by g.id desc limit 30) x), '[]'::jsonb));
 end $$;
 
 -- once a year per account, whatever birthday the device reports
@@ -1191,13 +1232,10 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-revoke all on function public.shop_state(), public.shop_order(text,text), public.shop_order_set(bigint,text), public.shop_buy(text,int,uuid,text,text), public.shop_equip(text,text), public.shop_use(text), public.shop_birthday(), public.staff_shop_orders(text), public.staff_shop_decide(bigint,boolean,text), public.shop_profile(text) from public, anon;
-grant execute on function public.shop_state(), public.shop_order(text,text), public.shop_order_set(bigint,text), public.shop_buy(text,int,uuid,text,text), public.shop_equip(text,text), public.shop_use(text), public.shop_birthday(), public.staff_shop_orders(text), public.staff_shop_decide(bigint,boolean,text) to authenticated;
+revoke all on function public.shop_state(), public.shop_order(text,text), public.shop_order_set(bigint,text), public.shop_buy(text,int,uuid,text,text,int), public.shop_gift_answer(bigint,boolean), public.shop_gift_back_seen(bigint[]), public.shop_equip(text,text), public.shop_use(text), public.shop_birthday(), public.staff_shop_orders(text), public.staff_shop_decide(bigint,boolean,text), public.shop_profile(text) from public, anon;
+grant execute on function public.shop_state(), public.shop_order(text,text), public.shop_order_set(bigint,text), public.shop_buy(text,int,uuid,text,text,int), public.shop_gift_answer(bigint,boolean), public.shop_gift_back_seen(bigint[]), public.shop_equip(text,text), public.shop_use(text), public.shop_birthday(), public.staff_shop_orders(text), public.staff_shop_decide(bigint,boolean,text) to authenticated;
 grant execute on function public.shop_profile(text) to anon, authenticated;
 notify pgrst, 'reload schema';
-
--- default name is now Friend
-update public.profiles set display_name='Friend' where display_name='Treesh Fan';
 
 -- ===== LETTERS =====
 -- Treesh: letters between people, and safer profile comments. Run after the main setup. Safe to run more than once.

@@ -26,7 +26,7 @@ const _vKill9zzn=vxKill; vxKill=function(){ clearTimeout(_vxWd); _vxTry=0; const
 
 /* Urias text sizes itself to the room it has (tips, help list, keyboard or a short screen never cut it off) */
 let _vxFitRO=null, _vxFitEl=null;
-function vxFitNow(){ const w=_vxFitEl; if(!w||!w.isConnected) return; const box=[...w.children].find(c=>!c.classList.contains('vx-gone')); if(!box) return;
+function vxFitNow(){ const w=_vxFitEl; if(!w||!w.isConnected||w.closest('.is-mini')) return; const box=[...w.children].find(c=>!c.classList.contains('vx-gone')); if(!box) return;
   const t=box.classList.contains('vx-say')?box.querySelector('.vx-say-t'):box; if(!t) return;
   const cs=getComputedStyle(w), avail=w.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom); if(!(avail>0)) return;
   t.style.fontSize=''; t.style.maxHeight='none'; t.style.overflowY=''; t.style.setProperty('-webkit-line-clamp','none');

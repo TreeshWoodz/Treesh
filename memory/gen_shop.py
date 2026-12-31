@@ -53,3 +53,5 @@ open('/app/supabase_update_latest.sql','w',encoding='utf-8').write(open(M+'supab
 a=open(M+'supabase_all_in_one.sql',encoding='utf-8').read(); k='-- TREESH SHOP START'
 open(M+'supabase_all_in_one.sql','w',encoding='utf-8').write(a.split(k)[0].rstrip()+'\n\n'+k+'\n'+sql)
 print('shop',len(C),'items')
+import subprocess
+print(subprocess.run(['python3',M+'gen_letters.py'],capture_output=True,text=True).stdout.strip())

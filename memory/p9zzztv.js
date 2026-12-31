@@ -1,16 +1,17 @@
 /* ---------- P9zzztv: calm splash exit, accent color that follows the song or the holiday, holiday mini-games behind the logo ---------- */
 /* the app is drawn once behind the glass and held still, the words come in over it, then they lift away and the glass clears */
 hideSplash=function(){ const de=document.documentElement, s=document.getElementById('app-splash'); const v=document.getElementById('sp-veil'); if(!s){ de.classList.remove('sp-cover'); if(v) v.remove(); return; } if(s._hiding) return; s._hiding=true; let held=[];
-  const calm=cb=>{ const t0=performance.now(); let last=t0, ok=0; const f=t=>{ ok=t-last<30?ok+1:0; last=t; if((ok>=8&&t-t0>250)||t-t0>1400) cb(); else requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const calm=cb=>{ const t0=performance.now(); let last=t0, ok=0; const f=t=>{ ok=t-last<30?ok+1:0; last=t; if((ok>=5&&t-t0>80)||t-t0>500) cb(); else requestAnimationFrame(f); }; requestAnimationFrame(f); };
   const still=()=>document.getAnimations().forEach(a=>{ try{ const t=a.effect&&a.effect.target; if(!t||s.contains(t)||held.includes(a)) return; if(a.effect.getComputedTiming().endTime===Infinity){ if(a.playState==='running'){ a.pause(); held.push(a); } } else a.finish(); }catch(e){} });
   let gone=false; const end=()=>{ if(gone) return; gone=true; s.remove(); if(v) v.remove(); held.forEach(a=>{ try{ if(a.effect.target.isConnected) a.play(); }catch(e){} }); held=[]; const q=window.__nbQ; window.__nbQ=null; if(q) setTimeout(()=>{ try{ if(!navNotify(q[0],q[1],q[2])) toast(q[0],q[1],q[2]); }catch(e){} },350); };
   const fade=()=>{ still(); window.__aeRan=true; s.style.pointerEvents='none'; if(!s.animate){ end(); return; } const calmer=matchMedia('(prefers-reduced-motion: reduce)').matches||de.classList.contains('a11y-reduce-motion'), E='cubic-bezier(.5,0,.2,1)';
     s.getAnimations({subtree:true}).forEach(a=>{ try{ if(a.effect.getComputedTiming().endTime===Infinity) a.pause(); else a.finish(); }catch(e){} });
-    const out=(q,y,d,st)=>s.querySelectorAll(q).forEach((e,n)=>{ const o=getComputedStyle(e).opacity; e.animate([y&&!calmer?{opacity:o,transform:'none'}:{opacity:o},y&&!calmer?{opacity:0,transform:`translate3d(0,${y}px,0)`}:{opacity:0}],{duration:460,delay:d+n*(st||0),easing:E,fill:'both'}); });
-    window.__obGo&&window.__obGo(); window.__spLeaving=true; requestAnimationFrame(()=>requestAnimationFrame(()=>{ out('.sp-c',-34,0,38); out('.sp-line',-26,120); out('.splash-sub',-26,170); out('.hd-hi',-26,220); out('.hd-sp',-46,120); out('.sp-aura',0,160);
-      if(v) v.animate([{opacity:1},{opacity:0}],{duration:1000,delay:380,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'}).onfinish=end;
-      setTimeout(end,v?2200:900); })); };
-  const long=s.classList.contains('sp-greet')||s.querySelector('.hd-hi'), leave=()=>{ const t=window.__spT0; if(!t) return setTimeout(leave,60); const b=s.querySelector('.sp-base'); if(b&&b.animate) b.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'both'}); setTimeout(()=>calm(fade),Math.max(1000,(long?2300:1700)-(performance.now()-t))); };
+    const out=(q,y,d,st)=>s.querySelectorAll(q).forEach((e,n)=>{ const o=getComputedStyle(e).opacity; e.animate([y&&!calmer?{opacity:o,transform:'none'}:{opacity:o},y&&!calmer?{opacity:0,transform:`translate3d(0,${y}px,0)`}:{opacity:0}],{duration:320,delay:d+n*(st||0),easing:E,fill:'both'}); });
+    window.__obGo&&window.__obGo(); window.__spLeaving=true; requestAnimationFrame(()=>requestAnimationFrame(()=>{ out('.sp-c',-34,0,18); out('.sp-line',-26,50); out('.splash-sub',-26,80); out('.hd-hi',-26,90); out('.hd-sp',-46,50); out('.sp-aura',0,160);
+      if(v){ const c=getComputedStyle(v), f=c.backdropFilter||c.webkitBackdropFilter||'none', A={opacity:1,backgroundColor:c.backgroundColor}, B={opacity:1,backgroundColor:'rgba(0,0,0,0)'}; if(f!=='none'){ A.backdropFilter=A.webkitBackdropFilter='blur(28px) saturate(1.5)'; B.backdropFilter=B.webkitBackdropFilter='blur(0px) saturate(1)'; }
+        v.animate([A,B],{duration:650,delay:120,easing:'cubic-bezier(.35,0,.25,1)',fill:'both'}).onfinish=end; }
+      setTimeout(end,v?1300:600); })); };
+  const long=s.classList.contains('sp-greet')||s.querySelector('.hd-hi'), leave=()=>{ const t=window.__spT0; if(!t) return setTimeout(leave,60); const b=s.querySelector('.sp-base'); if(b&&b.animate) b.animate([{opacity:1},{opacity:0}],{duration:450,easing:'ease-in-out',fill:'both'}); setTimeout(()=>calm(fade),Math.max(450,(long?1400:1050)-(performance.now()-t))); };
   de.classList.remove('sp-cover'); still(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ still(); window.__spReady=true; leave(); })); };
 appEnter=function(swap){ if(swap) aeIn(document.getElementById('view'),{d:500}); };
 

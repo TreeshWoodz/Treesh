@@ -15,9 +15,7 @@ const _initV9zt=initVoice; initVoice=function(){ const r=_initV9zt.apply(this,ar
     R.onend=()=>{ if(recog===R) vxDone(); };
     R.onerror=e=>{ const err=e&&e.error; if(err==='no-speech'||err==='aborted'){ if(recog===R&&err==='no-speech') vxDone(); return; } return oerr&&oerr(e); }; }
   return r; };
-/* after a command the pill closes itself if you don't tap it */
-function vxPillTimer(){ clearTimeout(_vxPill); _vxPill=setTimeout(()=>{ const v=document.getElementById('voice-ov'); if(v&&v.classList.contains('is-mini')&&!listening&&!_voiceSpeaking) voiceClose(); },8000); }
-const _vMini9zt=vx3Mini; vx3Mini=function(on){ const r=_vMini9zt.apply(this,arguments); if(on) vxPillTimer(); else clearTimeout(_vxPill); return r; };
+function vxPillTimer(){}
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&document.getElementById('voice-ov')) voiceClose(); });
 addEventListener('pagehide',()=>{ if(document.getElementById('voice-ov')) voiceClose(); });
 

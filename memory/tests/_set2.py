@@ -1,14 +1,13 @@
-import asyncio
-from modpow import db, init, EXE
+import asyncio,glob
 from playwright.async_api import async_playwright
+EXE=[x for x in glob.glob('/pw-browsers/chromium_headless_shell-*/*/*') if x.endswith(('headless_shell','headless-shell'))][-1]
 async def main():
-    async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path=EXE)
-        for vp in [p.devices['iPhone 13'],{'viewport':{'width':1366,'height':800}}]:
-            ctx=await b.new_context(**vp); await ctx.add_init_script(init(db(),'ua1','a@test.com',{"nickname":"Alice A","username":"alice","usernameSynced":"alice","birthday":"1990-01-01"}))
-            pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-            await pg.goto('http://localhost:3000/_sbtest.html'); await pg.wait_for_timeout(4500); await pg.evaluate("()=>{try{closeModal();}catch(e){} navigate('settings')}"); await pg.wait_for_timeout(1500)
-            r=await pg.evaluate("""()=>{ const s=document.querySelector('[data-testid=settings-search]').getBoundingClientRect(), t=document.querySelector('[data-testid=settings-tabs]'), tb=t.getBoundingClientRect(); const c=t.nextElementSibling; let cb=null; let e=t.nextElementSibling; while(e&&!e.offsetHeight) e=e.nextElementSibling; cb=e&&e.getBoundingClientRect(); return {gapAbove:Math.round(tb.top-s.bottom), gapBelow:cb?Math.round(cb.top-tb.bottom):null, bg:getComputedStyle(t).backgroundColor, mt:getComputedStyle(t).marginTop, mb:getComputedStyle(t).marginBottom, next:e&&e.className.slice(0,80), surface:document.body.innerText.includes('Surface colors')}; }""")
-            print(r, errs[:2]); await pg.screenshot(path='/tmp/set_%d.png'%vp.get('viewport',{}).get('width',0)); await ctx.close()
-        await b.close()
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path=EXE); g=await b.new_page(viewport={'width':414,'height':896}); await g.goto('http://localhost:3000/index.html',wait_until='commit'); await g.wait_for_timeout(7000)
+    await g.evaluate("closeModal();state.view='settings';state.settingsTab='access';state.setOpen='';renderView()"); await g.wait_for_timeout(500)
+    print(await g.evaluate("""()=>{const B=document.querySelector('.st-b');B.hidden=false;B.closest('.st-sec').classList.add('on');const out=[];
+    for(const e of [B.firstElementChild,...B.querySelectorAll('section,.rounded-3xl')].slice(0,4)){const c=getComputedStyle(e);const o={el:e.tagName+'.'+e.className,bg:c.backgroundColor,img:c.backgroundImage.slice(0,120),bf:c.backdropFilter,sh:c.boxShadow.slice(0,60),before:getComputedStyle(e,'::before').content,rules:[]};
+     const walk=rs=>{for(const r of rs){if(r.selectorText){try{if(e.matches(r.selectorText)&&/background|backdrop/.test(r.cssText))o.rules.push(r.selectorText.slice(0,260)+' => '+['background','background-color','background-image','backdrop-filter'].map(k=>r.style.getPropertyValue(k)+(r.style.getPropertyPriority(k)?'!':'')).join(' | ').slice(0,200))}catch(x){}}if(r.cssRules)walk(r.cssRules)}};
+     for(const s of document.styleSheets){try{walk(s.cssRules)}catch(x){}}out.push(o)}return JSON.stringify(out,null,1)}"""))
+    await b.close()
 asyncio.run(main())
