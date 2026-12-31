@@ -231,7 +231,7 @@ async function supaUser(token){
   const t = process.env.MAD_ICON_TABLE || 'profiles', vc = process.env.MAD_ICON_VERIFIED_COL || 'verified', ac = process.env.MAD_ICON_ARTIST_COL || 'verified_icon';
   const rows = await fetch(`${base}/rest/v1/${encodeURIComponent(t)}?id=eq.${encodeURIComponent(u.id)}&select=*`, { headers: h }).then(r => r.ok ? r.json() : []).catch(() => []);
   const p = (Array.isArray(rows) && rows[0]) || {};
-  return { uid: u.id, email: u.email || '', confirmed: !!(u.email_confirmed_at || u.confirmed_at || u.phone_confirmed_at), name: p.display_name || p.username || p.name || (u.user_metadata && u.user_metadata.display_name) || (u.email || '').split('@')[0], verified: p[vc] === true, artistId: p[ac] != null ? String(p[ac]) : '' };
+  return { token, uid: u.id, email: u.email || '', confirmed: !!(u.email_confirmed_at || u.confirmed_at || u.phone_confirmed_at), name: p.display_name || p.username || p.name || (u.user_metadata && u.user_metadata.display_name) || (u.email || '').split('@')[0], verified: p[vc] === true, artistId: p[ac] != null ? String(p[ac]) : '' };
 }
 async function iconSession(req, context){
   let body = {}; try { body = await req.json(); } catch {}
@@ -427,13 +427,21 @@ async function underLimit(name, max, ms){
 }
 const PASS_MIN = 8;
 const tooMany = () => json(429, { message: 'Too many tries. Wait a few minutes and try again.', code: 'limit' });
+// Asks Treesh itself for the role, as the person signing in. Never read it from user-editable data.
+async function treeshAdmin(token){
+  const r = await fetch(`${supaBase()}/rest/v1/rpc/my_status`, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const d = Array.isArray(r) ? r[0] : r;
+  return !!d && d.role === 'admin' && !(d.banned_until && Date.parse(d.banned_until) > Date.now());
+}
+const ADMIN_HOURS = 12;
 async function startAccount(u, req, context){
   if (!u.confirmed) return json(403, { message: 'Confirm your email first. Open the link we sent you, then sign in.', code: 'confirm' });
-  const ok = (await iconList('icon-approved'))[u.uid], artistId = (ok && ok.artistId) || (u.verified ? u.artistId : '');
-  const extra = artistId ? { role: 'icon', artistId, uid: u.uid, email: u.email } : { role: 'applicant', uid: u.uid, email: u.email };
+  const admin = await treeshAdmin(u.token), ok = (await iconList('icon-approved'))[u.uid], removed = !!(await iconList('icon-revoked'))[u.uid];
+  const artistId = admin ? '' : (ok && ok.artistId) || (u.verified && !removed ? u.artistId : '');
+  const extra = admin ? { uid: u.uid, exp: Date.now() + ADMIN_HOURS * 36e5 } : artistId ? { role: 'icon', artistId, uid: u.uid, email: u.email } : { role: 'applicant', uid: u.uid, email: u.email };
   const s = newSession(u.name, extra);
   await logEvent(req, context, 'signin', s.sid, { via: 'account', login: u.name });
-  return json(200, { signedIn: true, role: extra.role, artistId: artistId || null, uid: u.uid, login: u.name, account: u.email, expires: s.exp }, { 'Set-Cookie': cookie(s.value, MAX_AGE) });
+  return json(200, { signedIn: true, role: extra.role || 'admin', artistId: artistId || null, uid: u.uid, login: u.name, account: u.email, expires: extra.exp || s.exp }, { 'Set-Cookie': cookie(s.value, MAX_AGE) });
 }
 async function account(req, context, action){
   if (!accountsReady()){ console.error('M.A.D. accounts: add SUPABASE_URL and SUPABASE_ANON_KEY in Netlify, then redeploy.'); return json(503, { message: 'Accounts aren’t available right now. Try again later.', code: 'accounts' }); }

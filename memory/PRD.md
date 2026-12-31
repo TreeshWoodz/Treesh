@@ -201,3 +201,9 @@ Make the Treesh song coder tool (live at https://treesh.app/tools/songcoder) way
 - Tests: `node backend/tests/test_github_mjs.mjs` (production function, stubbed), `pytest backend/tests/test_mad_accounts_apps.py`.
 - NOT verified: real Supabase/ImageKit/Resend, full regression of song publish / Icon mode / model form UI / small phones after v7.
 - Backlog: announcements + shop orders in Moderation, email applicants on decision, remove hidden admin markup from the page source.
+
+## 2026-12-31: v7.2 Treesh admins + main screen
+- startAccount asks Supabase `my_status` (as the user): role admin → M.A.D. admin session (12 h, no role in cookie, uid kept). Moderators are NOT admins in M.A.D.
+- treeshAuto: a live treesh.app sign-in signs in to M.A.D. on load, unless the user signed out of M.A.D. (localStorage mad_out) or #team is open.
+- Removed (revoked) Icons no longer regain access through the verified flag; they need a new approval.
+- Applicant main screen shows one Apply button; the artist/model choices are on the next screen (gate.view 'pick').

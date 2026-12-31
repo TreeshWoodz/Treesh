@@ -34,7 +34,7 @@ ACTIVITY = []
 SUPA = {
     "mock-chelly": {"uid": "u-chelly", "name": "Chelly Banqz", "email": "chelly@treesh.app", "verified": True, "artistId": "11"},
     "mock-fan": {"uid": "u-fan", "name": "Jordan Fan", "email": "jordan@example.com", "verified": False, "artistId": ""},
-    "mock-savionce": {"uid": "u-sav", "name": "SAVIONCE", "email": "sav@example.com", "verified": False, "artistId": ""},
+    "mock-savionce": {"uid": "u-sav", "name": "SAVIONCE", "email": "sav@example.com", "verified": False, "artistId": "", "role": "admin"},
 }
 ICONS = {"requests": {}, "approved": {}, "revoked": {}}
 EMAILS = []  # mock Resend outbox: production sends via api.resend.com from github.mjs
@@ -818,12 +818,13 @@ def plain(v, top):
 def start_account(u, request, response):
     if not u.get("confirmed", True):
         raise GhError(403, "Confirm your email first. Open the link we sent you, then sign in.", "confirm")
-    aid = (ICONS["approved"].get(u["uid"]) or {}).get("artistId") or (u.get("artistId") if u.get("verified") else "")
-    extra = {"role": "icon", "artistId": aid} if aid else {"role": "applicant"}
-    value, exp, sid = new_session(u["name"], uid=u["uid"], email=u["email"], **extra)
+    admin = u.get("role") == "admin"
+    aid = "" if admin else (ICONS["approved"].get(u["uid"]) or {}).get("artistId") or (u.get("artistId") if u.get("verified") and u["uid"] not in ICONS["revoked"] else "")
+    extra = {"exp": now_ms() + 12 * 3600000} if admin else {"role": "icon", "artistId": aid, "email": u["email"]} if aid else {"role": "applicant", "email": u["email"]}
+    value, exp, sid = new_session(u["name"], uid=u["uid"], **extra)
     log_event(request, client_ip(request), "signin", sid, via="account", login=u["name"])
     set_cookie(response, value, MAX_AGE)
-    return {"signedIn": True, "role": extra["role"], "artistId": aid or None, "uid": u["uid"], "login": u["name"], "account": u["email"], "expires": exp}
+    return {"signedIn": True, "role": extra.get("role", "admin"), "artistId": aid or None, "uid": u["uid"], "login": u["name"], "account": u["email"], "expires": extra.get("exp", exp)}
 
 
 @api.post("/mockgh/confirm")
