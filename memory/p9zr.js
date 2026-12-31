@@ -1,6 +1,6 @@
 /* ---------- P9zr: Don't Get Caught (live), notify me for coming-soon games, arcade filters & game search ---------- */
 (()=>{ if(GAME_BY_KEY.dgc) return; const g={key:'dgc', name:'Don\u2019t Get Caught', url:'https://treesh.app/games/dgc', mono:'D', a:'#e63946', b:'#4a0a10', age:'13+',
-  added:'October 8, 2026', updated:'October 8, 2026', logo:P9ZM_ART.dgc_logo, banner:P9ZM_ART.dgc_banner,
+  added:'October 8, 2026', updated:'December 31, 2026', logo:P9ZM_ART.dgc_logo, banner:P9ZM_ART.dgc_banner,
   desc:'A horror mini-game gauntlet. Mr. Hush only kills what he sees, so freeze the second he turns around. The Hollow Bride hunts by sound, so keep it quiet. Survive every round with your crew. Just don\u2019t get caught.'};
   GAMES.push(g); GAME_BY_KEY.dgc=g; })();
 ['bronze-blitz','sonoku','ebonics'].forEach(k=>{ const g=GAME_BY_KEY[k]; if(g&&!g.added) g.added='October 8, 2026'; });

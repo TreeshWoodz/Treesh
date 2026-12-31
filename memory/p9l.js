@@ -8,7 +8,7 @@ async function sbWipeDevice(){ try{ audio.pause(); }catch(e){} try{ _lsAudio.pau
   try{ localStorage.clear(); }catch(e){} try{ sessionStorage.clear(); sessionStorage.setItem('treesh_wiped','1'); }catch(e){}
   try{ if(window.caches&&caches.keys){ const ks=await caches.keys(); await Promise.all(ks.filter(k=>/user|media|audio|cover|img/i.test(k)).map(k=>caches.delete(k))); } }catch(e){} }
 function sbWelcomeSetup(){ const p=state.profile||{}; if(state._sbHadProfile&&p.birthday&&p.nickname) return;
-  onboard={step:0,nick:(p.nickname&&p.nickname!=='Treesh Fan')?p.nickname:'',bday:p.birthday||'',avatar:p.avatar||''}; try{ renderOnboarding(); }catch(e){ console.warn('welcome',e); } }
+  onboard={step:0,nick:(p.nickname&&!/^(Treesh Fan|Friend)$/.test(p.nickname))?p.nickname:'',bday:p.birthday||'',avatar:p.avatar||''}; try{ renderOnboarding(); }catch(e){ console.warn('welcome',e); } }
 function cfType(){ return ((typeof SB_CB!=='undefined'&&SB_CB&&SB_CB.type)||CF_Q.type||'signup'); }
 const _cfClose9l=cfClose; cfClose=function(){ const ok=CF.st==='ok'||CF.st==='already', t=cfType();
   if(ok&&CF.reload&&t!=='email_change'&&!state._sbHadProfile){ try{ sessionStorage.setItem('treesh_ob_welcome','1'); }catch(e){} }

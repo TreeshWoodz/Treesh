@@ -297,3 +297,10 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - Comments + view counter NEED supabase_update_p9zzztw.sql run in Supabase (also appended to supabase_all_in_one.sql). Tested only against the mock database.
 - Privacy, Terms, Support pages updated Dec 31, 2026.
 - Tests: tests/_new.py, _n2.py, _n3.py, _pf.py. Not measured on a real iPhone 11.
+
+## Dec 31, 2026
+- Letters (p9letters.src.js/.css, letters.src.sql -> run gen_letters.py, then patch_p9.py): composer, animated envelope, preview, toss/read/report/reply, 30-day expiry for unread. Rules live in SQL (treesh_text_check, treesh_adult; unknown birthday = under 18). NEEDS supabase_all_in_one.sql run by the user.
+- Comments: owner always approves, no links/HTML/strong language, style tools; default who = everyone signed in.
+- Profiles redesigned (p9pfx.js/.css), welcome redesigned on phones, default name "Friend", avatars locked 1:1, Don't Get Caught updated Dec 31 2026.
+- Shop: sideways scroll and hidden payment sheet fixed. Tests: tests/_lt.py, _ob2.py, _shop.py, _fin.py, tests/letters.sql (Postgres on /tmp/pg:5599).
+- Not verified: LyricFlow audio transcription end to end; translations need native-speaker review; no real iPhone test.

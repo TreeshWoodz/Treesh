@@ -61,6 +61,8 @@ const STAFF = { ban: 'Your account was suspended', unban: ['Your suspension was 
 export function notifCopy(n){ const d = (n && n.data) || {}, nm = d.display_name || (d.username ? '@' + d.username : 'Someone');
   switch (n && n.kind){
     case 'friend_request': return { pref: 'friends', title: `${nm} sent you a friend request`, body: d.username ? `@${d.username} wants to be friends on Treesh` : 'Tap to answer' };
+    case 'letter': return { pref: 'friends', title: `${nm} sent you a letter`, body: 'Open it to see a preview' };
+    case 'comment': return { pref: 'friends', title: `${nm} left a comment on your profile`, body: 'It stays hidden until you approve it' };
     case 'friend_accepted': return { pref: 'friends', title: `${nm} accepted your friend request`, body: 'You\u2019re friends now. Say hi on their page' };
     case 'friend_declined': return { pref: 'friends', title: `${nm} declined your friend request`, body: 'You can send another one later' };
     case 'friend_removed': return { pref: 'friends', title: `${nm} removed you as a friend`, body: 'Their friends-only sections are hidden from you now' };

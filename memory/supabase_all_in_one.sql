@@ -947,3 +947,471 @@ revoke all on function public.profile_wall(text, bigint), public.profile_comment
 grant execute on function public.profile_wall(text, bigint) to anon, authenticated;
 grant execute on function public.profile_comment_add(text, text), public.profile_comment_set(bigint, text), public.profile_visit(text) to authenticated;
 notify pgrst, 'reload schema';
+
+-- TREESH SHOP START
+-- Treesh Starlites shop: wallet for purchased Starlites, payment orders you approve, items, gifts, birthdays. Safe to run more than once.
+create table if not exists public.star_items (id text primary key, kind text not null, name text not null, price int not null, premium boolean not null, lim int, box text, qty int not null default 1);
+create table if not exists public.star_packs (id text primary key, stars int not null, cents int not null);
+insert into public.star_items (id,kind,name,price,premium,lim,box,qty) values
+  ('fr-ember','frame','Ember Ring',2500,false,null,null,1),
+  ('fr-tide','frame','Tide Ring',2500,false,null,null,1),
+  ('fr-orbit','frame','Orbit',4500,false,null,null,1),
+  ('fr-royal','frame','Royal Gold',9000,true,null,null,1),
+  ('nm-gold','name','Gold Leaf',2000,false,null,null,1),
+  ('nm-holo','name','Hologram',3500,false,null,null,1),
+  ('nm-flame','name','Hot Type',3500,false,null,null,1),
+  ('pg-petals','page','Falling Petals',3000,false,null,null,1),
+  ('pg-fire','page','Fireflies',3000,false,null,null,1),
+  ('pg-gold','page','Gold Rain',8000,true,null,null,1),
+  ('bd-night','badge','Night Owl',1200,false,null,null,1),
+  ('bd-woodz','badge','From the Woodz',1200,false,null,null,1),
+  ('bd-backer','badge','Treesh Backer',1000,true,null,null,1),
+  ('pl-gold','player','Gold Room',3000,false,null,null,1),
+  ('pl-reef','player','Reef',3000,false,null,null,1),
+  ('pl-cherry','player','Cherry Soda',3000,false,null,null,1),
+  ('th-dusk','theme','Dusk',4000,false,null,null,1),
+  ('th-moss','theme','Deep Woodz',4000,false,null,null,1),
+  ('th-royal','theme','Velvet',9000,true,null,null,1),
+  ('gf-rose','gift','Rose',300,false,null,null,1),
+  ('gf-vinyl','gift','Vinyl',800,false,null,null,1),
+  ('gf-cake','gift','Cake',600,false,null,null,1),
+  ('gf-crown','gift','Crown',2000,false,null,null,1),
+  ('gf-gem','gift','Diamond',6000,false,null,null,1),
+  ('bo-hints','boost','Hint Pack',250,false,null,null,5),
+  ('bo-streak','boost','Streak Saver',500,false,null,null,1),
+  ('li-aurora','frame','Aurora Ring',5000,false,0,null,1),
+  ('li-chrome','name','Liquid Chrome',5000,false,1,null,1),
+  ('li-comet','page','Comets',5000,false,2,null,1),
+  ('li-neon','player','Neon Alley',5000,false,3,null,1),
+  ('mx-ghost','badge','Ghost',0,false,null,'c',1),
+  ('mx-frost','frame','Frostbite',0,false,null,'c',1),
+  ('mx-toxic','name','Toxic',0,false,null,'c',1),
+  ('mx-bats','page','Moonlit',0,false,null,'r',1),
+  ('mx-lava','player','Lava Lamp',0,false,null,'r',1),
+  ('mx-prism','frame','Prism',0,false,null,'e',1)
+on conflict (id) do update set kind=excluded.kind, name=excluded.name, price=excluded.price, premium=excluded.premium, lim=excluded.lim, box=excluded.box, qty=excluded.qty;
+insert into public.star_packs (id,stars,cents) values
+  ('p1',1000,99),
+  ('p5',5500,499),
+  ('p10',12000,999),
+  ('p20',25000,1999),
+  ('p50',70000,4999)
+on conflict (id) do update set stars=excluded.stars, cents=excluded.cents;
+
+create table if not exists public.star_wallets (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  bought int not null default 0 check (bought >= 0),
+  bought_total int not null default 0,
+  equip jsonb not null default '{}'::jsonb,
+  last_birthday timestamptz
+);
+create table if not exists public.star_orders (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  code text not null unique, pack text not null, stars int not null, cents int not null,
+  method text not null check (method in ('cashapp','current')),
+  status text not null default 'open' check (status in ('open','sent','approved','declined','cancelled')),
+  note text, created_at timestamptz not null default now(), sent_at timestamptz, decided_at timestamptz, decided_by uuid
+);
+create index if not exists star_orders_user on public.star_orders (user_id, id desc);
+create index if not exists star_orders_status on public.star_orders (status, id);
+create table if not exists public.star_owned (user_id uuid not null references auth.users(id) on delete cascade, item text not null references public.star_items(id), qty int not null default 1, created_at timestamptz not null default now(), primary key (user_id, item));
+create table if not exists public.star_gifts (id bigint generated always as identity primary key, sender uuid not null references auth.users(id) on delete cascade, receiver uuid not null references auth.users(id) on delete cascade, item text not null references public.star_items(id), note text, created_at timestamptz not null default now());
+create index if not exists star_gifts_to on public.star_gifts (receiver, id desc);
+create table if not exists public.star_ledger (id bigint generated always as identity primary key, user_id uuid not null references auth.users(id) on delete cascade, rid uuid unique, kind text not null, ref text, bought int not null default 0, earned int not null default 0, result jsonb, created_at timestamptz not null default now());
+-- no policies on purpose: only the functions below can touch these tables
+alter table public.star_items enable row level security;
+alter table public.star_packs enable row level security;
+alter table public.star_wallets enable row level security;
+alter table public.star_orders enable row level security;
+alter table public.star_owned enable row level security;
+alter table public.star_gifts enable row level security;
+alter table public.star_ledger enable row level security;
+revoke all on public.star_items, public.star_packs, public.star_wallets, public.star_orders, public.star_owned, public.star_gifts, public.star_ledger from anon, authenticated;
+
+create or replace function public.shop_state()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); w public.star_wallets%rowtype;
+begin
+  if me is null then raise exception 'Sign in to use the shop'; end if;
+  insert into public.star_wallets (user_id) values (me) on conflict do nothing;
+  select * into w from public.star_wallets where user_id = me;
+  return jsonb_build_object('bought', w.bought, 'equip', w.equip,
+    'owned', coalesce((select jsonb_object_agg(o.item, o.qty) from public.star_owned o where o.user_id = me and o.qty > 0), '{}'::jsonb),
+    'orders', coalesce((select jsonb_agg(to_jsonb(x)) from (select id, code, pack, stars, cents, method, status, note, created_at from public.star_orders where user_id = me and status <> 'cancelled' order by id desc limit 20) x), '[]'::jsonb),
+    'gifts', (select count(*) from public.star_gifts g where g.receiver = me));
+end $$;
+
+create or replace function public.shop_order(pack_id text, pay_with text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); p public.star_packs%rowtype; c text; r public.star_orders%rowtype;
+begin
+  if me is null then raise exception 'Sign in to buy Starlites'; end if;
+  select * into p from public.star_packs where id = pack_id; if not found then raise exception 'That pack is gone'; end if;
+  if pay_with not in ('cashapp','current') then raise exception 'Pick Cash App or Current'; end if;
+  perform pg_advisory_xact_lock(hashtext('shop' || me::text));
+  select * into r from public.star_orders where user_id = me and status = 'open' and pack = p.id and cents = p.cents and stars = p.stars order by id desc limit 1;
+  if found then update public.star_orders set method = pay_with where id = r.id returning * into r;
+  else
+    if (select count(*) from public.star_orders where user_id = me and status in ('open','sent')) >= 5 then raise exception 'You have 5 orders waiting. Finish or cancel one first'; end if;
+    loop
+      c := 'TR-' || upper(translate(substr(md5(gen_random_uuid()::text), 1, 6), '01', 'XY'));
+      exit when not exists (select 1 from public.star_orders where code = c);
+    end loop;
+    insert into public.star_orders (user_id, code, pack, stars, cents, method) values (me, c, p.id, p.stars, p.cents, pay_with) returning * into r;
+  end if;
+  return jsonb_build_object('id', r.id, 'code', r.code, 'pack', r.pack, 'stars', r.stars, 'cents', r.cents, 'method', r.method, 'status', r.status);
+end $$;
+
+create or replace function public.shop_order_set(oid bigint, act text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); r public.star_orders%rowtype; a record;
+begin
+  select * into r from public.star_orders where id = oid and user_id = me for update;
+  if not found then raise exception 'That order is gone'; end if;
+  if act = 'sent' and r.status = 'open' then
+    update public.star_orders set status = 'sent', sent_at = now() where id = oid;
+    for a in select user_id from public.moderation where role = 'admin' loop
+      perform public.treesh_notify(a.user_id, 'staff', null, jsonb_build_object('action', 'shop_new', 'detail', jsonb_build_object('code', r.code, 'cents', r.cents, 'method', r.method)));
+    end loop;
+  elsif act = 'cancel' and r.status = 'open' then update public.star_orders set status = 'cancelled' where id = oid;
+  else raise exception 'That order can''t be changed now'; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.shop_buy(item_id text, use_bought int, rid uuid, to_user text default null, gift_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); i public.star_items%rowtype; w public.star_wallets%rowtype; t record; cost int; res jsonb; ro float8; tier text; got text; old record;
+begin
+  if me is null then raise exception 'Sign in to use the shop'; end if;
+  if rid is null then raise exception 'Try again'; end if;
+  insert into public.star_wallets (user_id) values (me) on conflict do nothing;
+  select * into w from public.star_wallets where user_id = me for update;
+  select l.user_id, l.result into old from public.star_ledger l where l.rid = shop_buy.rid;
+  if found then if old.user_id = me then return old.result; end if; raise exception 'Try again'; end if;
+  if item_id = 'box' then
+    if use_bought <> 0 then raise exception 'Mystery Boxes only take earned Starlites'; end if;
+    cost := 1500; ro := random() * 100; tier := case when ro < 70 then 'c' when ro < 95 then 'r' else 'e' end;
+    select x.id into got from public.star_items x where x.box is not null and not exists (select 1 from public.star_owned o where o.user_id = me and o.item = x.id) order by (x.box = tier) desc, random() limit 1;
+    if got is null then raise exception 'You already have everything in the box'; end if;
+    insert into public.star_owned (user_id, item) values (me, got);
+  else
+    select * into i from public.star_items where id = item_id;
+    if not found or i.box is not null then raise exception 'That item isn''t for sale'; end if;
+    if i.lim is not null and i.lim <> (floor(extract(epoch from now()) / 604800)::bigint % 4)::int then raise exception 'That drop has ended. It comes back around'; end if;
+    cost := i.price;
+    if use_bought is null or use_bought < 0 or use_bought > cost then raise exception 'Try again'; end if;
+    if i.premium and use_bought <> cost then raise exception 'This one needs purchased Starlites'; end if;
+    if use_bought > w.bought then raise exception 'You don''t have enough purchased Starlites'; end if;
+    if i.kind = 'gift' then
+      select * into t from public.treesh_pub p where p.username = lower(trim(both '@' from trim(coalesce(to_user, ''))));
+      if not found then raise exception 'We couldn''t find that person'; end if;
+      if t.id = me then raise exception 'Pick a friend to send this to'; end if;
+      if public.treesh_relation(me, t.id) <> 'friends' then raise exception 'You can only send gifts to friends'; end if;
+      if (select count(*) from public.star_gifts g where g.sender = me and g.created_at > now() - interval '1 day') >= 30 then raise exception 'That''s 30 gifts today. Try again tomorrow'; end if;
+      insert into public.star_gifts (sender, receiver, item, note) values (me, t.id, i.id, nullif(left(trim(coalesce(gift_note, '')), 80), ''));
+      perform public.treesh_notify(t.id, 'gift', me, jsonb_build_object('item', i.id, 'name', i.name, 'note', nullif(left(trim(coalesce(gift_note, '')), 80), '')));
+    elsif i.kind = 'boost' then
+      insert into public.star_owned as o (user_id, item, qty) values (me, i.id, i.qty) on conflict (user_id, item) do update set qty = o.qty + excluded.qty;
+    else
+      if exists (select 1 from public.star_owned o where o.user_id = me and o.item = i.id) then raise exception 'You already own this'; end if;
+      insert into public.star_owned (user_id, item) values (me, i.id);
+    end if;
+    update public.star_wallets set bought = bought - use_bought where user_id = me;
+    got := i.id;
+  end if;
+  res := jsonb_build_object('item', got, 'earned', cost - coalesce(use_bought, 0), 'bought', w.bought - coalesce(use_bought, 0));
+  insert into public.star_ledger (user_id, rid, kind, ref, bought, earned, result) values (me, shop_buy.rid, 'buy', got, -coalesce(use_bought, 0), -(cost - coalesce(use_bought, 0)), res);
+  return res;
+end $$;
+
+create or replace function public.shop_equip(slot text, item_id text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); e jsonb;
+begin
+  if slot not in ('frame','name','page','badge','player','theme') then raise exception 'Unknown slot'; end if;
+  if item_id is not null and not exists (select 1 from public.star_owned o join public.star_items i on i.id = o.item where o.user_id = me and o.item = item_id and i.kind = slot and o.qty > 0) then raise exception 'You don''t own that yet'; end if;
+  update public.star_wallets set equip = case when item_id is null then equip - slot else equip || jsonb_build_object(slot, item_id) end where user_id = me returning equip into e;
+  return e;
+end $$;
+
+create or replace function public.shop_use(item_id text)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.star_owned o set qty = o.qty - 1 from public.star_items i where i.id = o.item and i.kind = 'boost' and o.user_id = auth.uid() and o.item = item_id and o.qty > 0 returning o.qty into n;
+  if n is null then raise exception 'You''re out of those'; end if;
+  return n;
+end $$;
+
+create or replace function public.shop_profile(uname text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p record;
+begin
+  select * into p from public.treesh_pub t where t.username = lower(trim(uname));
+  if not found or not public.treesh_can_see(p.id, p.is_private) then return null; end if;
+  return jsonb_build_object('equip', coalesce((select w.equip from public.star_wallets w where w.user_id = p.id), '{}'::jsonb),
+    'gifts', coalesce((select jsonb_agg(to_jsonb(x)) from (select g.id, g.item, g.note, a.username, a.display_name from public.star_gifts g join public.treesh_pub a on a.id = g.sender where g.receiver = p.id order by g.id desc limit 30) x), '[]'::jsonb));
+end $$;
+
+-- once a year per account, whatever birthday the device reports
+create or replace function public.shop_birthday()
+returns boolean language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); n int;
+begin
+  if me is null then return false; end if;
+  insert into public.star_wallets (user_id) values (me) on conflict do nothing;
+  update public.star_wallets set last_birthday = now() where user_id = me and (last_birthday is null or last_birthday < now() - interval '360 days');
+  get diagnostics n = row_count;
+  if n > 0 then insert into public.star_ledger (user_id, kind, earned) values (me, 'birthday', 3000); end if;
+  return n > 0;
+end $$;
+
+create or replace function public.staff_shop_orders(which text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if public.treesh_role(auth.uid()) <> 'admin' then raise exception 'Only admins can do that'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(x)) from (select o.id, o.code, o.stars, o.cents, o.method, o.status, o.note, o.created_at, o.sent_at, p.username, p.display_name from public.star_orders o left join public.profiles p on p.id = o.user_id
+    where case when which = 'done' then o.status in ('approved','declined') else o.status in ('sent','open') end order by (o.status = 'sent') desc, coalesce(o.decided_at, o.sent_at, o.created_at) desc limit 100) x), '[]'::jsonb);
+end $$;
+
+create or replace function public.staff_shop_decide(oid bigint, ok boolean, why text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r public.star_orders%rowtype;
+begin
+  if public.treesh_role(auth.uid()) <> 'admin' then raise exception 'Only admins can do that'; end if;
+  select * into r from public.star_orders where id = oid for update;
+  if not found or r.status not in ('open','sent') then raise exception 'That order was already handled'; end if;
+  update public.star_orders set status = case when ok then 'approved' else 'declined' end, note = nullif(left(trim(coalesce(why, '')), 160), ''), decided_at = now(), decided_by = auth.uid() where id = oid;
+  if ok then
+    insert into public.star_wallets as w (user_id, bought, bought_total) values (r.user_id, r.stars, r.stars) on conflict (user_id) do update set bought = w.bought + excluded.bought, bought_total = w.bought_total + excluded.bought_total;
+    insert into public.star_ledger (user_id, kind, ref, bought) values (r.user_id, 'order', r.code, r.stars);
+  end if;
+  perform public.treesh_log(r.user_id, case when ok then 'shop_paid' else 'shop_declined' end, jsonb_build_object('code', r.code, 'amount', r.stars, 'reason', nullif(trim(coalesce(why, '')), '')));
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.shop_state(), public.shop_order(text,text), public.shop_order_set(bigint,text), public.shop_buy(text,int,uuid,text,text), public.shop_equip(text,text), public.shop_use(text), public.shop_birthday(), public.staff_shop_orders(text), public.staff_shop_decide(bigint,boolean,text), public.shop_profile(text) from public, anon;
+grant execute on function public.shop_state(), public.shop_order(text,text), public.shop_order_set(bigint,text), public.shop_buy(text,int,uuid,text,text), public.shop_equip(text,text), public.shop_use(text), public.shop_birthday(), public.staff_shop_orders(text), public.staff_shop_decide(bigint,boolean,text) to authenticated;
+grant execute on function public.shop_profile(text) to anon, authenticated;
+notify pgrst, 'reload schema';
+
+-- default name is now Friend
+update public.profiles set display_name='Friend' where display_name='Treesh Fan';
+
+-- ===== LETTERS =====
+-- Treesh: letters between people, and safer profile comments. Run after the main setup. Safe to run more than once.
+create table if not exists public.treesh_safety (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  born date, edits int not null default 0,
+  letters_from text not null default 'friends' check (letters_from in ('friends','all','none'))
+);
+create table if not exists public.letters (
+  id bigint generated always as identity primary key,
+  sender uuid not null references auth.users(id) on delete cascade,
+  receiver uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 3000),
+  look jsonb not null default '{}'::jsonb,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists letters_receiver on public.letters (receiver, id desc);
+create index if not exists letters_sender on public.letters (sender, created_at desc);
+-- no policies on purpose: only the functions below can touch these tables
+alter table public.treesh_safety enable row level security;
+alter table public.letters enable row level security;
+revoke all on public.treesh_safety, public.letters from anon, authenticated;
+alter table public.profile_comments add column if not exists look jsonb not null default '{}'::jsonb;
+
+-- nobody counts as 18+ until a birthday says so
+create or replace function public.treesh_adult(uid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select born <= current_date - interval '18 years' from public.treesh_safety where user_id = uid), false);
+$$;
+
+create or replace function public.treesh_text_check(t text)
+returns text language plpgsql immutable set search_path = public as $$
+declare raw text; a text; b text; c text;
+begin
+  raw := lower(regexp_replace(normalize(coalesce(t,''), NFKD), '[\u0300-\u036f\u200b-\u200f\u2060\ufeff\u00ad]', '', 'g'));
+  raw := translate(raw, 'асеорхуікѕ', 'aceopxyiks');
+  if raw ~ $re$<\s*[/!?]?\s*[a-z]|&(?:#[0-9]+|#x[0-9a-f]+|[a-z]+);$re$ then return 'html'; end if;
+  if raw ~ $re$(?:https?|hxxps?|ftp)\s*:|www\s*\.|mailto:|javascript:|\]\s*\(|\y[a-z0-9-]+\.(?:com|net|org|io|co|gg|ly|app|dev|xyz|info|biz|tv|ai|uk|edu|gov|link|site|online|shop|store|club|live|page|cc|ru|cn|de|fr|ca)\y|\y[a-z0-9-]+\.[a-z]{2,6}/|\y[a-z0-9-]+\s*(?:\(dot\)|\[dot\]|\sdot\s)\s*(?:com|net|org|gg|io|co|app|me)\y$re$ then return 'link'; end if;
+  a := regexp_replace(raw, '[*_~=|`]', '', 'g');
+  b := translate(regexp_replace(a, '!(?=[a-z])', 'i', 'g'), '@$013457', 'asoieast');
+  c := regexp_replace(b, '(?<![a-z])([a-z])[^a-z]+(?=[a-z](?![a-z]))', '\1', 'g');
+  if raw ~ $re$\y(f[*#@$%!._-]+(?:c?k)?\w*|s[h]?[*#@$%!]+t\w*|b[i]?[*#@$%!]+(?:t?ch)\w*|n[*#@$%!]+(?:gg)?(?:a|er)s?|a[*#$%]{2,}\w*|p[*#$%]+ssy|d[*#$%]+ck)$re$ or a ~ $re$\y(f+u+c*k+\w*|motherf\w*|mf+er\w*|wtf|stfu|sh+i+t+(?!ake)\w*|bullsh\w*|b+i+t+c+h+\w*|n+i+g+g+(?:a|as|az|er|ers|uh)|f+a+g+(?:g+o+t\w*|s)?|c+u+n+t+\w*|puss(?:y|ies)|dick(?:s|head\w*)?|cock(?:s|suck\w*)?|whore\w*|slut\w*|ass(?:hole\w*|es)?|jackass\w*|dumbass\w*|bastard\w*|damn\w*|god\s?dam\w*|hoes?|thots?|twats?|wank\w*|pricks?|piss\w*|retard\w*|porn\w*|xxx+|nudes?|nudity|nsfw|sex(?:y|ual\w*|ting|t|ts)?|boob\w*|tits?|titt(?:y|ies)|(?:blow|hand|rim)\s?jobs?|dildo\w*|orgasm\w*|masturbat\w*|(?:jerk|jack)(?:ing)?\s?off|cum(?:s|ming|shot\w*)?|horny|erotic\w*|hentai|milfs?|penis\w*|vagina\w*|clit\w*|anal|anus|bdsm|onlyfans|rap(?:e|ed|ing|ist|ists)|kys|kill\s?your\s?self)\y$re$ or b ~ $re$\y(f+u+c*k+\w*|motherf\w*|mf+er\w*|wtf|stfu|sh+i+t+(?!ake)\w*|bullsh\w*|b+i+t+c+h+\w*|n+i+g+g+(?:a|as|az|er|ers|uh)|f+a+g+(?:g+o+t\w*|s)?|c+u+n+t+\w*|puss(?:y|ies)|dick(?:s|head\w*)?|cock(?:s|suck\w*)?|whore\w*|slut\w*|ass(?:hole\w*|es)?|jackass\w*|dumbass\w*|bastard\w*|damn\w*|god\s?dam\w*|hoes?|thots?|twats?|wank\w*|pricks?|piss\w*|retard\w*|porn\w*|xxx+|nudes?|nudity|nsfw|sex(?:y|ual\w*|ting|t|ts)?|boob\w*|tits?|titt(?:y|ies)|(?:blow|hand|rim)\s?jobs?|dildo\w*|orgasm\w*|masturbat\w*|(?:jerk|jack)(?:ing)?\s?off|cum(?:s|ming|shot\w*)?|horny|erotic\w*|hentai|milfs?|penis\w*|vagina\w*|clit\w*|anal|anus|bdsm|onlyfans|rap(?:e|ed|ing|ist|ists)|kys|kill\s?your\s?self)\y$re$ or c ~ $re$\y(f+u+c*k+\w*|motherf\w*|mf+er\w*|wtf|stfu|sh+i+t+(?!ake)\w*|bullsh\w*|b+i+t+c+h+\w*|n+i+g+g+(?:a|as|az|er|ers|uh)|f+a+g+(?:g+o+t\w*|s)?|c+u+n+t+\w*|puss(?:y|ies)|dick(?:s|head\w*)?|cock(?:s|suck\w*)?|whore\w*|slut\w*|ass(?:hole\w*|es)?|jackass\w*|dumbass\w*|bastard\w*|damn\w*|god\s?dam\w*|hoes?|thots?|twats?|wank\w*|pricks?|piss\w*|retard\w*|porn\w*|xxx+|nudes?|nudity|nsfw|sex(?:y|ual\w*|ting|t|ts)?|boob\w*|tits?|titt(?:y|ies)|(?:blow|hand|rim)\s?jobs?|dildo\w*|orgasm\w*|masturbat\w*|(?:jerk|jack)(?:ing)?\s?off|cum(?:s|ming|shot\w*)?|horny|erotic\w*|hentai|milfs?|penis\w*|vagina\w*|clit\w*|anal|anus|bdsm|onlyfans|rap(?:e|ed|ing|ist|ists)|kys|kill\s?your\s?self)\y$re$ then return 'adult'; end if;
+  return null;
+end $$;
+
+-- only short known-shape values survive (paper, font, seal, border)
+create or replace function public.treesh_look(l jsonb)
+returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) from jsonb_each_text(case when jsonb_typeof(l) = 'object' then l else '{}'::jsonb end)
+  where key in ('paper','font','seal','deco') and value ~ '^[a-z]{1,16}$';
+$$;
+
+create or replace function public.treesh_age_set(birthday date)
+returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s record; minor boolean;
+begin
+  if me is null or birthday is null or birthday > current_date or birthday < date '1900-01-01' then return; end if;
+  select * into s from public.treesh_safety where user_id = me for update;
+  if not found or s.born is null then
+    insert into public.treesh_safety (user_id, born) values (me, birthday) on conflict (user_id) do update set born = excluded.born; return;
+  end if;
+  if s.born = birthday then return; end if;
+  minor := s.born > current_date - interval '18 years';
+  -- an account that said it was under 18 can't edit its way to 18+
+  if minor and birthday <= current_date - interval '18 years' then return; end if;
+  if s.edits >= 2 and not (birthday > current_date - interval '18 years') then return; end if;
+  update public.treesh_safety set born = birthday, edits = edits + 1 where user_id = me;
+end $$;
+
+create or replace function public.treesh_letters_purge()
+returns void language sql security definer set search_path = public as $$
+  delete from public.notifications n using public.letters l where l.read_at is null and l.created_at < now() - interval '30 days' and n.user_id = l.receiver and n.kind = 'letter' and n.data->>'letter' = l.id::text;
+  delete from public.letters where read_at is null and created_at < now() - interval '30 days';
+$$;
+
+-- null when it's fine, otherwise the reason
+create or replace function public.treesh_letter_block(me uuid, other uuid)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare rel text; w text;
+begin
+  if exists (select 1 from public.moderation m where m.user_id = me and (m.muted_until > now() or m.banned_until > now())) then return 'You can''t send letters right now'; end if;
+  rel := public.treesh_relation(me, other);
+  if rel = 'self' then return 'You can''t write to yourself'; end if;
+  if rel in ('blocked','blocked_me') then return 'You can''t write to this person'; end if;
+  select letters_from into w from public.treesh_safety where user_id = other; w := coalesce(w, 'friends');
+  if w = 'none' then return 'They aren''t taking letters right now'; end if;
+  if rel <> 'friends' and (w <> 'all' or not public.treesh_adult(me) or not public.treesh_adult(other)) then return 'Only friends can send them letters'; end if;
+  return null;
+end $$;
+
+create or replace function public.letter_can(uname text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p record; me uuid := auth.uid(); why text;
+begin
+  if me is null then return jsonb_build_object('ok', false, 'why', 'Sign in to send letters'); end if;
+  select * into p from public.treesh_pub t where t.username = lower(trim(uname)) and not t.suspended;
+  if not found then return jsonb_build_object('ok', false, 'why', 'That person isn''t available'); end if;
+  why := public.treesh_letter_block(me, p.id);
+  return jsonb_build_object('ok', why is null, 'why', why, 'strong', public.treesh_adult(me) and public.treesh_adult(p.id));
+end $$;
+
+create or replace function public.letter_send(uname text, letter text, look jsonb default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare p record; m record; me uuid := auth.uid(); why text; bad text; nid bigint; lk jsonb := public.treesh_look(look);
+begin
+  if me is null then return jsonb_build_object('sent', false, 'why', 'Sign in to send letters'); end if;
+  select * into p from public.treesh_pub t where t.username = lower(trim(uname)) and not t.suspended;
+  if not found then return jsonb_build_object('sent', false, 'why', 'That person isn''t available'); end if;
+  why := public.treesh_letter_block(me, p.id);
+  if why is not null then return jsonb_build_object('sent', false, 'why', why); end if;
+  if char_length(trim(coalesce(letter,''))) not between 1 and 3000 then return jsonb_build_object('sent', false, 'why', 'Write between 1 and 3,000 characters'); end if;
+  bad := public.treesh_text_check(letter);
+  -- nothing below is saved when a check fails
+  if bad in ('html','link') then return jsonb_build_object('sent', false, 'code', bad); end if;
+  if bad = 'adult' and not (public.treesh_adult(me) and public.treesh_adult(p.id)) then return jsonb_build_object('sent', false, 'code', 'adult'); end if;
+  if (select count(*) from public.letters l where l.sender = me and l.created_at > now() - interval '1 hour') >= 20
+    or (select count(*) from public.letters l where l.sender = me and l.receiver = p.id and l.created_at > now() - interval '1 hour') >= 5 then
+    return jsonb_build_object('sent', false, 'why', 'That''s a lot of letters. Try again in an hour'); end if;
+  perform public.treesh_letters_purge();
+  insert into public.letters (sender, receiver, body, look) values (me, p.id, trim(letter), lk) returning id into nid;
+  select t.username, t.display_name, t.avatar_url into m from public.treesh_pub t where t.id = me;
+  insert into public.notifications (user_id, kind, actor, data) values (p.id, 'letter', me, jsonb_build_object('letter', nid, 'look', lk, 'username', m.username, 'display_name', m.display_name, 'avatar_url', m.avatar_url));
+  return jsonb_build_object('sent', true);
+end $$;
+
+create or replace function public.letter_box()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Sign in to see your letters'; end if;
+  perform public.treesh_letters_purge();
+  return jsonb_build_object('from', coalesce((select letters_from from public.treesh_safety where user_id = me), 'friends'), 'adult', public.treesh_adult(me),
+    'list', coalesce((select jsonb_agg(to_jsonb(x) order by x.id desc) from (
+      select l.id, l.look, l.created_at, l.read_at, left(regexp_replace(l.body, '[*_~=#>]+|:[a-z]+:', '', 'g'), 90) as preview, char_length(l.body) > 90 as more, a.id as uid, a.username, a.display_name, a.avatar_url
+      from public.letters l join public.treesh_pub a on a.id = l.sender
+      where l.receiver = me and not exists (select 1 from public.blocks b where b.blocker = me and b.blocked = l.sender)
+      order by l.id desc limit 100) x), '[]'::jsonb));
+end $$;
+
+create or replace function public.letter_read(lid bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  update public.letters set read_at = coalesce(read_at, now()) where id = lid and receiver = auth.uid() and (read_at is not null or created_at >= now() - interval '30 days') returning body, look into r;
+  if not found then return null; end if;
+  return jsonb_build_object('body', r.body, 'look', r.look);
+end $$;
+
+create or replace function public.letter_toss(lid bigint)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.letters where id = lid and receiver = auth.uid();
+  delete from public.notifications where user_id = auth.uid() and kind = 'letter' and data->>'letter' = lid::text;
+end $$;
+
+create or replace function public.letter_from_set(who text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or who not in ('friends','all','none') then return; end if;
+  insert into public.treesh_safety (user_id, letters_from) values (auth.uid(), who) on conflict (user_id) do update set letters_from = excluded.letters_from;
+end $$;
+
+-- comments: always approved by the owner first, never links, HTML or strong language (anyone of any age can read a profile)
+drop function if exists public.profile_comment_add(text, text);
+create or replace function public.profile_comment_add(uname text, comment_text text, look jsonb default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare p record; m record; me uuid := auth.uid(); rel text; w jsonb; bad text;
+begin
+  if me is null then raise exception 'Sign in to leave a comment'; end if;
+  if exists (select 1 from public.moderation x where x.user_id = me and (x.muted_until > now() or x.banned_until > now())) then raise exception 'You can''t comment right now'; end if;
+  select * into p from public.treesh_pub t where t.username = lower(trim(uname));
+  if not found or not public.treesh_can_see(p.id, p.is_private) then raise exception 'That profile isn''t available'; end if;
+  rel := public.treesh_relation(me, p.id); w := coalesce(p.public_data->'space'->'x'->'wall', '{}'::jsonb);
+  if rel in ('blocked','blocked_me') or coalesce((p.public_data->'space'->'hide'->>'wall')::boolean, false) then raise exception 'Comments are off on this profile'; end if;
+  if rel not in ('self','friends') and coalesce(w->>'who','all') = 'friends' then raise exception 'Only friends can comment here'; end if;
+  if char_length(trim(coalesce(comment_text,''))) not between 1 and 500 then raise exception 'Write between 1 and 500 characters'; end if;
+  bad := public.treesh_text_check(comment_text);
+  if bad is not null then return jsonb_build_object('sent', false, 'code', bad); end if;
+  if (select count(*) from public.profile_comments c where c.author = me and c.created_at > now() - interval '10 minutes') >= 10 then raise exception 'That''s a lot of comments. Try again in a few minutes'; end if;
+  insert into public.profile_comments (owner, author, body, approved, look) values (p.id, me, trim(comment_text), rel = 'self', public.treesh_look(look));
+  if rel <> 'self' then
+    select t.username, t.display_name, t.avatar_url into m from public.treesh_pub t where t.id = me;
+    insert into public.notifications (user_id, kind, actor, data) values (p.id, 'comment', me, jsonb_build_object('username', m.username, 'display_name', m.display_name, 'avatar_url', m.avatar_url));
+  end if;
+  return jsonb_build_object('sent', true, 'approved', rel = 'self');
+end $$;
+
+create or replace function public.profile_wall(uname text, before_id bigint default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p record; me uuid := auth.uid();
+begin
+  select * into p from public.treesh_pub t where t.username = lower(trim(uname));
+  if not found or not public.treesh_can_see(p.id, p.is_private) then return null; end if;
+  return jsonb_build_object(
+    'views', (select count(*) from public.profile_visits v where v.owner = p.id),
+    'total', (select count(*) from public.profile_comments c where c.owner = p.id and c.approved),
+    'list', coalesce((select jsonb_agg(to_jsonb(x) order by x.id desc) from (
+      select c.id, c.body, c.look, c.approved, c.created_at, a.username, a.display_name, a.avatar_url, (c.author = me or c.owner = me or public.treesh_is_staff(me)) as can_delete
+      from public.profile_comments c join public.treesh_pub a on a.id = c.author
+      where c.owner = p.id and (c.approved or p.id = me or c.author = me) and (before_id is null or c.id < before_id)
+        and not exists (select 1 from public.blocks b where b.blocker = me and b.blocked = c.author)
+      order by c.id desc limit 20) x), '[]'::jsonb));
+end $$;
+
+revoke all on function public.treesh_adult(uuid), public.treesh_text_check(text), public.treesh_look(jsonb), public.treesh_letters_purge(), public.treesh_letter_block(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.treesh_age_set(date), public.letter_can(text), public.letter_send(text, text, jsonb), public.letter_box(), public.letter_read(bigint), public.letter_toss(bigint), public.letter_from_set(text), public.profile_comment_add(text, text, jsonb), public.profile_wall(text, bigint) from public, anon;
+grant execute on function public.treesh_age_set(date), public.letter_can(text), public.letter_send(text, text, jsonb), public.letter_box(), public.letter_read(bigint), public.letter_toss(bigint), public.letter_from_set(text), public.profile_comment_add(text, text, jsonb) to authenticated;
+grant execute on function public.profile_wall(text, bigint) to anon, authenticated;
+
+-- daily cleanup when pg_cron is on (letters are also cleaned up whenever anyone opens or sends one)
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    execute $c$select cron.schedule('treesh-letters', '15 4 * * *', 'select public.treesh_letters_purge()')$c$;
+  end if;
+exception when others then null; end $$;
+notify pgrst, 'reload schema';

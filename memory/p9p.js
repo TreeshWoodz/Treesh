@@ -7,7 +7,7 @@ function bdAge(b){ const y=+String(b||'').slice(0,4), n=new Date().getFullYear()
 function bdOrd(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
 
 let _bdRaf=0;
-function bdOpen(){ if(document.getElementById('bd-ov')) return; const p=state.profile||{}; const nick=p.nickname&&p.nickname!=='Treesh Fan'?p.nickname:'superstar', age=bdAge(p.birthday), z=zodiac(p.birthday||''), zi=z?ZH_IC[ZH_SIGNS.findIndex(x=>x[1]===z)]||'sparkle':'';
+function bdOpen(){ if(document.getElementById('bd-ov')) return; const p=state.profile||{}; const nick=p.nickname&&!/^(Treesh Fan|Friend)$/.test(p.nickname)?p.nickname:'superstar', age=bdAge(p.birthday), z=zodiac(p.birthday||''), zi=z?ZH_IC[ZH_SIGNS.findIndex(x=>x[1]===z)]||'sparkle':'';
   const el=document.createElement('div'); el.id='bd-ov'; el.className='bd-ov'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','bd-title'); el.setAttribute('data-testid','birthday-modal');
   el.innerHTML=`<div class="bd-bd" data-act="bd-close" data-testid="birthday-backdrop"></div><div class="bd-balloons" aria-hidden="true">${[0,1,2,3,4,5,6].map(i=>`<span class="bd-bl b${i}"></span>`).join('')}</div><canvas class="bd-fx" aria-hidden="true"></canvas>
    <div class="bd-card" data-testid="birthday-card"><span class="bd-shine" aria-hidden="true"></span>

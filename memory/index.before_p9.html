@@ -1319,7 +1319,7 @@
   .mk-st-rot{ left:50%; top:-34px; margin-left:-12px; cursor:grab; }
   .mk-st-del{ right:-16px; top:-16px; background:#f43f5e; color:#fff; }
   #mk-fab{ position:fixed; z-index:46; right:16px; bottom:calc(env(safe-area-inset-bottom) + var(--nav-h,0px) + var(--mini-h,0px) + 14px); }
-  body:has(#a11y-quick) #mk-fab{ right:76px; }
+  html.h-aq body:not(#zz) #mk-fab{ right:76px; }
   .mk-fab-btn{ width:52px; height:52px; border-radius:999px; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,var(--treesh-purple),color-mix(in srgb,var(--treesh-purple) 55%,#ff2d78)); border:1px solid rgba(255,255,255,.3); box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 12px 30px -6px var(--treesh-purple); transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease; animation:mkPop .5s cubic-bezier(.22,1,.36,1) both; }
   .mk-fab-btn:hover{ transform:rotate(-12deg) scale(1.06); }
   .mk-fab-btn.is-on{ background:linear-gradient(135deg,#10b981,#059669); box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 12px 30px -6px #10b981; }
@@ -3106,7 +3106,7 @@ function isQuotaError(e){ return !!(e && (e.name==='QuotaExceededError' || e.nam
 function notifyStorageFull(){ try{ const now=Date.now(); state._storageFull=true; if(now-_lsFullToastAt<4000) return; _lsFullToastAt=now; if(typeof toast==='function') toast("Storage full","Free up space in Settings \u2192 Storage so new changes can save."); }catch(e){} }
 const LS = {
   get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ if(isQuotaError(e)) notifyStorageFull(); return false; } },
+  set(k,v){ if(k==='treesh_profile'&&v&&v.nickname==='Treesh Fan') v.nickname='Friend'; try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ if(isQuotaError(e)) notifyStorageFull(); return false; } },
 };
 
 /* ---------- state ---------- */
@@ -3116,7 +3116,7 @@ const state = {
   favorites: new Set(LS.get("treesh_favorites", [])),
   dislikes: new Set(LS.get("treesh_dislikes", [])),
   playlists: LS.get("treesh_playlists", []),
-  profile: LS.get("treesh_profile", null),
+  profile: (p=>{ if(p&&p.nickname==="Treesh Fan"){ p.nickname="Friend"; LS.set("treesh_profile",p); } return p; })(LS.get("treesh_profile", null)),
   accent: LS.get("treesh_accent", "#9328ff"),
   theme: LS.get("treesh_theme", "dark"),
   bg: LS.get("treesh_bg", "mono"),
@@ -4181,7 +4181,7 @@ function renderShell(){
     </nav>
     <div class="mx-3 my-2 h-px bg-white/8"></div>
     ${sidebarLibraryHtml()}
-    <div class="px-3 pb-2 pt-2"><button data-act="open-profile" data-testid="sidebar-profile-button" class="press flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition-colors hover:border-white/20 hover:bg-white/[0.07]"><span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-white/15 bg-white/5">${p.avatar?img(p.avatar,'h-full w-full object-cover'):`<span class="text-sm font-semibold text-white/70">${esc((p.nickname||'T').charAt(0).toUpperCase())}</span>`}</span><span class="min-w-0 flex-1"><span class="clamp-1 block text-sm font-semibold">${esc(p.nickname||'Treesh Fan')}</span><span class="clamp-1 block text-[11px] text-white/50">${(()=>{const z=zodiac(p.birthday);return z?esc(z)+' \u00B7 View profile':'View profile';})()}</span></span><i data-lucide="chevron-right" style="width:16px;height:16px" class="shrink-0 text-white/40"></i></button></div>
+    <div class="px-3 pb-2 pt-2"><button data-act="open-profile" data-testid="sidebar-profile-button" class="press flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition-colors hover:border-white/20 hover:bg-white/[0.07]"><span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-white/15 bg-white/5">${p.avatar?img(p.avatar,'h-full w-full object-cover'):`<span class="text-sm font-semibold text-white/70">${esc((p.nickname||'T').charAt(0).toUpperCase())}</span>`}</span><span class="min-w-0 flex-1"><span class="clamp-1 block text-sm font-semibold">${esc(p.nickname||'Friend')}</span><span class="clamp-1 block text-[11px] text-white/50">${(()=>{const z=zodiac(p.birthday);return z?esc(z)+' \u00B7 View profile':'View profile';})()}</span></span><i data-lucide="chevron-right" style="width:16px;height:16px" class="shrink-0 text-white/40"></i></button></div>
     <div class="px-6 pb-4 pt-0 text-[10px] text-white/30">&copy; 2025 Treesh Woodz</div>
   </aside>
   <div class="gl-main relative z-10 lg:ml-[240px]">
@@ -5237,7 +5237,8 @@ function viewSettings(){
        <p class="mb-4 pl-11 text-sm text-white/50">Simplify the menus.</p>
        <div class="space-y-2.5">
          ${toggleCard('a11y-hide-nav','a11y-hide-nav-toggle',!!A.hideNavNames,'menu','Hide page names','Show icons only in the navigation bars')}
-         ${toggleCard('a11y-quick','a11y-quick-toggle',!!A.quickBtn,'accessibility','Floating quick button','Add a shortcut button to reach these options from any screen')}
+         ${toggleCard('a11y-quick','a11y-quick-toggle',!!A.quickBtn,'accessibility','Floating quick button','Add a shortcut button to reach these options from any screen. Drag it to move it')}
+         ${toggleCard('voice-quick','voice-quick-toggle',vfOn(),'mic','Floating voice button','Open the voice assistant from any screen. Drag it to move it')}${lgCard()}
        </div>
      </div>
    </section>
@@ -5626,7 +5627,7 @@ function wireReorder(container){
 function wireAllReorder(){ try{ document.querySelectorAll("[data-reorder]").forEach(wireReorder); }catch(e){} }
 function renderView(animate=false){
   const v=$("#view"); if(!v) return;
-  const _scrollMap=captureScroll(v);
+  const _scrollMap=animate?[]:captureScroll(v);
   const _prevY=(state._keepY!=null)?state._keepY:(window.scrollY||window.pageYOffset||0); state._keepY=null;
   { const fsc=document.getElementById("instrum-fs"); if(fsc&&fsc.childElementCount>0 && !(state.view==="instrum"&&state.instrum&&state.instrum.fs)){ fsc.innerHTML=""; if(state.instrum) state.instrum.fs=false; } }
   if(state.view!=="instrum" && state.instrum && (state.instrum.armed||state.instrum.aplaying||state.instrum.recording||state.instrum.playing)){ try{ iCleanupAudio(); }catch(e){} }
@@ -5646,6 +5647,7 @@ function renderView(animate=false){
     case "instrum": html=viewInstrum(); break;
     case "blog": html=viewBlog(); break;
     case "picks": html=viewPicks(); break;
+    case "shop": html=viewShop(); break;
     default: html=viewLibrary();
   }
   if(!animate&&v.firstElementChild&&morphOK()&&state.view!=='instrum'&&!state.game) morphHTML(v,html); else v.innerHTML=html; icons();
@@ -5653,7 +5655,7 @@ function renderView(animate=false){
   if(!animate){ try{ window.scrollTo(0,_prevY); }catch(e){} }
   if(state.view==="instrum" && state.instrum && state.instrum.started) requestAnimationFrame(()=>{ if(state.instrum && state.instrum.playing) iHighlightCol(state.instrum.visStep); iAfterRender(); });
   state._renderedActiveId = curSong() && curSong().id;
-  if(animate){ v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); animateView(); }
+  if(animate) animateView();
   if(state.view==="library") wireWN(); else stopWN();
   // wire settings live zodiac + avatar preview
   const bday=$("#set-bday"); if(bday){ const updSB=()=>{ syncDateField(bday); const z=zodiac(bday.value); const el=$("#set-zodiac"); if(el) el.textContent=z; const zw=$("#set-zodiac-wrap"); if(zw) zw.classList.toggle("hidden",!z); }; bday.addEventListener("input",updSB); bday.addEventListener("change",updSB); }
@@ -8562,7 +8564,9 @@ function renderOnboarding(){
   obMount(shell);
 }
 let _obSwap=null;
-function obFinishSwap(){ const p=_obSwap; if(!p) return; _obSwap=null; clearTimeout(p.t); if(p.oldEl.isConnected) p.oldEl.replaceWith(p.newEl); p.newEl.classList.add('obx-enter'); icons(); obWire(); }
+function obFinishSwap(){ const p=_obSwap; if(!p) return; _obSwap=null; clearTimeout(p.t); if(p.oldEl.isConnected) p.oldEl.replaceWith(p.newEl); icons(); obWire(); obEnter(p.newEl); }
+/* slides are fully visible by default; the motion is only decoration, so nothing can stay hidden */
+function obEnter(el){ const st=el.classList.contains('obx-step')?el:el.querySelector('.obx-step')||el, dir=+el.style.getPropertyValue('--dir')||1; if(!st.animate||twCalm()) return; const A=[...st.children].slice(0,8).map((e,i)=>e.animate([{opacity:0,translate:(dir*26)+'px 0'},{opacity:1,translate:'0 0'}],{duration:380,delay:i*35,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})); setTimeout(()=>A.forEach(a=>{ try{ a.cancel(); }catch(e){} }),900); }
 function obMount(shell){ obFinishSwap(); const root=document.querySelector('#modal [data-ob-shell]');
   if(!root){ $("#modal").innerHTML=shell; icons(); obWire(); syncScrollLock(); return; }
   const tmp=document.createElement('div'); tmp.innerHTML=shell; const nw=tmp.firstElementChild;
@@ -8581,7 +8585,7 @@ function obMount(shell){ obFinishSwap(); const root=document.querySelector('#mod
   if(oldEl===oldStage&&oldStage.querySelector('.obx-intro')) oldEl.classList.add('obx-zoom');
   oldEl.style.setProperty('--dir',dir); newEl.style.setProperty('--dir',dir); oldEl.classList.add('obx-leave');
   const sc=root.querySelector('[data-ob-root]');
-  _obSwap={oldEl,newEl,t:setTimeout(()=>{ obFinishSwap(); if(sc) sc.scrollTop=0; },220)};
+  _obSwap={oldEl,newEl,t:setTimeout(()=>{ obFinishSwap(); if(sc) sc.scrollTop=0; },120)};
   icons(); }
 function obWire(){
   const nick=$("#ob-nick"); if(nick){ nick.focus(); nick.addEventListener("input",()=>{ onboard.nick=nick.value; const pn=$("#obx-pass-name"); if(pn) pn.textContent=onboard.nick.trim()||'Your name'; const nb=$("#modal [data-act='ob-next']"); if(nb){ const ok=!!onboard.nick.trim(); nb.disabled=!ok; nb.classList.toggle("opacity-40",!ok); } }); nick.addEventListener("keydown",e=>{ if(e.key==="Enter"&&onboard.nick.trim()){ onboard.step=3; renderOnboarding(); } }); }
@@ -8765,7 +8769,7 @@ function voiceProcess(text){ voiceApply(text); }
 function voiceRunSuggestion(cmd){ voiceApply(cmd); }
 function voiceSubmitTyped(){ const inp=$("#voice-input"); const v=(inp?inp.value:(_voiceTyped||"")).trim(); if(!v){ if(inp) inp.focus(); return; } _voiceTyped=""; if(inp) inp.value=""; voiceApply(v); }
 function voicePickVoice(){ if(_voiceTTS) return _voiceTTS; let vs=[]; try{ vs=window.speechSynthesis.getVoices()||[]; }catch(e){} if(!vs.length) return null; const pref=["Google US English","Samantha","Microsoft Aria Online (Natural) - English (United States)","Microsoft Jenny Online (Natural) - English (United States)","Karen","Moira","Google UK English Female","Microsoft Zira - English (United States)"]; for(const n of pref){ const f=vs.find(v=>v.name===n); if(f){ _voiceTTS=f; return f; } } const en=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang)); _voiceTTS=en||vs[0]; return _voiceTTS; }
-function voiceSpeak(text, done){ _voiceSpeaking=true; _voiceMode="speaking"; voiceRender(); const finish=()=>{ if(!_voiceSpeaking) return; _voiceSpeaking=false; if(typeof done==="function") done(); }; if(!_voiceSpeak||!("speechSynthesis" in window)||!text){ setTimeout(finish, 600); return; } try{ window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); const v=voicePickVoice(); if(v) u.voice=v; u.rate=1.03; u.pitch=1.03; u.lang="en-US"; u.onend=finish; u.onerror=finish; window.speechSynthesis.speak(u); setTimeout(()=>{ if(_voiceSpeaking && (!window.speechSynthesis || !window.speechSynthesis.speaking)) finish(); }, 7000); }catch(e){ finish(); } }
+function voiceSpeak(text, done){ _voiceSpeaking=true; _voiceMode="speaking"; voiceRender(); const finish=()=>{ if(!_voiceSpeaking) return; _voiceSpeaking=false; if(typeof done==="function") done(); }; if(!_voiceSpeak||!("speechSynthesis" in window)||!text){ setTimeout(finish, 600); return; } try{ window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); const v=voicePickVoice(); if(v) u.voice=v; u.rate=(VM_VOICE[VM.mood]||[1,1])[1]; u.pitch=(VM_VOICE[VM.mood]||[1,1])[0]; u.lang="en-US"; u.onend=finish; u.onerror=finish; window.speechSynthesis.speak(u); setTimeout(()=>{ if(_voiceSpeaking && (!window.speechSynthesis || !window.speechSynthesis.speaking)) finish(); }, 7000); }catch(e){ finish(); } }
 function voiceToggleMic(){ if(_voiceNoMic||!recog){ toast("Microphone unavailable here","You can still type a command below"); const inp=$("#voice-input"); if(inp) inp.focus(); return; } if(_voicePaused){ _voicePaused=false; _voiceActive=true; voiceListen(); } else { _voicePaused=true; clearTimeout(_voiceRestartT); try{ recog.abort(); }catch(e){} listening=false; _voiceMode="paused"; voiceRender(); } }
 function voiceToggleSpeak(){ _voiceSpeak=!_voiceSpeak; try{ LS.set("treesh_voice_speak", _voiceSpeak); }catch(e){} if(!_voiceSpeak){ try{ window.speechSynthesis.cancel(); }catch(e){} } voiceRender(); if(state.view==='settings'){ try{ renderView(); }catch(e){} } toast(_voiceSpeak?"Spoken replies on":"Spoken replies off", _voiceSpeak?"The assistant will talk back":"The assistant stays silent"); }
 function voiceLiveTranscript(t){ const el=$("#voice-utext"); if(el) el.textContent=t||""; }
@@ -9397,10 +9401,10 @@ document.addEventListener("click", e=>{
     case "profile-edit": onboard={step:0,nick:(state.profile&&state.profile.nickname)||"",bday:(state.profile&&state.profile.birthday)||"",avatar:(state.profile&&state.profile.avatar)||""}; renderOnboarding(); break;
     case "ob-next": onboard.step++; renderOnboarding(); break;
     case "ob-back": onboard.step=Math.max(0,onboard.step-1); renderOnboarding(); break;
-    case "ob-skip": closeModal(); if(!state.profile){ state.profile={nickname:"Treesh Fan"}; LS.set("treesh_profile",state.profile); } checkDailyStars(); setTimeout(()=>wnMaybeAuto(state.view),600); break;
+    case "ob-skip": closeModal(); if(!state.profile){ state.profile={nickname:"Friend"}; LS.set("treesh_profile",state.profile); } checkDailyStars(); setTimeout(()=>wnMaybeAuto(state.view),600); break;
     case "ob-preset": onboard.avatar=t.dataset.src; renderOnboarding(); break;
     case "ob-accent": { state.accent=t.dataset.hex; LS.set("treesh_accent",state.accent); applyAccent(state.accent); renderOnboarding(); break; }
-    case "ob-finish": { state.profile=Object.assign({},state.profile||{},{nickname:onboard.nick.trim()||"Treesh Fan",birthday:onboard.bday,zodiac:zodiac(onboard.bday),avatar:onboard.avatar}); if(!state.profile.joined) state.profile.joined=Date.now(); LS.set("treesh_profile",state.profile); if(onboard.bday){ state.bdayEdits=1; LS.set("treesh_bday_edits",1); } state.explicitUnlocked=false; closeModal(); checkDailyStars(); renderShell(); renderView(); if(state.profileOpen) renderProfile(); setTimeout(()=>wnMaybeAuto(state.view),600); break; }
+    case "ob-finish": { state.profile=Object.assign({},state.profile||{},{nickname:onboard.nick.trim()||"Friend",birthday:onboard.bday,zodiac:zodiac(onboard.bday),avatar:onboard.avatar}); if(!state.profile.joined) state.profile.joined=Date.now(); LS.set("treesh_profile",state.profile); if(onboard.bday){ state.bdayEdits=1; LS.set("treesh_bday_edits",1); } state.explicitUnlocked=false; closeModal(); checkDailyStars(); renderShell(); renderView(); if(state.profileOpen) renderProfile(); setTimeout(()=>wnMaybeAuto(state.view),600); break; }
     case "accent": { state.accent=t.dataset.hex; LS.set("treesh_accent",state.accent); applyAccent(state.accent); toast("Accent updated"); renderView(); break; }
     case "apply-custom-color": { const ht=$("#set-custom-hex"); let v=(ht?ht.value:"").trim(); if(!/^#?[0-9a-fA-F]{6}$/.test(v)){ toast("Enter a valid hex","e.g. 9328ff"); break; } const hex=v[0]==="#"?v:("#"+v); state.accent=hex.toLowerCase(); LS.set("treesh_accent",state.accent); applyAccent(state.accent); toast("Accent updated"); renderView(); break; }
     case "set-theme": { state.theme=(t.dataset.val==="light")?"light":"dark"; LS.set("treesh_theme",state.theme); applyTheme(); toast(state.theme==="light"?"Light mode":"Dark mode"); renderView(); renderNP(); if(state.game) renderGame(); if(state.tot) renderTot(); break; }
@@ -9450,7 +9454,7 @@ document.addEventListener("click", e=>{
     case "toggle-whatsnew": { state.whatsNewOff=!state.whatsNewOff; LS.set("treesh_whatsnew_off",state.whatsNewOff); renderView(); toast(state.whatsNewOff?"What's New popups off":"What's New popups on", null, {star:false}); break; }
     case "nav-notif-close": clearNavNotify(); break;
     case "settings-edit-profile": { state.settingsEditProfile=(t.dataset.val==='on'); state._pfDraft=null; if(!state.settingsEditProfile) state._tmpAvatar=null; if(!state.profileOpen&&state.settingsEditProfile) openProfile(); else pfRerender(); break; }
-    case "save-profile": { const nick=$("#set-nick").value.trim()||"Treesh Fan"; const oldB=(state.profile&&state.profile.birthday)||""; let bday=($("#set-bday")&&$("#set-bday").value)||oldB; if(bdayLocked()) bday=oldB; else if(bday!==oldB && bday) bumpBdayEdits(); const avatar=state._tmpAvatar||(state.profile&&state.profile.avatar)||""; state.profile=Object.assign({},state.profile||{},{nickname:nick,birthday:bday,zodiac:zodiac(bday),avatar,bio:((($("#set-bio")||{}).value)||"").trim().slice(0,160)}); state._pfDraft=null; LS.set("treesh_profile",state.profile); state._tmpAvatar=null; state.settingsEditProfile=false; toast("Profile saved"); renderShell(); renderView(); renderSidebarLibrary(); if(state.profileOpen) renderProfile(); break; }
+    case "save-profile": { const nick=$("#set-nick").value.trim()||"Friend"; const oldB=(state.profile&&state.profile.birthday)||""; let bday=($("#set-bday")&&$("#set-bday").value)||oldB; if(bdayLocked()) bday=oldB; else if(bday!==oldB && bday) bumpBdayEdits(); const avatar=state._tmpAvatar||(state.profile&&state.profile.avatar)||""; state.profile=Object.assign({},state.profile||{},{nickname:nick,birthday:bday,zodiac:zodiac(bday),avatar,bio:((($("#set-bio")||{}).value)||"").trim().slice(0,160)}); state._pfDraft=null; LS.set("treesh_profile",state.profile); state._tmpAvatar=null; state.settingsEditProfile=false; toast("Profile saved"); renderShell(); renderView(); renderSidebarLibrary(); if(state.profileOpen) renderProfile(); break; }
     case "group-add": addUserGroup(); break;
     case "group-remove": removeUserGroup(parseInt(t.dataset.idx,10)); break;
     case "lyrics-export": exportLyrics(); break;
@@ -10726,7 +10730,7 @@ function pfStats(){ const pc=state.playCounts||{}; let plays=0, topCount=0, topI
 function pfJoined(p){ if(!p) return Date.now(); if(!p.joined){ const log=state.playLog||[]; p.joined=(log[0]&&log[0].ts)||Date.now(); try{ LS.set('treesh_profile',p); }catch(e){} } return p.joined; }
 function pfStashDraft(){ const n=document.getElementById('set-nick'), b=document.getElementById('set-bio'), d=document.getElementById('set-bday'); if(n||b) state._pfDraft={nick:n?n.value:null, bio:b?b.value:null, bday:d?d.value:null}; }
 function settingsProfileHtml(editing){ const p=state.profile||{}; const z=zodiac(p.birthday); const S=pfStats(); const banner=state.profileBanner||''; const dr=editing?(state._pfDraft||{}):{};
-  const nick=(dr.nick!=null?dr.nick:p.nickname)||''; const shown=p.nickname||'Treesh Fan'; const avSrc=editing?(state._tmpAvatar||p.avatar):p.avatar;
+  const nick=(dr.nick!=null?dr.nick:p.nickname)||''; const shown=p.nickname||'Friend'; const avSrc=editing?(state._tmpAvatar||p.avatar):p.avatar;
   const bannerStyle=banner?`background-image:url('${banner}');background-size:cover;background-position:center`:'background:radial-gradient(120% 150% at 0% 0%, var(--treesh-purple) 0%, transparent 55%), radial-gradient(110% 140% at 100% 100%, color-mix(in srgb, var(--treesh-purple) 40%, #22d3ee) 0%, transparent 62%), #120f1c';
   const blurCover=(!banner&&S.top)?`<div class="pointer-events-none absolute inset-0 scale-125 opacity-45 blur-2xl" style="background-image:url('${esc(S.top.coverArt||'')}');background-size:cover;background-position:center"></div>`:'';
   const avatar=(cls,id)=>`<div${id?` id="${id}"`:''} class="pf-avatar ${cls} shrink-0 overflow-hidden rounded-full">${avSrc?img(avSrc,'h-full w-full object-cover'):`<span class="grid h-full w-full place-items-center text-3xl font-bold text-white/70">${esc(shown.charAt(0).toUpperCase())}</span>`}</div>`;
