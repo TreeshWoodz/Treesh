@@ -28,6 +28,6 @@ window.__madMount=(function(doc,win){ return async function(HOST){ 'use strict';
   root.addEventListener('click',e=>{ const x=e.target.closest('[data-mad-exit]'); if(x){ e.preventDefault(); HOST.exit(); } });
   HOST.root=root; HOST.focus=()=>{ try{ B.focus({preventScroll:true}); }catch(e){} };
   HOST.layered=()=>!!root.querySelector('.modal-wrap,.lb,.drawer,.tour-card,.studio:not([hidden]),#lr-menu');
-  doc.body.appendChild(el); el.hidden=false;
+  doc.body.appendChild(el);
 /*__MAD_CODE__*/
   return el; }; })(document,window);

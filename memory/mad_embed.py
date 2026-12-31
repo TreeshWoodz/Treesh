@@ -31,17 +31,16 @@ mad-body{outline:0;position:relative}
     js=h[s0+len("<script>\n'use strict';\n"):s1]
     js=one(js,'const icons = () => window.lucide && window.lucide.createIcons();','const icons = () => HOST.icons();')
     js=one(js,'async function checkUpdate(){\n','async function checkUpdate(){\n  return;\n')
-    js=one(js,'const t = sbToken(), old = t && t.exp && t.exp * 1000 < Date.now();','const t = await HOST.token(), old = false; if (!t) return HOST.signIn();')
+    js=one(js,'function sbToken(){\n','function sbToken(){\n  return HOST.tk || null;\n')
+    js=one(js,"if (lastRole && lastRole !== 'applicant' && !signedIn()) return location.reload();","")
+    js=one(js,"team: location.hash === '#team' || sessionStorage.getItem('mad_team') === '1'","team: !!HOST.team")
     js=one(js,'setInterval(() => { if (isAdmin()){ loadPRs();','setInterval(() => { if (!HOST.visible()) return; if (isAdmin()){ loadPRs();')
     js=one(js,"document.querySelector('meta[name=\"mad-build\"]').content",json.dumps(re.search(r'<meta name="mad-build" content="([^"]*)"',h).group(1)))
     js=re.sub(r'(?<![\w.])innerHeight\b','HOST.h()',js); js=one(js,'r = btn.getBoundingClientRect();','r = HOST.rect(btn);'); js=one(js,'const r = el.getBoundingClientRect(), pad = 8','const r = HOST.rect(el), pad = 8')
     js=js.replace('Open M.A.D. on treesh.app.','It works on treesh.app.')
-    go=re.search(r'const MAD_GO=`(.*?)`;',open(M+'p9zzr.js',encoding='utf-8').read(),re.S).group(1)
-    api='''const VIEWS = ['compose','catalog','lyrics','projects','artists','models','blog','whatsnew'], NEW = { 'new-song':['compose','#new-song'], 'new-artist':['artists','#new-artist'], 'new-model':['models','#new-model'], 'new-post':['blog','#new-post'], bulk:['compose','#open-bulk'] };
-HOST.api = { state, go: %s, application: () => takeApplication(), setIcon: () => isAdmin() || isIcon() ? null : iconSignIn(), role: () => state.auth.signedIn ? state.auth.role : '',
-  open(k){ if (VIEWS.includes(k)) return switchView(k); if (NEW[k]){ switchView(NEW[k][0]); return $(NEW[k][1]).click(); } const b = $('#open-' + k); if (b) b.click(); } };
+    api=open(M+'mad_inline.js',encoding='utf-8').read()+'''HOST.api = INE;
 boot();
-})();'''%go
+})();'''
     i=js.rindex('boot();\n})();'); js=js[:i]+api+js[i+len('boot();\n})();'):]
     rt=open(M+'mad_runtime.js',encoding='utf-8').read()
     out=rt.replace('__MAD_CSS__',json.dumps(css,ensure_ascii=False)).replace('__MAD_HTML__',json.dumps(html,ensure_ascii=False)).replace('/*__MAD_CODE__*/',js)
