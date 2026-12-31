@@ -288,3 +288,12 @@ Done (self-tests + testing agent iteration_40 ≈95% pass):
 - PhotoCap Video: file input is attached to the page and clips are unlocked in the play tap (iOS). Live site had no chunks/ folder and an old version.json.
 - Your Woodz is OFF on Home by default (new key treesh_woodz.onHome). What's New carousel: only game slide is Don't Get Caught.
 - GitHub handover: python3 export_main.py -> /app/to_main + to_main.zip + TO_MAIN_LIST.md
+
+## Dec 31 2026 - Smoothness, page transitions, What's New sheet, MySpace profiles, legal pages (p9zzztw.js/.css)
+- What's New sheet redesigned with the icon of its page; Icons nav uses a people icon; FREA! updated Dec 31, 2026.
+- Page change: NO blur (user found it laggy). Visible blocks fade up and out, new ones rise in; opacity + translate only.
+- Welcome screen waits for the loading screen and animates in/out over the blurred app. Lyrics Options sits by the player theme button; label only with Button titles on.
+- Profiles: headline, scrolling message, details, interests, name styles, page effects, cursors, photos, YouTube video, blog, comments wall, view counter.
+- Comments + view counter NEED supabase_update_p9zzztw.sql run in Supabase (also appended to supabase_all_in_one.sql). Tested only against the mock database.
+- Privacy, Terms, Support pages updated Dec 31, 2026.
+- Tests: tests/_new.py, _n2.py, _n3.py, _pf.py. Not measured on a real iPhone 11.

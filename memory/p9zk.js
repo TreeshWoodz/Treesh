@@ -1,6 +1,6 @@
 /* ---------- P9zk: nav order Icons, Library, Profile, Studios, Game (Settings up top), reorder in Magic Markup; mini player dismiss sticks; Icons-only quotes and voice tips; voice fixes ---------- */
-NAV.splice(0,NAV.length,['artists','Icons','sparkles'],['library','Library','library-big'],['profile','Profile','circle-user-round'],['studios','Studios','layout-grid'],['game','Game','gamepad-2']);
-MK_NAV.splice(0,MK_NAV.length,['artists','Icons','sparkles'],['library','Library','library-big'],['studios','Studios','layout-grid'],['game','Game','gamepad-2'],['settings','Settings','settings']);
+NAV.splice(0,NAV.length,['artists','Icons','users-round'],['library','Library','library-big'],['profile','Profile','circle-user-round'],['studios','Studios','layout-grid'],['game','Game','gamepad-2']);
+MK_NAV.splice(0,MK_NAV.length,['artists','Icons','users-round'],['library','Library','library-big'],['studios','Studios','layout-grid'],['game','Game','gamepad-2'],['settings','Settings','settings']);
 MK_PAGE_LABEL.profile='Profile';
 const NAV_LOCK=['profile','settings'];
 function navOrderOf(list){ const o=mkS().navOrder, ord=Array.isArray(o)?o:[], base=NAV.map(n=>n[0]);

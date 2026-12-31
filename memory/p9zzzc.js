@@ -27,7 +27,7 @@ function wnFloatOut(el){ el.classList.remove('is-in'); el.classList.add('is-out'
 const _whh9zzzc=wnHideHosts; wnHideHosts=function(id){ document.querySelectorAll(`.wnp-float[data-wn-host="${id}"]`).forEach(wnFloatOut); return _whh9zzzc.apply(this,arguments); };
 const _nav9zzzc=navigate; navigate=function(){ const r=_nav9zzzc.apply(this,arguments); setTimeout(()=>{ try{ wnPagePill(); }catch(e){} },380); return r; };
 /* tap the version in System & About: every change, organized by area */
-const CL_AREAS=[['library','Home','house'],['player','Player','disc-3'],['settings','Profiles & settings','user-round-cog'],['game','Games & Things','gamepad-2'],['artists','Icons','sparkles'],['instrum','Instrum','piano'],['lyricstudio','LyricFlow','captions']];
+const CL_AREAS=[['library','Home','house'],['player','Player','disc-3'],['settings','Profiles & settings','user-round-cog'],['game','Games & Things','gamepad-2'],['artists','Icons','users-round'],['instrum','Instrum','piano'],['lyricstudio','LyricFlow','captions']];
 let _clArea='all';
 function clHtml(){ const areas=CL_AREAS.filter(([k])=>WHATS_NEW[k]&&(WHATS_NEW[k].items||[]).length), total=areas.reduce((a,[k])=>a+WHATS_NEW[k].items.length,0), show=areas.filter(([k])=>_clArea==='all'||_clArea===k);
   return `<div class="cl" data-testid="changelog-modal"><div class="cl-hero"><span class="cl-orb"><i data-lucide="sparkles"></i></span><div class="min-w-0"><p class="st-eyebrow">Treesh \u00b7 Version 3.69</p><h3 class="pm-title text-2xl">Everything that\u2019s new</h3><p class="pm-desc">${total} updates across ${areas.length} parts of Treesh.</p></div></div>

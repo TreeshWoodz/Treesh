@@ -1,6 +1,6 @@
 /* ---------- P9zn: Library is now Home; nav reads Game, Studios, Home, Icons, Profile; the profile sheet grows out of its tab on phones ---------- */
-NAV.splice(0,NAV.length,['game','Game','gamepad-2'],['studios','Studios','layout-grid'],['library','Home','house'],['artists','Icons','sparkles'],['profile','Profile','circle-user-round']);
-MK_NAV.splice(0,MK_NAV.length,['game','Game','gamepad-2'],['studios','Studios','layout-grid'],['library','Home','house'],['artists','Icons','sparkles'],['settings','Settings','settings']);
+NAV.splice(0,NAV.length,['game','Game','gamepad-2'],['studios','Studios','layout-grid'],['library','Home','house'],['artists','Icons','users-round'],['profile','Profile','circle-user-round']);
+MK_NAV.splice(0,MK_NAV.length,['game','Game','gamepad-2'],['studios','Studios','layout-grid'],['library','Home','house'],['artists','Icons','users-round'],['settings','Settings','settings']);
 MK_PAGE_LABEL.library='Home';
 { const L=LOCK_PAGES.find(p=>p[0]==='library'); if(L){ L[1]='Home'; L[2]='house'; } }
 if(WHATS_NEW.library) WHATS_NEW.library.title='Home';

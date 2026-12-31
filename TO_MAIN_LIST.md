@@ -1,36 +1,37 @@
 # Files to copy into treeshwoodz/treesh, branch main
 
-Made 2026-12-10 22:15 UTC, against main at `285d9c8 2026-12-10 15:55:51 -0500 Update version.json`.
+Made 2026-12-31 03:38 UTC, against main at `ab4dae8 2026-12-30 13:46:09 -0500 Create spinxi.js`.
 Copy everything inside `to_main/` into the root of main, keeping the folders. Paths below are the same on main.
 
-## New on main (3)
+## New on main (1)
 - `netlify/edge-functions/share-preview.mjs`
-- `chunks/` (2 files)
 
-## Replace the version on main (4)
+## Replace the version on main (13)
 - `index.html`
+- `netlify/functions/push.mjs`
+- `privacy.html`
+- `support.html`
+- `sw-push.js`
+- `terms.html`
 - `version.json`
-- `studio/` (2 files)
+- `chunks/` (3 files)
+- `studio/` (3 files)
 
 
-## Already the same on main, nothing to do (116)
+## Already the same on main, nothing to do (112)
 - `apple-touch-icon.png`
 - `favicon.ico`
 - `manifest.webmanifest`
 - `netlify/functions/deploy-succeeded.mjs`
 - `netlify/functions/icon.mjs`
 - `netlify/push-lib.mjs`
-- `privacy.html`
-- `support.html`
-- `sw-push.js`
-- `terms.html`
 - `treesh_logo.png`
 - `content/help/d/` (49 files)
 - `content/help/m/` (49 files)
 - `icons/` (7 files)
 
-## Changed on main since the last export: NOT included, needs a hand merge (1)
-- `netlify/functions/push.mjs`
+## Changed on main since the last export: NOT included, needs a hand merge (0)
+- (none)
 
 ## Not shipped on purpose
 - `_sbtest.html`: test page for the mock database

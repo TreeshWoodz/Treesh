@@ -2,7 +2,7 @@
 const MKP_INK=['#ff2d78','#9328ff','#3b82f6','#22d3ee','#34d399','#f5c451','#ffffff','#111111'];
 const _mkp={on:false,tool:'pen',color:'#ff2d78',size:6,colors:false,live:null,ro:null,pg:null};
 let _mkPeek=false, _mkSheetV=null;
-const mkpPhone=()=>window.innerWidth<640;
+const _mkpQ=matchMedia('(max-width:639.98px)'), mkpPhone=()=>_mkpQ.matches;
 function mkpPageEl(){ return document.querySelector('#view [data-mk-page]'); }
 function mkpKey(){ return mkpPhone()?'inkM':'ink'; }
 function mkpList(page,make){ const P=page&&mkS().pages[page]; if(!P){ if(!make) return []; } const Q=make?mkPage(page):P; const k=mkpKey(); if(!Array.isArray(Q[k])){ if(!make) return []; Q[k]=[]; } return Q[k]; }
