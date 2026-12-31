@@ -166,7 +166,7 @@ def read_session(request):
     return payload
 
 
-def require_session(request):
+def require_session(request, applicant=False):
     if request.method != "GET":
         origin = request.headers.get("origin")
         hosts = {request.headers.get("host"), *[h.strip() for h in request.headers.get("x-forwarded-host", "").split(",")]}
@@ -174,7 +174,9 @@ def require_session(request):
             raise GhError(403, "Blocked: request did not come from this site.", "origin")
     s = read_session(request)
     if not s:
-        raise GhError(401, "Signed out. Sign in to M.A.D. in Settings.", "session")
+        raise GhError(401, "You’re signed out. Sign in again.", "session")
+    if s.get("role") not in (None, "icon") and not applicant:
+        raise GhError(403, "Your account can only open your own forms.", "applicant_scope")
     return s
 
 
@@ -282,6 +284,8 @@ async def root():
 async def reset():
     reset_state()
     FAILS.clear()
+    for d in (ACCOUNTS, APPS, LIMITS):
+        d.clear()
     ACTIVITY.clear()
     OAUTH["on"] = True
     return {"ok": True}
@@ -311,12 +315,22 @@ async def raw(path: str, branch: str = "main"):
 
 
 @api.get("/github/session")
-async def session_get(request: Request):
+async def session_get(request: Request, response: Response):
     s = read_session(request)
+    if s and s.get("role") == "applicant" and ICONS["approved"].get(s["uid"]):
+        aid = ICONS["approved"][s["uid"]]["artistId"]
+        value, exp, _ = new_session(s.get("login"), role="icon", artistId=aid, uid=s["uid"], email=s.get("email"))
+        set_cookie(response, value, MAX_AGE)
+        s = {**s, "role": "icon", "artistId": aid, "exp": exp}
+    if not s:
+        return {"signedIn": False}
+    if s.get("role") == "applicant":
+        return {"signedIn": True, "role": "applicant", "login": s.get("login"), "account": s.get("email"), "uid": s["uid"], "expires": s["exp"]}
     return {"signedIn": bool(s), "expires": s["exp"] if s else None, "login": (s or {}).get("login"), "repo": REPO,
             "role": (s.get("role") or "admin") if s else None, "artistId": (s or {}).get("artistId"),
-            "email": mask_email(alert_to()) if s and s.get("role") != "icon" and alert_to() else None,
-            "version": "2026-10-10", "features": {"email": bool(alert_to()), "imagekit": True, "icons": True, "oauth": OAUTH["on"], "audio": True},
+            "email": mask_email(alert_to()) if s and not s.get("role") and alert_to() else None,
+            "uid": (s or {}).get("uid"), "accounts": True, "account": s.get("email") if s and s.get("role") == "applicant" else None,
+            "version": "2026-12-31", "features": {"email": bool(alert_to()), "imagekit": True, "icons": True, "oauth": OAUTH["on"], "audio": True},
             "activity": True, "oauth": OAUTH["on"]}
 
 
@@ -348,7 +362,8 @@ async def icon_session(request: Request, response: Response):
 @api.post("/github/icon-request")
 async def icon_request(request: Request):
     body = await body_json(request)
-    u = SUPA.get(body.get("access_token") or "")
+    me = read_session(request)
+    u = {"uid": me["uid"], "name": me.get("login"), "email": me.get("email")} if me and me.get("role") == "applicant" else SUPA.get(body.get("access_token") or "")
     if not u:
         raise GhError(401, "Your Treesh sign-in has expired. Open treesh.app so it refreshes, then try again.", "icon_signin")
     fresh = u["uid"] not in ICONS["requests"]
@@ -764,6 +779,259 @@ async def issue_comment(number: int, request: Request):
     body = await body_json(request)
     STATE["comments"].append({"number": number, "body": body.get("body", "")})
     return {"id": len(STATE["comments"]), "body": body.get("body", "")}
+
+
+# ---------- mock of M.A.D. accounts + applications (production: Supabase Auth + Netlify Blobs in github.mjs) ----------
+ACCOUNTS = {}
+APPS = {}
+LIMITS = {}
+ART_FIELDS = ["name", "role", "location", "state", "birthday", "photo", "bg", "bgPos", "bgPosMobile", "bio", "cashapp"]
+MODEL_FIELDS = "name birthday state division board age pronouns location banner bg-pos bg-pos-mobile agency availability travel shoe dress suit shirt pants bra hair-color hair-length hair-texture eye-color skin-tone ethnicity tattoos piercings experience categories skills languages credits instagram tiktok portfolio video email bio".split()
+SAFE_LINK = re.compile(r"^https://[^\s\"'<>\\()|`]{4,600}$", re.I)
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def under_limit(key, top, ms):
+    cur = LIMITS.get(key)
+    if not cur or cur["until"] < now_ms():
+        cur = LIMITS[key] = {"n": 0, "until": now_ms() + ms}
+    if cur["n"] >= top:
+        raise GhError(429, "Too many tries. Wait a few minutes and try again.", "limit")
+    cur["n"] += 1
+
+
+def hash_pw(password, salt):
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
+
+
+def plain(v, top):
+    return re.sub(r"[<>\x00-\x09\x0b-\x1f\x7f]", "", str(v or "")).strip()[:top]
+
+
+def start_account(u, request, response):
+    if not u.get("confirmed", True):
+        raise GhError(403, "Confirm your email first. Open the link we sent you, then sign in.", "confirm")
+    aid = (ICONS["approved"].get(u["uid"]) or {}).get("artistId") or (u.get("artistId") if u.get("verified") else "")
+    extra = {"role": "icon", "artistId": aid} if aid else {"role": "applicant"}
+    value, exp, sid = new_session(u["name"], uid=u["uid"], email=u["email"], **extra)
+    log_event(request, client_ip(request), "signin", sid, via="account", login=u["name"])
+    set_cookie(response, value, MAX_AGE)
+    return {"signedIn": True, "role": extra["role"], "artistId": aid or None, "uid": u["uid"], "login": u["name"], "account": u["email"], "expires": exp}
+
+
+@api.post("/mockgh/confirm")
+async def mock_confirm(request: Request):
+    email = str((await body_json(request)).get("email") or "").lower()
+    if email not in ACCOUNTS:
+        raise GhError(404, "No such account")
+    ACCOUNTS[email]["confirmed"] = True
+    return {"ok": True, "access_token": f"acct:{ACCOUNTS[email]['uid']}"}
+
+
+@api.post("/github/account/{action}")
+async def account(action: str, request: Request, response: Response):
+    b = await body_json(request)
+    email, password, ip = str(b.get("email") or "").strip().lower()[:200], str(b.get("password") or ""), client_ip(request)
+    valid = re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
+    if action == "signup":
+        name = plain(b.get("name"), 60)
+        if not name:
+            raise GhError(400, "Tell us your name.", "name")
+        if not valid:
+            raise GhError(400, "Enter a valid email address.", "email")
+        if not 8 <= len(password) <= 72:
+            raise GhError(400, "Use at least 8 characters for your password.", "password")
+        under_limit(f"signup:{ip}", 60, 3600000)
+        if email in ACCOUNTS:
+            return {"signedIn": False, "confirm": True}
+        salt = secrets.token_bytes(16)
+        ACCOUNTS[email] = {"uid": "u-" + secrets.token_hex(6), "name": name, "email": email, "salt": salt, "hash": hash_pw(password, salt), "confirmed": "confirm" not in email}
+        if not ACCOUNTS[email]["confirmed"]:
+            return {"signedIn": False, "confirm": True}
+        return start_account(ACCOUNTS[email], request, response)
+    if action == "login":
+        if not valid or not password:
+            raise GhError(400, "Enter your email and password.", "login")
+        under_limit(f"login:{ip}:{email}", 8, 900000)
+        u = ACCOUNTS.get(email)
+        if not u or not hmac.compare_digest(u["hash"], hash_pw(password, u["salt"])):
+            raise GhError(401, "That email and password don’t match.", "login")
+        return start_account(u, request, response)
+    token = str(b.get("access_token") or "")
+    by_token = SUPA.get(token) or next((u for u in ACCOUNTS.values() if token == f"acct:{u['uid']}"), None)
+    if action == "token":
+        if not by_token:
+            raise GhError(401, "That sign-in link has expired. Sign in with your email and password.", "icon_signin")
+        return start_account(by_token, request, response)
+    if action in ("forgot", "resend"):
+        if not valid:
+            raise GhError(400, "Enter a valid email address.", "email")
+        under_limit(f"mail:{email}", 3, 3600000)
+        return {"ok": True}
+    if action == "password":
+        if not 8 <= len(password) <= 72:
+            raise GhError(400, "Use at least 8 characters for your password.", "password")
+        if not by_token or "salt" not in by_token:
+            raise GhError(400, "That reset link has expired. Ask for a new one.", "password")
+        by_token["hash"] = hash_pw(password, by_token["salt"])
+        return start_account(by_token, request, response)
+    raise GhError(404, "Unknown M.A.D. route.", "route")
+
+
+def require_applicant(request):
+    s = require_session(request, applicant=True)
+    if s.get("role") not in ("applicant", "icon") or not s.get("uid"):
+        raise GhError(403, "Applications are for new accounts.", "role")
+    return s
+
+
+def clean_form(kind, d):
+    d = d if isinstance(d, dict) else {}
+    o = {}
+    for k in MODEL_FIELDS if kind == "model" else ART_FIELDS:
+        link = k in ("photo", "bg", "banner")
+        v = plain(d.get(k), 3000 if k == "bio" else 620 if link else 200)
+        if re.match(r"\s*(javascript|data|vbscript):", v, re.I) or (link and v and not SAFE_LINK.match(v)):
+            raise GhError(400, "One of your links isn’t valid. Links need to start with https://", "form")
+        if "pos" in k.lower() and v and not re.fullmatch(r"[\w.%\s-]{1,40}", v):
+            raise GhError(400, "Pick a banner position from the list.", "form")
+        if k == "birthday" and v and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            raise GhError(400, "Pick your birthday from the calendar.", "form")
+        o[k] = v
+    if not o["name"]:
+        raise GhError(400, "Add your name.", "form")
+    if kind == "artist":
+        o["cashapp"] = re.sub(r"[^\w-]", "", o["cashapp"])[:30]
+        if not o["photo"]:
+            raise GhError(400, "Add a profile photo.", "form")
+        return o
+    meas = d.get("meas") if isinstance(d.get("meas"), dict) else {}
+    o["meas"] = {k: round(float(meas[k]), 1) for k in ("height", "bust", "waist", "hips", "inseam") if isinstance(meas.get(k), (int, float)) and 0 < meas[k] < 300}
+    if not o["meas"].get("height"):
+        raise GhError(400, "Add your height.", "form")
+    o["photos"] = [{"url": p["url"], "kind": "digital" if p.get("kind") == "digital" else "portfolio"} for p in (d.get("photos") or [])[:30] if isinstance(p, dict) and SAFE_LINK.match(str(p.get("url") or ""))]
+    if not o["photos"]:
+        raise GhError(400, "Add at least one photo.", "form")
+    o["headshot"] = d.get("headshot") if any(p["url"] == d.get("headshot") for p in o["photos"]) else o["photos"][0]["url"]
+    return o
+
+
+def app_alert(verb, a, extra=()):
+    kind = "Model" if a["type"] == "model" else "Music artist"
+    send_alert("application", f"{a['data']['name']} {verb} ({a['type']})", f"{a['data']['name']} {verb}", [("Applying as", kind), ("Account", f"{a['who']['name']} · {a['who']['email']}"), *extra])
+
+
+def own_app(s, app_id):
+    rec = APPS.setdefault(s["uid"], {"apps": [], "gone": []})
+    a = next((x for x in rec["apps"] if x["id"] == app_id), None)
+    if not a:
+        raise GhError(404, "That form isn’t in your account.", "not_found")
+    if a["status"] == "approved":
+        raise GhError(409, "This one is already approved, so it can’t be changed here.", "approved")
+    if a["status"] == "publishing" and now_ms() - a["lockAt"] < 600000:
+        raise GhError(409, "Treesh is approving this right now. Check back in a minute.", "locked")
+    return rec, a
+
+
+@api.get("/github/apply")
+async def apply_list(request: Request):
+    return {"apps": APPS.get(require_applicant(request)["uid"], {"apps": []})["apps"]}
+
+
+@api.post("/github/apply")
+async def apply_new(request: Request):
+    s, b = require_applicant(request), await body_json(request)
+    kind = b.get("type")
+    if kind not in ("artist", "model"):
+        raise GhError(400, "Pick artist or model.", "form")
+    rec = APPS.setdefault(s["uid"], {"apps": [], "gone": []})
+    if any(a["type"] == kind for a in rec["apps"]):
+        raise GhError(409, f"You already have {'a model' if kind == 'model' else 'an artist'} form. Edit that one instead.", "exists")
+    a = {"id": secrets.token_hex(8), "uid": s["uid"], "who": {"name": s.get("login") or "", "email": s.get("email") or ""}, "type": kind, "status": "pending", "rev": 1,
+         "data": clean_form(kind, b.get("data")), "note": "", "changed": [], "createdAt": now_ms(), "updatedAt": now_ms()}
+    rec["apps"].insert(0, a)
+    app_alert("sent an application", a, [("Based in", a["data"]["location"])])
+    return {"apps": rec["apps"]}
+
+
+@api.put("/github/apply/{app_id}")
+async def apply_edit(app_id: str, request: Request):
+    s, b = require_applicant(request), await body_json(request)
+    rec, a = own_app(s, app_id)
+    if b.get("rev") and b["rev"] != a["rev"]:
+        raise GhError(409, "This form changed in another tab. Reopen it and try again.", "stale")
+    nxt, was = clean_form(a["type"], b.get("data")), a["status"]
+    a["changed"] = [k for k in nxt if nxt[k] != a["data"].get(k)]
+    a.update(data=nxt, rev=a["rev"] + 1, status="pending", note="", updatedAt=now_ms())
+    app_alert("changed their application" if was == "pending" else "sent their application again", a, [("What changed", ", ".join(a["changed"]) or "Nothing, just sent again")])
+    return {"apps": rec["apps"]}
+
+
+@api.post("/github/apply/{app_id}/withdraw")
+async def apply_withdraw(app_id: str, request: Request):
+    rec, a = own_app(require_applicant(request), app_id)
+    if a["status"] != "withdrawn":
+        a.update(status="withdrawn", rev=a["rev"] + 1, updatedAt=now_ms())
+        app_alert("stopped their application", a)
+    return {"apps": rec["apps"]}
+
+
+@api.delete("/github/apply/{app_id}")
+async def apply_delete(app_id: str, request: Request):
+    rec, a = own_app(require_applicant(request), app_id)
+    rec["apps"].remove(a)
+    rec["gone"] = [{"id": a["id"], "type": a["type"], "name": a["data"]["name"], "t": now_ms()}, *rec["gone"]][:5]
+    app_alert("deleted their application", a)
+    return {"apps": rec["apps"]}
+
+
+@api.post("/github/apply-upload")
+async def apply_upload(request: Request):
+    require_applicant(request)
+    raw = await request.body()
+    if len(raw) > 4300000:
+        raise GhError(413, "That photo is too big. Try a smaller one.", "size")
+    if not (raw[:3] == b"\xff\xd8\xff" or raw[:4] == b"\x89PNG" or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")):
+        raise GhError(415, "Use a JPG, PNG or WebP photo.", "type")
+    return {"url": f"https://picsum.photos/seed/{secrets.token_hex(4)}/900/1200"}
+
+
+@api.get("/github/apply-admin")
+async def apply_admin_get(request: Request):
+    require_admin(request)
+    return {"apps": sorted([a for r in APPS.values() for a in r["apps"]], key=lambda a: -a["updatedAt"]), "gone": sorted([g for r in APPS.values() for g in r["gone"]], key=lambda g: -g["t"])}
+
+
+@api.post("/github/apply-admin")
+async def apply_admin_post(request: Request):
+    require_admin(request)
+    b = await body_json(request)
+    uid = str(b.get("uid") or "")
+    a = next((x for x in APPS.get(uid, {"apps": []})["apps"] if x["id"] == b.get("id")), None)
+    if not a:
+        raise GhError(404, "That application was deleted.", "not_found")
+    act = b.get("action")
+    if act == "release":
+        a["status"] = "pending" if a["status"] == "publishing" else a["status"]
+        return {"ok": True}
+    if a["rev"] != b.get("rev") or a["status"] not in ("pending", "publishing"):
+        raise GhError(409, "This application just changed. Look at the latest version first.", "stale")
+    if act == "start":
+        a.update(status="publishing", lockAt=now_ms())
+        return {"ok": True, "app": a}
+    if act == "decline":
+        a.update(status="declined", note=plain(b.get("note"), 500), updatedAt=now_ms())
+        return {"ok": True}
+    page_id = re.sub(r"[^\w-]", "", str(b.get("pageId") or ""))
+    if act != "approve" or a["status"] != "publishing" or not page_id:
+        raise GhError(400, "Publish the profile first.", "form")
+    a.update(status="approved", pageId=page_id, updatedAt=now_ms())
+    if a["type"] == "artist":
+        ICONS["approved"][uid] = {"uid": uid, "name": a["data"]["name"], "email": a["who"]["email"], "artistId": page_id, "approvedAt": now_ms()}
+    return {"ok": True}
 
 
 @api.api_route("/github/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])

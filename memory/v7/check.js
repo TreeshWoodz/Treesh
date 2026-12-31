@@ -1,0 +1,1 @@
+const s=require('fs').readFileSync('/app/frontend/public/songcoder.html','utf8');[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m,i)=>{try{new Function(m[1]);console.log(i,'ok')}catch(e){console.log(i,e.message)}});

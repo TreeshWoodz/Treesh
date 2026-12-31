@@ -1,0 +1,1 @@
+cd /app; for f in Tools/songcoder.html Tools/mad.html deliverables/tools/mad.html deliverables/songcoder.html; do cp frontend/public/songcoder.html $f; done; cp netlify/functions/github.mjs deliverables/github.mjs; cp netlify/functions/link-check.mjs deliverables/link-check.mjs
