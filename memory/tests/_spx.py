@@ -43,7 +43,7 @@ async def run(p,b,mob,eng):
   await T('spinxi-tab-b-smp').click()
   for i in range(8): await T(f'spinxi-smp-b-{i}').click()
   await T('spinxi-tab-a-cue').click(); await T('spinxi-hot-a-0').click(); c=await ev("SPX.d.a.cues[0]"); await w(1200); await T('spinxi-hot-a-0').click(); await w(150); ck('hot cue jumps', abs(await ev("spxPos('a')")-c)<.5)
-  await vw('deck'); j=await T('spinxi-platter-a').bounding_box(); cx,cy=j['x']+j['width']/2,j['y']+j['height']/2; r=j['width']*.35; p0=await ev("spxPos('a')"); await pg.mouse.move(cx+r,cy); await pg.mouse.down()
+  await vw('deck'); ck('settings never pops up by itself', await T('spinxi-settings-sheet').count()==0); j=await T('spinxi-platter-a').bounding_box(); cx,cy=j['x']+j['width']/2,j['y']+j['height']/2; r=j['width']*.35; p0=await ev("spxPos('a')"); await pg.mouse.move(cx+r,cy); await pg.mouse.down()
   for i in range(1,13): await pg.mouse.move(cx+r*math.cos(-i*.13),cy+r*math.sin(-i*.13)); await w(16)
   await w(120); p1=await ev("spxPos('a')"); await pg.mouse.up(); ck('scratch moves back',p1<p0+.1,[p0,p1])
   rec=await ev("!!window.MediaRecorder")
