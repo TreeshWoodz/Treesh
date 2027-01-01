@@ -6,7 +6,7 @@ function madCanSong(s){ if(!s||s._user) return false; if(stRole()==='admin') ret
 function madEditBtn(act,id,tid,cls,label){ return `<button type="button" data-act="${act}" data-id="${esc(id)}" data-testid="${tid}" title="Edit" class="${cls} mad-edit press"><i data-lucide="pencil"></i>${label||'Edit'}</button>`; }
 
 /* settings: a verified Icon gets their own M.A.D. card */
-const _sac9zzr=sbAccountCardHtml; sbAccountCardHtml=function(tab){ const h=_sac9zzr.apply(this,arguments); const ic=madIconId(), a=ic&&ARTIST_BY_ID[ic]; if(!h||!ic||stRole()==='admin') return h;
+const _sac9zzr=sbAccountCardHtml; sbAccountCardHtml=function(tab){ const h=_sac9zzr.apply(this,arguments); const ic=madIconId(), a=ic&&(ic[0]==='m'?MODEL_BY_ID[ic.slice(1)]||{name:'your page'}:ARTIST_BY_ID[ic]); if(!h||!ic||stRole()==='admin') return h;
   return h+`<section class="sba-card mad-card" data-testid="icon-mad-card"><div class="sba-head"><span class="sba-ic is-mad"><i data-lucide="wrench"></i></span><div class="min-w-0 flex-1"><h2 class="sba-t">Your Icon page</h2><p class="sba-s">You\u2019re verified as <b>${esc(a?a.name:'a Treesh Icon')}</b>. Open your page or a song and tap Edit to change it right there. Treesh admins review changes before they go live.</p></div></div><div class="sba-acts"><button type="button" data-act="mad-open" data-testid="icon-open-mad" class="sba-btn is-primary press"><i data-lucide="wrench"></i>Open M.A.D.</button>${a?`<button type="button" data-act="artist-open" data-id="${esc(a.id)}" data-testid="icon-view-page" class="sba-btn press"><i data-lucide="badge-check"></i>View my page</button>`:''}</div></section>`; };
 
 /* edit buttons: Icon page, song page, song menu, people's profiles */

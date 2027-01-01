@@ -66,7 +66,7 @@ create or replace function public.staff_applications()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   if auth.uid() is null or public.treesh_role(auth.uid()) <> 'admin' then raise exception 'Only admins can do that'; end if;
-  return coalesce((select jsonb_agg(to_jsonb(x)) from (select a.id, a.kind, a.status, a.data, a.photos, a.reply, a.created_at, a.decided_at, p.username, p.avatar_url from public.icon_applications a left join public.profiles p on p.id = a.user_id order by a.id desc limit 300) x), '[]'::jsonb);
+  return coalesce((select jsonb_agg(to_jsonb(x)) from (select a.id, a.user_id, a.kind, a.status, a.data, a.photos, a.reply, a.created_at, a.decided_at, p.username, p.avatar_url from public.icon_applications a left join public.profiles p on p.id = a.user_id order by a.id desc limit 300) x), '[]'::jsonb);
 end $$;
 
 create or replace function public.staff_application_set(app_id bigint, new_status text, msg text default null)
@@ -79,6 +79,12 @@ begin
   if not found then raise exception 'That application was withdrawn'; end if;
   if r.status in ('approved','declined') then raise exception 'That application was already decided'; end if;
   update public.icon_applications set status = new_status, reply = coalesce(note, reply), decided_at = case when new_status = 'reviewing' then null else now() end, decided_by = auth.uid() where id = app_id;
+  if new_status = 'approved' and not exists (select 1 from public.icon_applications where user_id = r.user_id and id <> app_id and status = 'approved') then
+    insert into public.moderation (user_id) values (r.user_id) on conflict (user_id) do nothing;
+    update public.moderation set mod_rev = mod_rev + 1, updated_at = now(), mod_edits = coalesce(mod_edits, '{}'::jsonb) || jsonb_build_object('stars_ops',
+      (case when jsonb_typeof(mod_edits->'stars_ops') = 'array' then mod_edits->'stars_ops' else '[]'::jsonb end) || jsonb_build_array(jsonb_build_object('id', 'icon-' || app_id, 'mode', 'add', 'amount', 10000, 'reason', 'Welcome to the Icons', 'at', now())))
+      where user_id = r.user_id;
+  end if;
   insert into public.notifications (user_id, kind, actor, data) values (r.user_id, 'icon_app', null, jsonb_build_object('app', app_id, 'type', r.kind, 'step', new_status, 'note', note));
   return jsonb_build_object('ok', true);
 end $$;

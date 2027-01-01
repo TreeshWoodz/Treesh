@@ -1,15 +1,14 @@
 # Files to copy into treeshwoodz/treesh, branch main
 
-Made 2026-12-31 15:44 UTC, against main at `850c534 2026-12-31 02:22:59 -0500 Add files via upload`.
+Made 2027-01-01 02:53 UTC, against main at `16a49f6 2026-12-31 15:17:04 -0500 Update song: B.O.M. — SAVIONCE`.
 Copy everything inside `to_main/` into the root of main, keeping the folders. Paths below are the same on main.
 
-## New on main (1)
+## New on main (55)
 - `netlify/edge-functions/share-preview.mjs`
+- `shots/` (54 files)
 
-## Replace the version on main (8)
-- `index.html`
-- `version.json`
-- `chunks/` (3 files)
+## Replace the version on main (5)
+- `chunks/` (2 files)
 - `studio/` (3 files)
 
 
@@ -30,8 +29,11 @@ Copy everything inside `to_main/` into the root of main, keeping the folders. Pa
 - `content/help/m/` (49 files)
 - `icons/` (7 files)
 
-## Changed on main since the last export: NOT included, needs a hand merge (0)
-- (none)
+## Changed on main since the last export: NOT included, needs a hand merge (7)
+- `index.html`
+- `version.json`
+- `chunks/` (4 files)
+- `studio/` (1 files)
 
 ## Not shipped on purpose
 - `_sbtest.html`: test page for the mock database
