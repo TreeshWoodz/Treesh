@@ -1,9 +1,10 @@
+import { Pressable, Presence } from "@/src/components/motion";
 import { Stack, router, usePathname } from "expo-router";
 import { DarkTheme, ThemeProvider } from "@react-navigation/native";
 import * as SplashScreen from "expo-splash-screen";
 import * as Linking from "expo-linking";
 import { useEffect, useState } from "react";
-import { LogBox, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { LogBox, Platform, StyleSheet, Text, View } from "react-native";
 import { LoadingScreen } from "@/src/components/LoadingScreen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -14,6 +15,7 @@ import { useAppFonts } from "@/src/hooks/use-app-fonts";
 import { AppStateProvider, useAppState } from "@/src/game/AppState";
 import { StarlitesProvider, useStarlites } from "@/src/game/starlites";
 import { colors, fonts, neonGlow } from "@/src/game/theme";
+import { Curtain } from "@/src/components/transition";
 import { NeonBackground } from "@/src/components/ui";
 import { initPwa } from "@/src/pwa/install";
 
@@ -108,7 +110,7 @@ function AppStack() {
   const { ready, importChartFromCode } = useAppState();
   const [booting, setBooting] = useState(true);
   const path = usePathname();
-  const maxW = path === "/game" ? undefined : path === "/" ? 1240 : path === "/editor" ? 1180 : path === "/library" || path === "/shop" ? 980 : path === "/settings" ? 1120 : 760;
+  const maxW = path === "/game" ? undefined : path === "/" ? 1240 : path === "/editor" ? 1180 : path === "/library" || path === "/shop" || path === "/tour" || path === "/analysis" ? 980 : path === "/settings" ? 1120 : 760;
 
   // Deep-link chart import: opening a shared vocotap:// link (or any URL carrying a VOCO1- code)
   // imports the chart and drops the player into the Customs library.
@@ -126,18 +128,21 @@ function AppStack() {
   }, [ready, importChartFromCode]);
 
   return <View style={styles.root}>
-    <NeonBackground />
+    {path !== "/game" && <NeonBackground lobby={path === "/"} />}
     <View style={[styles.frame, maxW ? { maxWidth: maxW } : null]}><Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "transparent" } }} /></View>
-    {toast && <Pressable testID="starlites-toast" onPress={dismissToast} style={styles.toast}>
-      <Text style={styles.toastAmount}>+{toast.amount} Starlites</Text><Text style={styles.toastReason}>{toast.reason}</Text>
-    </Pressable>}
-    {booting && <LoadingScreen onFinish={() => setBooting(false)} />}
+    <Presence visible={!!toast} kind="drop" pointerEvents="box-none" style={styles.toastWrap}><Pressable testID="starlites-toast" onPress={dismissToast} style={styles.toast}>
+      <Text style={styles.toastAmount}>+{toast?.amount} Starlites</Text><Text style={styles.toastReason}>{toast?.reason}</Text>
+    </Pressable></Presence>
+    <Curtain />
+    <Presence visible={booting} kind="zoom" style={styles.boot}><LoadingScreen onFinish={() => setBooting(false)} /></Presence>
   </View>;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   frame: { flex: 1, width: "100%", alignSelf: "center" },
-  toast: { position: "absolute", top: 58, alignSelf: "center", width: "86%", maxWidth: 420, paddingVertical: 13, paddingHorizontal: 18, borderRadius: 14, backgroundColor: "rgba(14,11,38,0.97)", borderWidth: 1.5, borderColor: colors.gold, ...neonGlow(colors.gold, 14, 0.5) },
+  boot: { ...StyleSheet.absoluteFillObject, zIndex: 999 },
+  toastWrap: { position: "absolute", top: 58, left: 0, right: 0, alignItems: "center", zIndex: 400 },
+  toast: { width: "86%", maxWidth: 420, paddingVertical: 13, paddingHorizontal: 18, borderRadius: 14, backgroundColor: "rgba(14,20,34,0.97)", borderWidth: 1.5, borderColor: colors.gold, ...neonGlow(colors.gold, 14, 0.5) },
   toastAmount: { color: colors.gold, fontFamily: fonts.arcadeBlack, fontSize: 15, textAlign: "center", letterSpacing: 1 }, toastReason: { color: colors.text, fontSize: 12, marginTop: 2, textAlign: "center" },
 });

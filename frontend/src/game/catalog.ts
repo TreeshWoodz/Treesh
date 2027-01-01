@@ -24,31 +24,17 @@ export function parseTreeshSongs(html: string): Song[] {
 }
 
 const TARGET = "https://treesh.app/content/songs";
-// Direct works on native (no CORS). Web preview falls back to CORS proxies.
-const SOURCES: { url: string; json?: boolean }[] = [
-  { url: TARGET },
-  { url: `https://api.allorigins.win/get?url=${encodeURIComponent(TARGET)}`, json: true },
-  { url: `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(TARGET)}` },
-];
+// Direct works on phones and on treesh.app itself. Any other web address is blocked by the browser, so it asks our own server.
+const SOURCES = [TARGET, `${process.env.EXPO_PUBLIC_BACKEND_URL ?? ""}/api/catalog`];
 
 export async function fetchTreeshCatalog(): Promise<Song[]> {
-  for (const src of SOURCES) {
+  for (const url of SOURCES) {
     try {
-      const res = await fetch(src.url, { headers: { Accept: "*/*" } });
+      const res = await fetch(url, { headers: { Accept: "*/*" } });
       if (!res.ok) continue;
-      let html = await res.text();
-      if (src.json) { try { html = JSON.parse(html).contents || ""; } catch {} }
-      const songs = parseTreeshSongs(html);
+      const songs = parseTreeshSongs(await res.text());
       if (songs.length) return songs;
     } catch {}
   }
   throw new Error("Catalog unavailable");
 }
-
-// Offline fallback (used only until the live catalog loads).
-export const TREESH_CATALOG: Song[] = [
-  ["bankrupt", "Bankrupt (Freestyle)", "Black Barbie", "#9328FF"],
-  ["rippin", "Rippin' and Runnin'", "PerfekTenz", "#3B9EFF"],
-  ["pink-sides", "PINK SIDES", "Unique Carter", "#FF4DA6"],
-  ["shake-it", "Shake It Some Mo", "Chelly Banqz", "#C77DFF"],
-].map(([id, title, artist, accent]) => ({ id, title, artist, accent, source: "treesh" } as Song));

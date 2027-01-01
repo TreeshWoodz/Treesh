@@ -1,12 +1,14 @@
+import { Pressable, Rise, Presence } from "@/src/components/motion";
 import { useLayout } from "@/src/hooks/useLayout";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Line, Polygon, Rect } from "react-native-svg";
 import { ScreenHeader } from "@/src/components/ui";
 import { buySkin, buyTheme, equipSkin, equipTheme, HighwayTheme, Skin, SKINS, THEMES, useProgress } from "@/src/game/progression";
+import { CosmicStage } from "@/src/components/CosmicStage";
 import { HighwayScene } from "@/src/components/HighwayScene";
 import { useStarlites } from "@/src/game/starlites";
 import { alpha, colors, fonts, neonGlow, textGlow } from "@/src/game/theme";
@@ -27,8 +29,8 @@ function SkinPreview({ skin, w = 120, h = 84 }: { skin: Skin; w?: number; h?: nu
 // Mini gameplay scene: the theme's scenery with a small highway running from the horizon.
 function ThemePreview({ theme, w = 120, h = 84 }: { theme: HighwayTheme; w?: number; h?: number }) {
   const hz = h * 0.42; const cx = w / 2; const top = w * 0.08, bot = w * 0.9;
-  return <View style={{ width: w, height: h, borderRadius: 8, overflow: "hidden", backgroundColor: "#06051A" }}>
-    {theme.id === "classic" ? <Svg width={w} height={h}><Line x1={0} y1={hz} x2={w} y2={hz} stroke="#FF2D7A" strokeOpacity={0.6} />{[-3, -2, -1, 0, 1, 2, 3].map(i => <Line key={i} x1={cx + i * 6} y1={hz} x2={cx + i * 40} y2={h} stroke="#B537FF" strokeOpacity={0.35} />)}</Svg> : <HighwayScene theme={theme.id} w={w} h={h} horizon={hz} />}
+  return <View style={{ width: w, height: h, borderRadius: 8, overflow: "hidden", backgroundColor: "#060912" }}>
+    {theme.id === "classic" ? <CosmicStage w={w} h={h} horizon={hz} beams={false} /> : <HighwayScene theme={theme.id} w={w} h={h} horizon={hz} />}
     <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
       <Polygon points={`${cx - top / 2},${hz} ${cx + top / 2},${hz} ${cx + bot / 2},${h} ${cx - bot / 2},${h}`} fill="rgba(20,15,72,0.7)" />
       {[-0.5, 0, 0.5].map((e, i) => <Line key={i} x1={cx + e * top} y1={hz} x2={cx + e * bot} y2={h} stroke={e === 0 ? "rgba(160,200,255,0.25)" : theme.glow} strokeWidth={1.4} />)}
@@ -65,7 +67,7 @@ export default function ShopScreen() {
 
   return <SafeAreaView style={styles.safe} edges={["top", "bottom"]}><ScreenHeader title="Shop" />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={[styles.hero, { borderColor: alpha(equipped.glow, 0.55) }, neonGlow(equipped.glow, 18, 0.35)]}>
+      <Rise depth style={[styles.hero, { borderColor: alpha(equipped.glow, 0.55) }, neonGlow(equipped.glow, 18, 0.35)]}>
         <SkinPreview skin={equipped} w={150} h={104} />
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={styles.eyebrow}>EQUIPPED</Text>
@@ -73,12 +75,12 @@ export default function ShopScreen() {
           <View style={styles.swatches}>{equipped.lanes.map((c, i) => <View key={i} style={[styles.swatch, { backgroundColor: c }]} />)}</View>
           <View style={styles.balance}><Ionicons name="sparkles" size={13} color={colors.gold} /><Text style={styles.balanceText}>{stars.points.toLocaleString()}</Text></View>
         </View>
-      </View>
-      {msg && <Pressable testID="shop-message" onPress={() => setMsg(null)} style={styles.msg}><Ionicons name="information-circle" size={16} color={colors.cyan} /><Text style={styles.msgText}>{msg}</Text></Pressable>}
+      </Rise>
+      <Presence visible={!!msg} kind="drop"><Pressable testID="shop-message" onPress={() => setMsg(null)} style={styles.msg}><Ionicons name="information-circle" size={16} color={colors.cyan} /><Text style={styles.msgText}>{msg}</Text></Pressable></Presence>
       <Text style={styles.section}>NOTE SKINS · {prog.owned.length}/{SKINS.length} OWNED</Text>
-      <View style={desktop ? styles.grid : styles.list}>{SKINS.map(skin => {
+      <View style={desktop ? styles.grid : styles.list}>{SKINS.map((skin, i) => {
         const owned = prog.owned.includes(skin.id); const on = prog.skin === skin.id; const afford = stars.points >= skin.price; const asking = confirm === skin.id;
-        return <Pressable key={skin.id} testID={`skin-card-${skin.id}`} onPress={() => onPress(skin)} style={({ pressed }) => [styles.card, desktop && styles.gridCard, { borderColor: on ? skin.glow : alpha(skin.glow, 0.28) }, on && neonGlow(skin.glow, 14, 0.4), pressed && { transform: [{ scale: 0.985 }] }]}>
+        return <Pressable rise={i + 1} key={skin.id} testID={`skin-card-${skin.id}`} onPress={() => onPress(skin)} style={({ pressed }) => [styles.card, desktop && styles.gridCard, { borderColor: on ? skin.glow : alpha(skin.glow, 0.28) }, on && neonGlow(skin.glow, 14, 0.4), pressed && { transform: [{ scale: 0.985 }] }]}>
           <SkinPreview skin={skin} />
           <View style={{ flex: 1, gap: 5 }}>
             <View style={[styles.tag, { borderColor: alpha(skin.glow, 0.6) }]}><Text style={[styles.tagText, { color: skin.glow }]}>{skin.tag}</Text></View>
@@ -93,9 +95,9 @@ export default function ShopScreen() {
         </Pressable>;
       })}</View>
       <Text style={styles.section}>HIGHWAY THEMES · {prog.themes.length}/{THEMES.length} OWNED</Text>
-      <View style={desktop ? styles.grid : styles.list}>{THEMES.map(t => {
+      <View style={desktop ? styles.grid : styles.list}>{THEMES.map((t, i) => {
         const owned = prog.themes.includes(t.id); const on = prog.theme === t.id; const afford = stars.points >= t.price; const asking = confirm === `t-${t.id}`;
-        return <Pressable key={t.id} testID={`theme-card-${t.id}`} onPress={() => onTheme(t)} style={({ pressed }) => [styles.card, desktop && styles.gridCard, { borderColor: on ? t.glow : alpha(t.glow, 0.28) }, on && neonGlow(t.glow, 14, 0.4), pressed && { transform: [{ scale: 0.985 }] }]}>
+        return <Pressable rise={i + 4} key={t.id} testID={`theme-card-${t.id}`} onPress={() => onTheme(t)} style={({ pressed }) => [styles.card, desktop && styles.gridCard, { borderColor: on ? t.glow : alpha(t.glow, 0.28) }, on && neonGlow(t.glow, 14, 0.4), pressed && { transform: [{ scale: 0.985 }] }]}>
           <ThemePreview theme={t} />
           <View style={{ flex: 1, gap: 5 }}>
             <View style={[styles.tag, { borderColor: alpha(t.glow, 0.6) }]}><Text style={[styles.tagText, { color: t.glow }]}>{t.tag}</Text></View>
@@ -115,19 +117,19 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "transparent" }, content: { padding: 16, gap: 12, paddingBottom: 40 },
-  hero: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, borderWidth: 1.5, backgroundColor: "rgba(14,11,38,0.85)" },
+  hero: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, borderWidth: 1.5, backgroundColor: "rgba(14,20,34,0.85)" },
   eyebrow: { color: colors.cyan, fontSize: 10, fontFamily: fonts.arcade, letterSpacing: 2 },
   heroName: { color: colors.text, fontSize: 20, fontFamily: fonts.arcadeBlack, textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
   swatches: { flexDirection: "row", gap: 5 }, swatch: { width: 20, height: 8, borderRadius: 4 }, swatchSm: { width: 16, height: 6, borderRadius: 3 },
   balance: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 }, balanceText: { color: colors.gold, fontFamily: fonts.arcade, fontSize: 13 },
-  msg: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, backgroundColor: "rgba(0,229,255,0.08)", borderWidth: 1, borderColor: "rgba(0,229,255,0.35)" }, msgText: { color: colors.text, fontFamily: fonts.bold, fontSize: 13, flex: 1 },
+  msg: { borderBottomWidth: 4, flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, backgroundColor: "rgba(69,230,224,0.08)", borderWidth: 1, borderColor: "rgba(69,230,224,0.35)" }, msgText: { color: colors.text, fontFamily: fonts.bold, fontSize: 13, flex: 1 },
   section: { color: colors.cyan, fontSize: 11, fontFamily: fonts.arcade, letterSpacing: 2, marginTop: 6, ...textGlow(colors.cyan, 8) },
   list: { gap: 10 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 }, gridCard: { width: "48.9%" },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, borderWidth: 1.5, backgroundColor: "rgba(14,11,38,0.8)" },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 14, borderWidth: 1.5, backgroundColor: "rgba(14,20,34,0.8)" },
   tag: { alignSelf: "flex-start", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 4, borderWidth: 1 }, tagText: { fontSize: 8, fontFamily: fonts.arcadeBlack, letterSpacing: 1.2 },
   name: { color: colors.text, fontSize: 15, fontFamily: fonts.arcadeBlack, letterSpacing: 0.5 },
-  action: { minWidth: 82, height: 38, paddingHorizontal: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, borderWidth: 1.5, borderColor: "rgba(255,214,0,0.6)", backgroundColor: "rgba(255,214,0,0.08)" },
-  actionOn: { backgroundColor: colors.lime, borderColor: colors.lime }, actionOwned: { borderColor: colors.cyan, backgroundColor: "rgba(0,229,255,0.1)" }, actionConfirm: { backgroundColor: colors.gold, borderColor: colors.gold }, actionLocked: { opacity: 0.55 },
+  action: { minWidth: 82, height: 38, paddingHorizontal: 10, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, borderWidth: 1.5, borderColor: "rgba(255,194,75,0.6)", backgroundColor: "rgba(255,194,75,0.08)" },
+  actionOn: { backgroundColor: colors.lime, borderColor: colors.lime }, actionOwned: { borderColor: colors.cyan, backgroundColor: "rgba(69,230,224,0.1)" }, actionConfirm: { backgroundColor: colors.gold, borderColor: colors.gold }, actionLocked: { opacity: 0.55 },
   actionText: { color: colors.cyan, fontSize: 11, fontFamily: fonts.arcadeBlack, letterSpacing: 1 },
   hint: { color: colors.muted, fontSize: 12, fontFamily: fonts.body, textAlign: "center", marginTop: 8, lineHeight: 18 },
 });

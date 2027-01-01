@@ -159,3 +159,6 @@ agent_communication:
 
     -agent: "main"
     -message: "NEW: AUTO PERFORMANCE. Settings > PERFORMANCE MODE has new auto-performance-toggle ('Auto performance', default ON). During gameplay a requestAnimationFrame monitor samples FPS every 2s; two consecutive windows < 48fps -> lite visuals (no beat lines, no strike pulse/sparks/shake, single-layer wavy ribbon with fewer segments, no rainbow cycle) + perf-mode-toast 'Performance mode on · smoother play'; remembered via settings.perfLite (settings copy then says 'Slow device detected'). Toggling auto off/on resets detection. performance-mode-toggle forces lite always. Also global optimisation: rainbow note colour animation now only runs while notes are charged. Previous untested items: editor copy/paste (drag-select range, editor-inspector-copy/duplicate/paste, editor-paste-button) and desktop layout (see previous message)."
+
+    -agent: "main"
+    -message: "VERSION 2.0. See 'VERSION 2.0' in /app/memory/PRD.md for the full feature + testID context (lobby, tour, loadout, boss, overdrive, curtain transitions, auto-chart v3)."

@@ -4,8 +4,11 @@ import { createAudioPlayer } from "expo-audio";
 import { Directory, File, Paths } from "expo-file-system";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
-import { generateChart, trainingChart, OnsetData } from "./chartEngine";
-import { fetchTreeshCatalog, TREESH_CATALOG } from "./catalog";
+import { chartFromSong } from "./autoChart";
+import { AudioAnalysis } from "./beatAnalysis";
+import { trainingChart } from "./chartEngine";
+import { fetchTreeshCatalog } from "./catalog";
+import { clearStage } from "./loadout";
 import { decodeChartCode } from "./shareCode";
 import { ensureWarmupAudio } from "./synth";
 import { Chart, Difficulty, GameSettings, ScoreResult, Song } from "./types";
@@ -54,7 +57,7 @@ async function readTreeshMine(): Promise<Song[]> {
               };
               try { uri = toUrl(rec.audioBlob ?? rec.audio ?? rec.blob ?? rec.file ?? rec.data, rec.audioType || rec.type || rec.mimeType) || ""; } catch {}
               try { coverArt = toUrl(rec.coverBlob ?? rec.cover ?? rec.coverArt ?? rec.artwork ?? m.cover, rec.coverType); } catch {}
-              return { id: `treesh-mine-${rec.id}`, title: m.title || "Untitled", artist: m.artist || "You", source: "device", uri, fileName: `${m.title || "track"}.audio`, duration: rec.duration || 0, accent: "#CCFF00", coverArt, genre: m.genre || "My Music" } as Song;
+              return { id: `treesh-mine-${rec.id}`, title: m.title || "Untitled", artist: m.artist || "You", source: "device", uri, fileName: `${m.title || "track"}.audio`, duration: rec.duration || 0, accent: "#B8F36B", coverArt, genre: m.genre || "My Music" } as Song;
             }).filter((s) => !!s.uri).sort((a, b) => a.title.localeCompare(b.title));
             db.close(); done(songs);
           };
@@ -69,14 +72,13 @@ type AppValue = {
   ready: boolean; songs: Song[]; treeshSongs: Song[]; charts: Record<string, Chart>; scores: ScoreResult[]; settings: GameSettings;
   selectedSong: Song | null; selectedDifficulty: Difficulty; lastResult: ScoreResult | null; testChart: Chart | null;
   selectSong: (song: Song) => void; setDifficulty: (difficulty: Difficulty) => void; setTestChart: (chart: Chart | null) => void;
-  importSong: () => Promise<Song | null>; analyzeSong: (song: Song, duration: number, difficulty: Difficulty) => Promise<Chart>;
+  importSong: () => Promise<Song | null>;
   renameSong: (id: string, title: string, artist?: string) => Promise<void>; deleteSong: (id: string) => Promise<void>;
   restoreWarmup: () => Promise<void>; deleteChart: (key: string) => Promise<void>;
   exportChart: (chart: Chart, song: Song) => Promise<void>; importChart: () => Promise<Chart | null>;
   importChartFromCode: (code: string) => Promise<Chart | null>;
   saveChart: (chart: Chart) => Promise<void>; saveResult: (result: ScoreResult) => Promise<void>;
-  generateAll: (song: Song, duration: number, onsetData?: OnsetData | null) => Promise<void>;
-  generateFor: (song: Song, duration: number, difficulty: Difficulty, onsetData?: OnsetData | null) => Promise<Chart>;
+  generateFor: (song: Song, difficulty: Difficulty, analysis: AudioAnalysis) => Promise<Chart>;
   updateSettings: (next: Partial<GameSettings>) => Promise<void>; clearLocalData: () => Promise<void>;
   mineSongs: Song[]; refreshLibrary: () => Promise<void>; refreshing: boolean;
 };
@@ -87,7 +89,7 @@ const read = async <T,>(key: string, fallback: T): Promise<T> => { try { const r
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [songs, setSongs] = useState<Song[]>([]);
-  const [treeshSongs, setTreeshSongs] = useState<Song[]>(TREESH_CATALOG);
+  const [treeshSongs, setTreeshSongs] = useState<Song[]>([]);
   const [charts, setCharts] = useState<Record<string, Chart>>({});
   const [scores, setScores] = useState<ScoreResult[]>([]);
   const [settings, setSettings] = useState(defaultSettings);
@@ -128,7 +130,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     } finally { setRefreshing(false); }
   }, []);
 
-  const selectSong = useCallback((song: Song) => { setTestChart(null); setSelectedSong(song); }, []);
+  const selectSong = useCallback((song: Song) => { clearStage(); setTestChart(null); setSelectedSong(song); }, []);
 
   const importSong = useCallback(async () => {
     try {
@@ -154,7 +156,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         if (probe.duration > 0.5) realDuration = probe.duration;
         probe.remove();
       } catch { /* fall back to analysis-screen measurement */ }
-      const song: Song = { id: `device-${Date.now()}`, title: asset.name.replace(/\.[^/.]+$/, ""), artist: "On this device", source: "device", uri, fileName: asset.name, duration: realDuration || 180, accent: "#CCFF00" };
+      const song: Song = { id: `device-${Date.now()}`, title: asset.name.replace(/\.[^/.]+$/, ""), artist: "On this device", source: "device", uri, fileName: asset.name, duration: realDuration || 180, accent: "#B8F36B" };
       const next = [song, ...songs.filter(item => item.source === "device")];
       setSongs(current => { const nonDevice = current.filter(s => s.source !== "device"); return [...nonDevice, ...next]; }); await AsyncStorage.setItem(KEYS.songs, JSON.stringify(next)); setSelectedSong(song); return song;
     } catch (error) {
@@ -221,7 +223,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     await saveChart(chart);
     // Ensure a matching song entry exists so the chart shows up in Customs.
     if (!songs.some(s => s.id === chart.songId)) {
-      const stub: Song = { id: chart.songId, title: data.song?.title || "Imported chart", artist: data.song?.artist || "Imported", source: "device", accent: "#CCFF00", duration: chart.duration };
+      const stub: Song = { id: chart.songId, title: data.song?.title || "Imported chart", artist: data.song?.artist || "Imported", source: "device", accent: "#B8F36B", duration: chart.duration };
       const nextDevice = [stub, ...songs.filter(s => s.source === "device")];
       setSongs(current => { const nonDevice = current.filter(s => s.source !== "device"); return [...nonDevice, ...nextDevice]; });
       await AsyncStorage.setItem(KEYS.songs, JSON.stringify(nextDevice));
@@ -236,7 +238,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const chart: Chart = { ...decoded.chart, difficulty: "Custom" };
     await saveChart(chart);
     if (!songs.some(s => s.id === chart.songId)) {
-      const stub: Song = { id: chart.songId, title: decoded.title, artist: decoded.artist, source: "device", accent: "#CCFF00", duration: chart.duration };
+      const stub: Song = { id: chart.songId, title: decoded.title, artist: decoded.artist, source: "device", accent: "#B8F36B", duration: chart.duration };
       const nextDevice = [stub, ...songs.filter(s => s.source === "device")];
       setSongs(current => { const nonDevice = current.filter(s => s.source !== "device"); return [...nonDevice, ...nextDevice]; });
       await AsyncStorage.setItem(KEYS.songs, JSON.stringify(nextDevice));
@@ -244,29 +246,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return chart;
   }, [saveChart, songs]);
 
-  const analyzeSong = useCallback(async (song: Song, duration: number, difficulty: Difficulty) => {
-    const chart = song.id === warmup.id && difficulty === "Normal" ? trainingChart() : generateChart(song.id, song.fileName || song.title, duration, difficulty);
-    await saveChart(chart); return chart;
-  }, [saveChart]);
-
   // Generate + persist a single difficulty on demand (used right before play, after the player picks).
-  const generateFor = useCallback(async (song: Song, duration: number, difficulty: Difficulty, onsetData?: OnsetData | null) => {
-    const chart = song.id === warmup.id && difficulty === "Normal" ? trainingChart() : generateChart(song.id, song.fileName || song.title, duration, difficulty, onsetData);
+  const generateFor = useCallback(async (song: Song, difficulty: Difficulty, analysis: AudioAnalysis) => {
+    const chart = song.id === warmup.id && difficulty === "Normal" ? trainingChart() : chartFromSong(song.id, difficulty, analysis);
     const key = `${song.id}-${difficulty}`;
     setCharts(prev => { const next = { ...prev, [key]: chart }; AsyncStorage.setItem(KEYS.charts, JSON.stringify(next)); return next; });
     return chart;
   }, []);
-
-  // Auto-build charts for every standard difficulty so a song is instantly playable. Standard
-  // charts are always regenerated (Custom charts are left untouched) so engine updates take effect.
-  const generateAll = useCallback(async (song: Song, duration: number, onsetData?: OnsetData | null) => {
-    const next = { ...charts };
-    (["Easy", "Normal", "Hard", "Expert"] as Difficulty[]).forEach(d => {
-      const key = `${song.id}-${d}`;
-      next[key] = song.id === warmup.id && d === "Normal" ? trainingChart() : generateChart(song.id, song.fileName || song.title, duration, d, onsetData);
-    });
-    setCharts(next); await AsyncStorage.setItem(KEYS.charts, JSON.stringify(next));
-  }, [charts]);
 
   const saveResult = useCallback(async (result: ScoreResult) => {
     const next = [result, ...scores].slice(0, 100); setScores(next); setLastResult(result); await AsyncStorage.setItem(KEYS.scores, JSON.stringify(next));
@@ -276,7 +262,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     await Promise.all(Object.values(KEYS).map(key => AsyncStorage.removeItem(key))); setScores([]); setCharts({ "neon-warmup-Normal": trainingChart() }); setSettings(defaultSettings); setSongs(current => current.slice(0, 1));
   }, []);
 
-  const value = useMemo(() => ({ ready, songs, treeshSongs, charts, scores, settings, selectedSong, selectedDifficulty, lastResult, testChart, selectSong, setDifficulty, setTestChart, importSong, analyzeSong, renameSong, deleteSong, restoreWarmup, deleteChart, exportChart, importChart, importChartFromCode, saveChart, saveResult, generateAll, generateFor, updateSettings, clearLocalData, mineSongs, refreshLibrary, refreshing }), [ready, songs, treeshSongs, charts, scores, settings, selectedSong, selectedDifficulty, lastResult, testChart, selectSong, importSong, analyzeSong, renameSong, deleteSong, restoreWarmup, deleteChart, exportChart, importChart, importChartFromCode, saveChart, saveResult, generateAll, generateFor, updateSettings, clearLocalData, mineSongs, refreshLibrary, refreshing]);
+  const value = useMemo(() => ({ ready, songs, treeshSongs, charts, scores, settings, selectedSong, selectedDifficulty, lastResult, testChart, selectSong, setDifficulty, setTestChart, importSong, renameSong, deleteSong, restoreWarmup, deleteChart, exportChart, importChart, importChartFromCode, saveChart, saveResult, generateFor, updateSettings, clearLocalData, mineSongs, refreshLibrary, refreshing }), [ready, songs, treeshSongs, charts, scores, settings, selectedSong, selectedDifficulty, lastResult, testChart, selectSong, importSong, renameSong, deleteSong, restoreWarmup, deleteChart, exportChart, importChart, importChartFromCode, saveChart, saveResult, generateFor, updateSettings, clearLocalData, mineSongs, refreshLibrary, refreshing]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

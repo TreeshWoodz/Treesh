@@ -1,17 +1,20 @@
+import { Pressable, PopModal } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router } from "@/src/components/transition";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Image, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { cancelAnimation, Easing as RE, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NeonButton, ScreenHeader } from "@/src/components/ui";
 import { ShareCodeModal } from "@/src/components/ShareCodeModal";
 import { useAppState } from "@/src/game/AppState";
 import { alpha, colors, fonts, rgba } from "@/src/game/theme";
-import { clampHolds, generateChart } from "@/src/game/chartEngine";
+import { clampHolds } from "@/src/game/chartEngine";
+import { chartFromSong } from "@/src/game/autoChart";
+import { analysisFor } from "@/src/game/songAnalysis";
 import { encodeChartCode } from "@/src/game/shareCode";
 import { skinById, useProgress } from "@/src/game/progression";
 import { Chart, Note, SwipeDir } from "@/src/game/types";
@@ -222,11 +225,15 @@ export default function EditorScreen() {
   const doRedo = () => { if (!redo.current.length) return; setNotes(prev => { undo.current.push(prev); return redo.current.pop()!; }); setSaved(false); };
 
   // Auto-fill notes from the last placed note (or the playhead) to the end of the song.
-  const generateRest = () => {
-    if (!selectedSong) return;
+  const filling = useRef(false);
+  const generateRest = async () => {
+    if (!selectedSong || filling.current) return;
+    filling.current = true; setToast("Listening to the song\u2026");
+    const analysis = await analysisFor(selectedSong, duration).catch(() => null); filling.current = false;
+    if (!analysis) { setToast("Couldn't hear this song clearly enough"); return; }
     const lastTime = notes.reduce((m, n) => Math.max(m, n.time + (n.duration || 0)), 0);
     const from = Math.max(lastTime + 0.5, nowRef.current);
-    const additions = generateChart(selectedSong.id, selectedSong.fileName || selectedSong.title, duration, "Normal").notes.filter(n => n.time > from).map(n => ({ ...n, id: `gen-${n.id}` }));
+    const additions = chartFromSong(selectedSong.id, "Normal", analysis).notes.filter(n => n.time > from).map(n => ({ ...n, id: `gen-${n.id}` }));
     if (!additions.length) { setToast("Nothing left to fill"); return; }
     commit(prev => [...prev, ...additions]); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
@@ -296,7 +303,7 @@ export default function EditorScreen() {
       {SHORTCUTS.map(([k, d]) => <View key={k} style={styles.keyRow}><Text selectable={false} style={styles.keyCap}>{k}</Text><Text selectable={false} style={styles.keyDesc}>{d}</Text></View>)}
     </View>}
     {toast && <View pointerEvents="none" style={styles.toast}><Ionicons name="checkmark-circle" size={16} color={colors.lime} /><Text selectable={false} style={styles.toastText}>{toast}</Text></View>}
-    <Modal visible={tutorial} transparent animationType="fade" onRequestClose={endTutorial}>
+    <PopModal visible={tutorial} onRequestClose={endTutorial}>
       <View style={styles.tutOverlay}><View style={styles.tutCard}>
         <View style={styles.tutIconWrap}><Ionicons name={TUTORIAL[tStep].icon} size={28} color={colors.cyan} /></View>
         <Text selectable={false} style={styles.tutStep}>STEP {tStep + 1} OF {TUTORIAL.length}</Text>
@@ -308,7 +315,7 @@ export default function EditorScreen() {
           <Pressable testID="tutorial-next-button" onPress={() => (tStep < TUTORIAL.length - 1 ? setTStep(tStep + 1) : endTutorial())} style={styles.tutNext}><Text selectable={false} style={styles.tutNextText}>{tStep < TUTORIAL.length - 1 ? "Next" : "Got it"}</Text><Ionicons name="arrow-forward" size={16} color={colors.bg} /></Pressable>
         </View>
       </View></View>
-    </Modal>
+    </PopModal>
 
     <View style={styles.songBar}>
       <View style={[styles.thumb, { borderColor: alpha(accent, 0.55) }]}>{cover ? <Image source={cover} style={styles.thumbImg} resizeMode="cover" /> : <LinearGradient colors={[accent, colors.purple]} style={[styles.thumbImg, styles.center]}><Ionicons name="musical-notes" size={16} color={colors.text} /></LinearGradient>}</View>
@@ -372,31 +379,31 @@ export default function EditorScreen() {
   </SafeAreaView>;
 }
 
-const GLASS = { backgroundColor: "rgba(12,10,36,0.74)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" } as const;
+const GLASS = { backgroundColor: "rgba(10,15,27,0.74)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" } as const;
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "transparent" }, center: { alignItems: "center", justifyContent: "center" },
   save: { minHeight: 36, paddingHorizontal: 13, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.cyan }, saveText: { color: colors.bg, fontSize: 12, fontFamily: fonts.heavy },
   hRight: { flexDirection: "row", alignItems: "center", gap: 6 }, hBtn: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", ...GLASS },
-  toast: { position: "absolute", top: 92, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: "rgba(14,11,38,0.97)", borderWidth: 1, borderColor: colors.lime, zIndex: 50, elevation: 10 }, toastText: { color: colors.text, fontFamily: fonts.heavy, fontSize: 13 },
-  tutOverlay: { flex: 1, backgroundColor: "rgba(6,5,26,0.85)", alignItems: "center", justifyContent: "center", padding: 26 }, tutCard: { width: "100%", maxWidth: 360, borderRadius: 24, padding: 24, backgroundColor: colors.bg1, borderWidth: 1, borderColor: "rgba(0,229,255,0.35)", alignItems: "center" }, tutIconWrap: { width: 60, height: 60, borderRadius: 20, backgroundColor: "rgba(0,229,255,0.1)", borderWidth: 1, borderColor: "rgba(0,229,255,0.4)", alignItems: "center", justifyContent: "center", marginBottom: 16 }, tutStep: { color: colors.cyan, fontSize: 10, letterSpacing: 1.6, fontFamily: fonts.heavy }, tutTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginTop: 8, textAlign: "center" }, tutBody: { color: colors.muted, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, textAlign: "center", marginTop: 10 }, tutDots: { flexDirection: "row", gap: 6, marginTop: 20 }, tutDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.18)" }, tutDotOn: { backgroundColor: colors.cyan, width: 20 }, tutBtns: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, alignSelf: "stretch" }, tutSkip: { flex: 1, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", ...GLASS }, tutSkipText: { color: colors.muted, fontFamily: fonts.heavy, fontSize: 14 }, tutNext: { flex: 1.4, height: 48, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: colors.cyan }, tutNextText: { color: colors.bg, fontFamily: fonts.heavy, fontSize: 15 },
-  keysPanel: { position: "absolute", top: 64, right: 12, width: 340, zIndex: 60, padding: 14, gap: 6, borderRadius: 18, backgroundColor: "rgba(12,10,36,0.97)", borderWidth: 1, borderColor: "rgba(0,229,255,0.35)", elevation: 16 },
+  toast: { position: "absolute", top: 92, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: "rgba(14,20,34,0.97)", borderWidth: 1, borderColor: colors.lime, zIndex: 50, elevation: 10 }, toastText: { color: colors.text, fontFamily: fonts.heavy, fontSize: 13 },
+  tutOverlay: { flex: 1, backgroundColor: "rgba(6,9,18,0.85)", alignItems: "center", justifyContent: "center", padding: 26 }, tutCard: { width: "100%", maxWidth: 360, borderRadius: 24, padding: 24, backgroundColor: colors.bg1, borderWidth: 1, borderColor: "rgba(69,230,224,0.35)", alignItems: "center" }, tutIconWrap: { width: 60, height: 60, borderRadius: 20, backgroundColor: "rgba(69,230,224,0.1)", borderWidth: 1, borderColor: "rgba(69,230,224,0.4)", alignItems: "center", justifyContent: "center", marginBottom: 16 }, tutStep: { color: colors.cyan, fontSize: 10, letterSpacing: 1.6, fontFamily: fonts.heavy }, tutTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginTop: 8, textAlign: "center" }, tutBody: { color: colors.muted, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, textAlign: "center", marginTop: 10 }, tutDots: { flexDirection: "row", gap: 6, marginTop: 20 }, tutDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.18)" }, tutDotOn: { backgroundColor: colors.cyan, width: 20 }, tutBtns: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, alignSelf: "stretch" }, tutSkip: { flex: 1, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", ...GLASS }, tutSkipText: { color: colors.muted, fontFamily: fonts.heavy, fontSize: 14 }, tutNext: { flex: 1.4, height: 48, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: colors.cyan }, tutNextText: { color: colors.bg, fontFamily: fonts.heavy, fontSize: 15 },
+  keysPanel: { position: "absolute", top: 64, right: 12, width: 340, zIndex: 60, padding: 14, gap: 6, borderRadius: 18, backgroundColor: "rgba(10,15,27,0.97)", borderWidth: 1, borderColor: "rgba(69,230,224,0.35)", elevation: 16 },
   keysHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }, keysTitle: { color: colors.cyan, fontSize: 10, letterSpacing: 2, fontFamily: fonts.arcadeBlack },
   keyRow: { flexDirection: "row", alignItems: "center", gap: 10 }, keyCap: { minWidth: 118, color: colors.text, fontSize: 11, fontFamily: fonts.heavy, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 7, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.08)", textAlign: "center" }, keyDesc: { flex: 1, color: colors.muted, fontSize: 12, fontFamily: fonts.bold },
   songBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 4 },
   thumb: { width: 38, height: 38, borderRadius: 9, overflow: "hidden", borderWidth: 1 }, thumbImg: { width: "100%", height: "100%" },
   song: { color: colors.text, fontSize: 15, fontFamily: fonts.heavy }, meta: { color: colors.cyan, fontSize: 9, letterSpacing: 1.2, marginTop: 2, fontFamily: fonts.arcade },
   change: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 5, ...GLASS }, changeText: { color: colors.text, fontSize: 12, fontFamily: fonts.bold },
-  boardWrap: { flex: 1, marginTop: 8, marginHorizontal: 12, borderRadius: 20, overflow: "hidden", backgroundColor: "rgba(6,5,26,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
+  boardWrap: { flex: 1, marginTop: 8, marginHorizontal: 12, borderRadius: 20, overflow: "hidden", backgroundColor: "rgba(6,9,18,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
   boardTop: { position: "absolute", top: 8, left: 8, right: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   chipGroup: { flexDirection: "row", alignItems: "center", gap: 4, padding: 3, borderRadius: 14, ...GLASS },
   chipBtn: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.06)" },
   chipText: { color: colors.text, fontSize: 11, fontFamily: fonts.arcade, minWidth: 34, textAlign: "center" }, chipLabel: { color: colors.muted, fontSize: 8, letterSpacing: 1.6, fontFamily: fonts.arcadeBlack, marginHorizontal: 4 },
   snapChip: { minWidth: 34, height: 30, paddingHorizontal: 6, borderRadius: 10, alignItems: "center", justifyContent: "center" }, snapOn: { backgroundColor: colors.cyan }, snapText: { color: colors.text, fontSize: 10, fontFamily: fonts.heavy },
-  band: { position: "absolute", left: 0, right: 0, backgroundColor: "rgba(0,229,255,0.1)", borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(0,229,255,0.6)" },
+  band: { position: "absolute", left: 0, right: 0, backgroundColor: "rgba(69,230,224,0.1)", borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(69,230,224,0.6)" },
   pasteChip: { position: "absolute", right: 10, bottom: 42, flexDirection: "row", alignItems: "center", gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: colors.gold },
   pasteText: { color: colors.bg, fontSize: 12, fontFamily: fonts.heavy },
   flickRow: { position: "absolute", top: 52, left: 0, right: 0, alignItems: "center" },
-  modeBadge: { position: "absolute", bottom: 10, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 24, borderRadius: 12, backgroundColor: "rgba(6,5,26,0.7)" },
+  modeBadge: { position: "absolute", bottom: 10, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 24, borderRadius: 12, backgroundColor: "rgba(6,9,18,0.7)" },
   modeDot: { width: 7, height: 7, borderRadius: 4 }, modeText: { color: colors.text, fontSize: 9, letterSpacing: 1.6, fontFamily: fonts.arcadeBlack },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, marginTop: 8 },
   time: { color: colors.muted, fontSize: 11, fontFamily: fonts.bold, width: 50, textAlign: "center", fontVariant: ["tabular-nums"] },
@@ -406,6 +413,6 @@ const styles = StyleSheet.create({
   playBtn: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", backgroundColor: colors.cyan },
   testBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 40, paddingHorizontal: 13, borderRadius: 20, backgroundColor: colors.lime }, testText: { color: colors.bg, fontSize: 12, fontFamily: fonts.heavy },
   actions: { flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingBottom: 6 },
-  act: { flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", gap: 2, ...GLASS }, fill: { borderColor: "rgba(255,214,0,0.35)" }, actText: { color: colors.text, fontSize: 9, fontFamily: fonts.heavy },
+  act: { flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", gap: 2, ...GLASS }, fill: { borderColor: "rgba(255,194,75,0.35)" }, actText: { color: colors.text, fontSize: 9, fontFamily: fonts.heavy },
   empty: { flex: 1, justifyContent: "center", alignItems: "center", padding: 28, gap: 14 }, emptyTitle: { color: colors.text, fontSize: 24, fontFamily: fonts.display, textAlign: "center" }, emptyCopy: { color: colors.muted, fontSize: 14, textAlign: "center", lineHeight: 20, marginBottom: 6, fontFamily: fonts.body },
 });

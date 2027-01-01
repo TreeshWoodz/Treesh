@@ -105,7 +105,7 @@ export const BeatLines = React.memo(function BeatLines({ beat, clock, lookahead,
 });
 
 const styles = StyleSheet.create({
-  receptor: { position: "absolute", height: 22, borderRadius: 7, borderWidth: 1.5, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(6,5,26,0.55)" },
+  receptor: { position: "absolute", height: 22, borderRadius: 7, borderWidth: 1.5, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(6,9,18,0.55)" },
   receptorMark: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.75)" },
   beatLine: { position: "absolute", left: 0, top: 0, height: 1, backgroundColor: "#FFFFFF" },
 });

@@ -42,7 +42,7 @@ export function computeAchievements({ scores, charts, songs, points, streak, gam
     mk("first", "First Steps", "Finish your first song", "play", "bronze", scores.length, 1),
     mk("games10", "Warmed Up", "Play 10 games", "game-controller", "bronze", games, 10),
     mk("combo50", "In the Groove", "Reach a 50 combo", "pulse", "bronze", bestCombo, 50),
-    mk("vocopulse", "Vocopulse", "Trigger Vocopulse (25 combo)", "flash", "silver", bestCombo, 25),
+    mk("vocopulse", "Heating Up", "Reach a 25 combo", "flash", "silver", bestCombo, 25),
     mk("combo100", "Unstoppable", "Reach a 100 combo", "trending-up", "silver", bestCombo, 100),
     mk("combo200", "Combo Master", "Reach a 200 combo", "flame", "gold", bestCombo, 200),
     mk("combo500", "Combo Legend", "Reach a 500 combo", "rocket", "gold", bestCombo, 500),

@@ -9,7 +9,7 @@ import { Geo, laneFrac } from "./geometry";
 const ARROW: Record<SwipeDir, keyof typeof Ionicons.glyphMap> = { up: "arrow-up", left: "arrow-back", right: "arrow-forward" };
 
 // ---- Falling note (pure UI-thread motion, memoized so score/combo re-renders never touch it) ----
-const FallingNote = React.memo(function FallingNote({ note, clock, lookahead, geo, special, rainbow, selected }: { note: Note; clock: SharedValue<number>; lookahead: number; geo: Geo; special?: boolean; rainbow: SharedValue<number>; selected?: boolean }) {
+const FallingNote = React.memo(function FallingNote({ note, clock, lookahead, geo, special, rainbow, selected, hidden }: { hidden?: boolean; note: Note; clock: SharedValue<number>; lookahead: number; geo: Geo; special?: boolean; rainbow: SharedValue<number>; selected?: boolean }) {
   const f = laneFrac(note.lane);
   const color = laneColors[note.lane];
   const isWavy = note.type === "wavy";
@@ -29,6 +29,7 @@ const FallingNote = React.memo(function FallingNote({ note, clock, lookahead, ge
     let opacity = 1;
     if (prog < 0.05) opacity = prog / 0.05;
     if (prog > 1.0) opacity = 1 - (prog - 1.0) / 0.12;
+    if (hidden) opacity *= (0.78 - prog) / 0.2;
     if (opacity < 0) opacity = 0; if (opacity > 1) opacity = 1;
     return { opacity, transform: [{ translateX: x }, { translateY: y }, { scale: persp }] };
   });
@@ -53,9 +54,9 @@ const FallingNote = React.memo(function FallingNote({ note, clock, lookahead, ge
   );
 });
 
-export const NotesLayer = React.memo(function NotesLayer({ notes, clock, lookahead, geo, special, rainbow, selectedIds }: { notes: Note[]; clock: SharedValue<number>; lookahead: number; geo: Geo; special?: boolean; rainbow: SharedValue<number>; selectedIds?: Set<string> }) {
+export const NotesLayer = React.memo(function NotesLayer({ notes, clock, lookahead, geo, special, rainbow, selectedIds, hidden }: { hidden?: boolean; notes: Note[]; clock: SharedValue<number>; lookahead: number; geo: Geo; special?: boolean; rainbow: SharedValue<number>; selectedIds?: Set<string> }) {
   // Wavy notes are drawn entirely by WavyLayer (bead ribbon) — skip them here so they aren't double-drawn.
-  return <>{notes.filter(n => n.type !== "wavy").map(n => <FallingNote key={n.id} note={n} clock={clock} lookahead={lookahead} geo={geo} special={special} rainbow={rainbow} selected={!!selectedIds?.has(n.id)} />)}</>;
+  return <>{notes.filter(n => n.type !== "wavy").map(n => <FallingNote key={n.id} note={n} clock={clock} lookahead={lookahead} geo={geo} special={special} rainbow={rainbow} selected={!!selectedIds?.has(n.id)} hidden={hidden} />)}</>;
 });
 
 // Bright bar shown while a hold is actively sustained — drains from the receptor, leaning along the lane's perspective.

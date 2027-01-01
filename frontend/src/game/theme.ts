@@ -1,5 +1,5 @@
 // Vocotap NEON theme — arcade / cyberpunk rhythm-game look.
-// Deep obsidian-indigo surfaces, electric neon accents, Orbitron for game type.
+// Cosmic-concert palette: ink-blue night, ember planet light, aqua + coral stage lamps.
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
@@ -8,42 +8,42 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export const accent = "#00E5FF";
+export const accent = "#45E6E0";
 const [ar, ag, ab] = hexToRgb(accent);
 export const accentRgb = `${ar},${ag},${ab}`;
 export const rgba = (alpha: number) => `rgba(${accentRgb},${alpha})`;
 export const alpha = (hex: string, a: number) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${a})`; };
 
 export const colors = {
-  bg: "#06051A",
-  bg1: "#0E0B26",
-  panel: "rgba(20,16,52,0.72)",
-  panelStrong: "rgba(40,32,96,0.6)",
+  bg: "#060912",
+  bg1: "#0E1422",
+  panel: "rgba(18,26,44,0.72)",
+  panelStrong: "rgba(32,46,74,0.6)",
   text: "#FFFFFF",
-  muted: "rgba(214,214,255,0.58)",
-  purple: "#B537FF",
-  purpleSoft: "rgba(181,55,255,0.24)",
-  cyan: "#00E5FF",
-  lime: "#CCFF00",
+  muted: "rgba(205,216,235,0.58)",
+  purple: "#7C9BFF",
+  purpleSoft: "rgba(124,155,255,0.24)",
+  cyan: "#45E6E0",
+  lime: "#B8F36B",
   orange: "#FF8A00",
-  violet: "#8B5CFF",
-  gold: "#FFD600",
-  pink: "#FF2D7A",
+  violet: "#6F8CFF",
+  gold: "#FFC24B",
+  pink: "#FF5A5F",
   red: "#FF0044",
-  border: "rgba(120,120,255,0.22)",
+  border: "rgba(130,160,200,0.22)",
 } as const;
 
 // Difficulty badge colours.
 export const difficultyColors: Record<string, string> = { Easy: colors.lime, Normal: colors.cyan, Hard: colors.pink, Expert: colors.purple, Custom: colors.gold };
 
 // Lane colours (mutable so equipped note skins can recolour the highway in place).
-export const laneColors = ["#FF2D7A", "#00E5FF", "#CCFF00", "#B537FF"];
+export const laneColors = ["#FF5A5F", "#45E6E0", "#B8F36B", "#7C9BFF"];
 export function setLaneSkin(c: string[]) { for (let i = 0; i < 4; i++) laneColors[i] = c[i]; }
 
 export const fonts = {
-  display: "Orbitron-Black",
-  arcade: "Orbitron",
-  arcadeBlack: "Orbitron-Black",
+  display: "Stage",
+  arcade: "Stage",
+  arcadeBlack: "Stage",
   body: "Manrope",
   bold: "Manrope-Bold",
   heavy: "Manrope-Heavy",

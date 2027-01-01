@@ -1,6 +1,7 @@
+import { Pressable } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { alpha, colors, fonts } from "@/src/game/theme";
 import { SwipeDir } from "@/src/game/types";
 import { Tool } from "./editorMath";
@@ -50,10 +51,10 @@ export function EditorTools({ tool, onTool }: { tool: Tool; onTool: (t: Tool) =>
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 12, paddingTop: 8 },
-  bar: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 16, backgroundColor: "rgba(12,10,36,0.74)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
+  bar: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 16, backgroundColor: "rgba(10,15,27,0.74)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
   tool: { flex: 1, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 2, borderWidth: 1, borderColor: "transparent" },
   label: { fontSize: 10, fontFamily: fonts.heavy, letterSpacing: 0.3 },
-  dirRow: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 6, padding: 4, paddingLeft: 10, borderRadius: 14, backgroundColor: "rgba(12,10,36,0.9)", borderWidth: 1, borderColor: "rgba(204,255,0,0.35)" },
+  dirRow: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 6, padding: 4, paddingLeft: 10, borderRadius: 14, backgroundColor: "rgba(10,15,27,0.9)", borderWidth: 1, borderColor: "rgba(184,243,107,0.35)" },
   dirLabel: { color: colors.lime, fontSize: 9, letterSpacing: 2, fontFamily: fonts.arcadeBlack, marginRight: 4 },
   dir: { width: 44, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   dirOn: { backgroundColor: colors.lime, borderColor: colors.lime },

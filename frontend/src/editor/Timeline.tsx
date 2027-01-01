@@ -28,8 +28,8 @@ export const Timeline = React.memo(function Timeline({ notes, duration, now, onS
 });
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, height: 36, borderRadius: 10, overflow: "hidden", justifyContent: "center", backgroundColor: "rgba(12,10,36,0.74)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
-  played: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,229,255,0.08)" },
+  wrap: { flex: 1, height: 36, borderRadius: 10, overflow: "hidden", justifyContent: "center", backgroundColor: "rgba(10,15,27,0.74)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
+  played: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: "rgba(69,230,224,0.08)" },
   bins: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, gap: 1 },
   bin: { flex: 1, borderRadius: 1 },
   head: { position: "absolute", top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: colors.text },

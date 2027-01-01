@@ -1,6 +1,7 @@
+import { Pressable } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors, fonts, laneColors } from "@/src/game/theme";
 import { Note, SwipeDir } from "@/src/game/types";
 import { ARROW_ICON, FLICK_DIRS } from "./EditorTools";
@@ -53,7 +54,7 @@ export function Inspector({ notes, clipCount, onNudge, onLane, onDir, onDelete, 
 }
 
 const styles = StyleSheet.create({
-  card: { position: "absolute", left: 10, right: 10, bottom: 8, padding: 10, gap: 8, borderRadius: 16, backgroundColor: "rgba(12,10,36,0.95)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 14 },
+  card: { position: "absolute", left: 10, right: 10, bottom: 8, padding: 10, gap: 8, borderRadius: 16, backgroundColor: "rgba(10,15,27,0.95)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 14 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   title: { flex: 1, color: colors.text, fontSize: 11, letterSpacing: 1.4, fontFamily: fonts.arcadeBlack },

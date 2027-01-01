@@ -24,7 +24,7 @@ export function xpForRun(r: Pick<ScoreResult, "perfect" | "great" | "good" | "mi
 
 // ---------- Grades & medals ----------
 export type Grade = "S+" | "S" | "A" | "B" | "C" | "D";
-export const GRADE_COLOR: Record<Grade, string> = { "S+": "#FFD600", S: "#CCFF00", A: "#00E5FF", B: "#B537FF", C: "#FF8A00", D: "#FF2D7A" };
+export const GRADE_COLOR: Record<Grade, string> = { "S+": "#FFC24B", S: "#B8F36B", A: "#45E6E0", B: "#7C9BFF", C: "#FF8A00", D: "#FF5A5F" };
 export function gradeFor(r: Pick<ScoreResult, "perfect" | "great" | "good" | "miss" | "totalNotes">): Grade {
   const total = r.totalNotes || 1;
   const pct = ((r.perfect + r.great * 0.75 + r.good * 0.45) / total) * 100;
@@ -36,7 +36,7 @@ export const isAllPerfect = (r: ScoreResult) => isFullCombo(r) && r.great === 0 
 
 // ---------- Mastery crowns (per song) ----------
 export type Crown = "none" | "bronze" | "gold" | "diamond";
-export const CROWN_COLOR: Record<Crown, string> = { none: "rgba(255,255,255,0.18)", bronze: "#FF9F5A", gold: "#FFD600", diamond: "#7DF9FF" };
+export const CROWN_COLOR: Record<Crown, string> = { none: "rgba(255,255,255,0.18)", bronze: "#FF9F5A", gold: "#FFC24B", diamond: "#7DF9FF" };
 export const CROWN_LABEL: Record<Crown, string> = { none: "Unplayed", bronze: "Cleared", gold: "Full Combo", diamond: "All Perfect" };
 const crownOf = (r: ScoreResult): Crown => isAllPerfect(r) ? "diamond" : isFullCombo(r) ? "gold" : r.stars >= 3 ? "bronze" : "none";
 const CROWN_RANK: Crown[] = ["none", "bronze", "gold", "diamond"];
@@ -53,12 +53,12 @@ export function masteryFor(scores: ScoreResult[], songId: string, difficulty?: D
 // ---------- Note skins ----------
 export type Skin = { id: string; name: string; price: number; lanes: string[]; glow: string; tag: string };
 export const SKINS: Skin[] = [
-  { id: "neon", name: "Neon Core", price: 0, lanes: ["#FF2D7A", "#00E5FF", "#CCFF00", "#B537FF"], glow: "#00E5FF", tag: "DEFAULT" },
-  { id: "synthwave", name: "Synthwave", price: 500, lanes: ["#FF3CAC", "#FF8A00", "#FFE600", "#8B5CFF"], glow: "#FF3CAC", tag: "RETRO" },
+  { id: "neon", name: "Stage Lights", price: 0, lanes: ["#FF5A5F", "#45E6E0", "#B8F36B", "#7C9BFF"], glow: "#45E6E0", tag: "DEFAULT" },
+  { id: "synthwave", name: "Synthwave", price: 500, lanes: ["#FF3CAC", "#FF8A00", "#FFE600", "#6F8CFF"], glow: "#FF3CAC", tag: "RETRO" },
   { id: "glacier", name: "Glacier", price: 750, lanes: ["#7DF9FF", "#3AB0FF", "#B4C8FF", "#E6FBFF"], glow: "#7DF9FF", tag: "ICE" },
   { id: "toxic", name: "Toxic", price: 750, lanes: ["#39FF14", "#00FF9C", "#B6FF00", "#00E5A0"], glow: "#39FF14", tag: "HAZARD" },
   { id: "inferno", name: "Inferno", price: 1000, lanes: ["#FF2A00", "#FF6A00", "#FFB300", "#FF0055"], glow: "#FF6A00", tag: "FIRE" },
-  { id: "prism", name: "Prism", price: 1500, lanes: ["#FF0055", "#FFD600", "#00FF9C", "#00A3FF"], glow: "#FFFFFF", tag: "RAINBOW" },
+  { id: "prism", name: "Prism", price: 1500, lanes: ["#FF0055", "#FFC24B", "#00FF9C", "#2BB8D6"], glow: "#FFFFFF", tag: "RAINBOW" },
   { id: "midas", name: "Midas", price: 2500, lanes: ["#FFD700", "#FFC300", "#FFE680", "#FFB000"], glow: "#FFD700", tag: "LEGENDARY" },
 ];
 export const skinById = (id: string) => SKINS.find(s => s.id === id) || SKINS[0];
@@ -66,9 +66,9 @@ export const skinById = (id: string) => SKINS.find(s => s.id === id) || SKINS[0]
 // ---------- Highway themes (full gameplay backdrops) ----------
 export type HighwayTheme = { id: string; name: string; price: number; tag: string; glow: string };
 export const THEMES: HighwayTheme[] = [
-  { id: "classic", name: "Classic Grid", price: 0, tag: "DEFAULT", glow: "#00E5FF" },
-  { id: "city", name: "Neon City", price: 800, tag: "URBAN", glow: "#FF2D7A" },
-  { id: "space", name: "Deep Space", price: 1000, tag: "COSMIC", glow: "#8B5CFF" },
+  { id: "classic", name: "Cosmic Concert", price: 0, tag: "DEFAULT", glow: "#45E6E0" },
+  { id: "city", name: "Neon City", price: 800, tag: "URBAN", glow: "#FF5A5F" },
+  { id: "space", name: "Deep Space", price: 1000, tag: "COSMIC", glow: "#6F8CFF" },
   { id: "sunset", name: "Sunset Drive", price: 1200, tag: "RETRO", glow: "#FF8A00" },
 ];
 export const themeById = (id: string) => THEMES.find(t => t.id === id) || THEMES[0];

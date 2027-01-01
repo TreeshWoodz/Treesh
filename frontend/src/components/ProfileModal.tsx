@@ -1,7 +1,8 @@
+import { Pressable, PopModal } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { computeAchievements, TIER_COLOR } from "@/src/game/achievements";
 import { NeonBackground, SongCover } from "@/src/components/ui";
@@ -54,7 +55,7 @@ export function ProfileModal({ visible, onClose }: { visible: boolean; onClose: 
   const stat = (label: string, value: string) => <View style={styles.stat}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>;
 
   const desktop = useWindowDimensions().width >= 960;
-  return <Modal visible={visible} animationType={desktop ? "fade" : "slide"} transparent onRequestClose={onClose}>
+  return <PopModal kind={desktop ? "pop" : "sheet"} visible={visible} onRequestClose={onClose}>
     <View style={desktop ? styles.deskOverlay : styles.root}><View style={desktop ? styles.deskPanel : styles.fill}>
       <NeonBackground />
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
@@ -112,16 +113,16 @@ export function ProfileModal({ visible, onClose }: { visible: boolean; onClose: 
       </SafeAreaView>
     </View>
     </View>
-  </Modal>;
+  </PopModal>;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg }, fill: { flex: 1 },
-  deskOverlay: { flex: 1, backgroundColor: "rgba(6,5,26,0.82)", alignItems: "center", justifyContent: "center", padding: 24 },
-  deskPanel: { width: "100%", maxWidth: 580, height: "90%", maxHeight: 880, borderRadius: 24, overflow: "hidden", backgroundColor: colors.bg, borderWidth: 1, borderColor: "rgba(0,229,255,0.3)" },
+  deskOverlay: { flex: 1, backgroundColor: "rgba(6,9,18,0.82)", alignItems: "center", justifyContent: "center", padding: 24 },
+  deskPanel: { width: "100%", maxWidth: 580, height: "90%", maxHeight: 880, borderRadius: 24, overflow: "hidden", backgroundColor: colors.bg, borderWidth: 1, borderColor: "rgba(69,230,224,0.3)" },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 12 },
   headTitle: { color: colors.text, fontSize: 15, letterSpacing: 3, fontFamily: fonts.arcadeBlack, ...textGlow(colors.cyan, 10) },
-  lvCard: { padding: 14, borderRadius: 16, backgroundColor: "rgba(0,229,255,0.07)", borderWidth: 1, borderColor: "rgba(0,229,255,0.4)", gap: 10 },
+  lvCard: { padding: 14, borderRadius: 16, backgroundColor: "rgba(69,230,224,0.07)", borderWidth: 1, borderColor: "rgba(69,230,224,0.4)", gap: 10 },
   lvRow: { flexDirection: "row", alignItems: "baseline", gap: 10 }, lvBig: { color: colors.cyan, fontFamily: fonts.arcadeBlack, fontSize: 22, ...textGlow(colors.cyan, 12) }, lvTitle: { flex: 1, color: colors.lime, fontFamily: fonts.arcade, fontSize: 11, letterSpacing: 2 }, lvXp: { color: colors.muted, fontFamily: fonts.arcade, fontSize: 10 },
   lvTrack: { height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   playGrade: { fontFamily: fonts.arcadeBlack, fontSize: 20, width: 40, textAlign: "center" },

@@ -1,6 +1,7 @@
+import { Pressable, PopModal } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors, fonts } from "@/src/game/theme";
 import { InstallMode, useInstallApp } from "@/src/pwa/install";
 
@@ -29,7 +30,7 @@ export function InstallAppModal({ visible, onClose }: { visible: boolean; onClos
   const { mode, promptInstall } = useInstallApp();
   const install = async () => { await promptInstall(); onClose(); };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <PopModal visible={visible} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View testID="install-app-modal" style={styles.card}>
           <View style={styles.icon}><Ionicons name="phone-portrait" size={26} color={colors.cyan} /></View>
@@ -51,14 +52,14 @@ export function InstallAppModal({ visible, onClose }: { visible: boolean; onClos
           <Pressable testID="install-app-close" onPress={onClose} style={styles.secondary}><Text selectable={false} style={styles.secondaryText}>{mode === "prompt" ? "Not now" : "Got it"}</Text></Pressable>
         </View>
       </View>
-    </Modal>
+    </PopModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "rgba(6,5,26,0.85)", alignItems: "center", justifyContent: "center", padding: 24 },
-  card: { width: "100%", maxWidth: 380, borderRadius: 24, padding: 22, alignItems: "center", backgroundColor: colors.bg1, borderWidth: 1, borderColor: "rgba(0,229,255,0.35)" },
-  icon: { width: 56, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,229,255,0.1)", borderWidth: 1, borderColor: "rgba(0,229,255,0.4)", marginBottom: 14 },
+  overlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  card: { width: "100%", maxWidth: 380, borderRadius: 24, padding: 22, alignItems: "center", backgroundColor: colors.bg1, borderWidth: 1, borderColor: "rgba(69,230,224,0.35)" },
+  icon: { width: 56, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(69,230,224,0.1)", borderWidth: 1, borderColor: "rgba(69,230,224,0.4)", marginBottom: 14 },
   title: { color: colors.text, fontSize: 20, fontFamily: fonts.display, textAlign: "center" },
   copy: { color: colors.muted, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, textAlign: "center", marginTop: 8 },
   steps: { alignSelf: "stretch", gap: 10, marginTop: 18 },

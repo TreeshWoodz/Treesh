@@ -30,7 +30,7 @@ export function initPwa() {
   addHead("meta", { name: "mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
   addHead("meta", { name: "apple-mobile-web-app-title", content: "Vocotap" });
-  addHead("meta", { name: "theme-color", content: "#06051A" });
+  addHead("meta", { name: "theme-color", content: "#060912" });
   window.addEventListener("beforeinstallprompt", (e: any) => { e.preventDefault(); deferred = e; notify(); });
   window.addEventListener("appinstalled", () => { deferred = null; notify(); });
   if (!__DEV__ && "serviceWorker" in navigator) navigator.serviceWorker.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` }).catch(() => {});

@@ -1,14 +1,17 @@
+import { Pressable, Rise, Presence } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router } from "@/src/components/transition";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassCard, NeonButton, ScreenHeader, SongCover } from "@/src/components/ui";
 import { useAppState } from "@/src/game/AppState";
 import { useStarlites } from "@/src/game/starlites";
 import { dailyPool, pickDaily, isDailyClaimed, recordDailyDone, dailyStreakBonus, claimWeeklyChest } from "@/src/game/dailyChallenge";
 import { alpha, colors, fonts, neonGlow, textGlow } from "@/src/game/theme";
+import { bossById, BossId, modMultiplier, ModId } from "@/src/game/loadout";
+import { stageById, WORLDS } from "@/src/game/tour";
 import { CROWN_COLOR, CROWN_LABEL, GRADE_COLOR, gradeFor, isAllPerfect, isFullCombo, levelInfo, masteryFor } from "@/src/game/progression";
 
 export default function ResultsScreen() {
@@ -60,12 +63,15 @@ function ResultsBody({ daily, chest, showChest, onCollect }: { daily: { bonus: n
   const cover = r.coverArt ?? song?.coverArt;
   const accent = r.accent ?? song?.accent ?? colors.cyan;
   const plus = r.perfectPlus ?? 0;
+  const stage = stageById(r.stageId);
+  const boss = r.bossId ? bossById(r.bossId as BossId) : null;
+  const mods = (r.mods ?? []) as ModId[];
   const lvBefore = levelInfo(r.xpBefore ?? 0); const lvAfter = levelInfo((r.xpBefore ?? 0) + (r.xpGained ?? 0));
   const leveled = (r.levelAfter ?? lvAfter.level) > (r.levelBefore ?? lvBefore.level);
   const fromFrac = leveled ? 0 : lvBefore.frac;
-  const tiles: [string, number | string, string][] = [["PERFECT+", plus, "#CCFF00"], ["PERFECT", r.perfect - plus, "#00E5FF"], ["GREAT", r.great, "#FF2D7A"], ["GOOD", r.good, "#B537FF"], ["MISS", r.miss, "#FF0044"], ["MAX COMBO", `${r.maxCombo}×`, "#FFD600"]];
+  const tiles: [string, number | string, string][] = [["PERFECT+", plus, "#B8F36B"], ["PERFECT", r.perfect - plus, "#45E6E0"], ["GREAT", r.great, "#FF5A5F"], ["GOOD", r.good, "#7C9BFF"], ["MISS", r.miss, "#FF0044"], ["MAX COMBO", `${r.maxCombo}×`, "#FFC24B"]];
   return <View style={styles.root}>
-    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}><ScreenHeader title="Stage Clear" back={false} />
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}><ScreenHeader title={r.failed ? "Show Cut Short" : stage && !r.stageCleared ? "So Close" : "Stage Clear"} back={false} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
         <View style={styles.songRow}>
@@ -80,18 +86,24 @@ function ResultsBody({ daily, chest, showChest, onCollect }: { daily: { bonus: n
         </View>
         <View style={styles.stars}>{[0, 1, 2, 3, 4].map(index => { const full = r.stars >= index + 1; const half = !full && r.stars >= index + 0.5; return <Ionicons key={index} name={full ? "star" : half ? "star-half" : "star-outline"} size={30} color={full || half ? colors.gold : "#3A3860"} />; })}</View>
         <Text style={styles.score} testID="results-score">{shown.toLocaleString()}</Text>
-        <Text style={styles.scoreLabel}>{r.score >= best ? "NEW PERSONAL BEST" : `BEST ${best.toLocaleString()}`}  ·  {r.accuracy.toFixed(2)}%</Text>
-        <View style={styles.medals}>
+        <Text style={styles.scoreLabel}>{r.score > 0 && r.score >= best ? "NEW PERSONAL BEST" : `BEST ${best.toLocaleString()}`}  ·  {r.accuracy.toFixed(2)}%</Text>
+        <Rise kind="pop" i={10} style={styles.medals}>
           {ap ? <View testID="medal-all-perfect" style={[styles.medal, { backgroundColor: "#7DF9FF" }]}><Ionicons name="diamond" size={14} color="#001018" /><Text style={styles.medalText}>ALL PERFECT</Text></View>
             : fc ? <View testID="medal-full-combo" style={[styles.medal, { backgroundColor: colors.lime }]}><Ionicons name="flash" size={14} color="#001018" /><Text style={styles.medalText}>FULL COMBO</Text></View> : null}
           {r.crownNew && <View testID="medal-crown-bonus" style={[styles.medal, { backgroundColor: CROWN_COLOR[r.crownNew] }]}><Ionicons name="ribbon" size={14} color="#001018" /><Text style={styles.medalText}>{r.crownNew === "diamond" ? "DIAMOND" : "GOLD"} CROWN · +{r.crownBonus}</Text></View>}
+          {boss && <View testID="medal-boss" style={[styles.medal, { backgroundColor: r.bossDefeated ? boss.color : "#3A475C" }]}><Ionicons name={r.bossDefeated ? "trophy" : "skull"} size={14} color={r.bossDefeated ? "#001018" : "#FFFFFF"} /><Text style={[styles.medalText, !r.bossDefeated && { color: "#FFFFFF" }]}>{r.bossDefeated ? `${boss.name} defeated` : `${boss.name} survived`}</Text></View>}
+          {mods.length > 0 && <View testID="medal-mods" style={[styles.medal, { backgroundColor: colors.gold }]}><Ionicons name="options" size={14} color="#001018" /><Text style={styles.medalText}>Modifiers ×{modMultiplier(mods).toFixed(2)}</Text></View>}
           {daily && <View testID="daily-reward-badge" style={[styles.medal, { backgroundColor: colors.gold }]}><Ionicons name="flame" size={14} color="#001018" /><Text style={styles.medalText}>DAILY · {daily.streak}D · +{daily.bonus}</Text></View>}
           {chest && <View testID="streak-chest-badge" style={[styles.medal, { backgroundColor: colors.purple }]}><Ionicons name="gift" size={14} color="#001018" /><Text style={styles.medalText}>WEEK {chest.week} CHEST · +{chest.reward}</Text></View>}
-        </View>
+        </Rise>
       </View>
 
+      {stage && <GlassCard testID="results-tour-card" tint={WORLDS[stage.world].color} style={styles.tour}>
+        <Ionicons name={r.stageCleared ? "planet" : "lock-closed"} size={30} color={WORLDS[stage.world].color} />
+        <View style={{ flex: 1 }}><Text style={styles.tourTitle}>{stage.name} {r.stageCleared ? "cleared" : "not cleared yet"}</Text><Text style={styles.starSub}>{r.stageCleared ? (r.stageReward ? `+${r.stageReward} Starlites and the next stage is open` : "Cleared again") : `Needs ${stage.goal} stars${stage.boss ? " and a boss win" : ""}. You got ${r.stars}.`}</Text></View>
+      </GlassCard>}
       <View testID="judgment-breakdown-card" style={styles.tiles}>
-        {tiles.map(([label, value, c]) => <View key={label} style={[styles.tile, { borderColor: alpha(c, 0.45) }]}><Text style={[styles.tileValue, { color: c, textShadowColor: c }]}>{value}</Text><Text style={styles.tileLabel}>{label}</Text></View>)}
+        {tiles.map(([label, value, c], i) => <Rise depth kind="pop" i={i + 4} key={label} style={[styles.tile, { borderColor: alpha(c, 0.45) }]}><Text style={[styles.tileValue, { color: c, textShadowColor: c }]}>{value}</Text><Text style={styles.tileLabel}>{label}</Text></Rise>)}
       </View>
 
       <GlassCard testID="results-xp-card" tint={colors.cyan}>
@@ -108,14 +120,15 @@ function ResultsBody({ daily, chest, showChest, onCollect }: { daily: { bonus: n
         <View style={styles.starLeft}><View style={styles.starIcon}><Ionicons name="sparkles" size={20} color="#001018" /></View><View><Text style={styles.starTitle}>STARLITES EARNED</Text><Text style={styles.starSub}>Spend them on note skins in the Shop</Text></View></View>
         <Text style={styles.starAmount}>+{r.starlitesEarned ?? 0}</Text>
       </GlassCard>
-      <NeonButton testID="results-replay-button" label="Play again" icon="refresh" onPress={() => router.replace("/game")} />
+      {stage && <NeonButton testID="results-tour-button" label="Back to World Tour" icon="planet" variant={r.stageCleared ? "primary" : "secondary"} onPress={() => router.replace("/tour")} />}
+      <NeonButton testID="results-replay-button" label={stage && !r.stageCleared ? "Try again" : "Play again"} icon="refresh" variant={stage && r.stageCleared ? "secondary" : "primary"} onPress={() => router.replace("/game")} />
       <View style={styles.btnRow}>
-        <Pressable testID="results-leaderboard-button" onPress={() => router.replace({ pathname: "/leaderboards", params: { focus: r.songId } })} style={styles.smallBtn}><Ionicons name="trophy" size={18} color={colors.gold} /><Text style={styles.smallBtnText}>RANKS</Text></Pressable>
-        <Pressable testID="results-edit-chart-button" onPress={() => router.replace("/editor")} style={styles.smallBtn}><Ionicons name="construct" size={18} color={colors.purple} /><Text style={styles.smallBtnText}>EDIT</Text></Pressable>
-        <Pressable testID="results-continue-button" onPress={() => router.replace("/")} style={styles.smallBtn}><Ionicons name="home" size={18} color={colors.cyan} /><Text style={styles.smallBtnText}>HOME</Text></Pressable>
+        <Pressable rise={6} testID="results-leaderboard-button" onPress={() => router.replace({ pathname: "/leaderboards", params: { focus: r.songId } })} style={styles.smallBtn}><Ionicons name="trophy" size={18} color={colors.gold} /><Text style={styles.smallBtnText}>RANKS</Text></Pressable>
+        <Pressable rise={7} testID="results-edit-chart-button" onPress={() => router.replace("/editor")} style={styles.smallBtn}><Ionicons name="construct" size={18} color={colors.purple} /><Text style={styles.smallBtnText}>EDIT</Text></Pressable>
+        <Pressable rise={8} testID="results-continue-button" onPress={() => router.replace("/")} style={styles.smallBtn}><Ionicons name="home" size={18} color={colors.cyan} /><Text style={styles.smallBtnText}>HOME</Text></Pressable>
       </View>
     </ScrollView></SafeAreaView>
-    {showChest && chest && <ChestReveal reward={chest.reward} week={chest.week} onCollect={onCollect} />}
+    <Presence visible={showChest && !!chest} kind="fade" style={StyleSheet.absoluteFill}>{chest && <ChestReveal reward={chest.reward} week={chest.week} onCollect={onCollect} />}</Presence>
   </View>;
 }
 
@@ -155,7 +168,7 @@ function ChestReveal({ reward, week, onCollect }: { reward: number; week: number
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "transparent" }, safe: { flex: 1, backgroundColor: "transparent" }, content: { padding: 18, gap: 14, paddingBottom: 36 },
   hero: { alignItems: "center", paddingTop: 4 },
-  songRow: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "stretch", padding: 10, borderRadius: 14, backgroundColor: "rgba(20,16,52,0.6)", borderWidth: 1, borderColor: colors.border },
+  songRow: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "stretch", padding: 10, borderRadius: 14, backgroundColor: "rgba(18,26,44,0.6)", borderWidth: 1, borderColor: colors.border },
   cover: { width: 52, height: 52, borderRadius: 10, overflow: "hidden", borderWidth: 1.5, backgroundColor: colors.panel },
   song: { color: colors.text, fontSize: 16, fontFamily: fonts.heavy }, diff: { color: colors.cyan, fontSize: 10, fontFamily: fonts.arcade, letterSpacing: 1.5, marginTop: 4 },
   gradeStage: { width: 220, height: 200, alignItems: "center", justifyContent: "center", marginTop: 8 },
@@ -168,13 +181,14 @@ const styles = StyleSheet.create({
   medals: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 14 },
   medal: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 8 }, medalText: { color: "#001018", fontSize: 11, fontFamily: fonts.arcadeBlack, letterSpacing: 0.8 },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tile: { width: "31.5%", flexGrow: 1, paddingVertical: 14, alignItems: "center", borderRadius: 12, borderWidth: 1, backgroundColor: "rgba(14,11,38,0.78)" },
+  tile: { width: "31.5%", flexGrow: 1, paddingVertical: 14, alignItems: "center", borderRadius: 12, borderWidth: 1, backgroundColor: "rgba(14,20,34,0.78)" },
   tileValue: { fontSize: 20, fontFamily: fonts.arcadeBlack, textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }, tileLabel: { color: colors.muted, fontSize: 8.5, fontFamily: fonts.arcade, letterSpacing: 1.2, marginTop: 5 },
   xpHead: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }, xpLevel: { color: colors.cyan, fontSize: 20, fontFamily: fonts.arcadeBlack, ...textGlow(colors.cyan, 10) }, xpGain: { marginLeft: "auto", color: colors.lime, fontSize: 14, fontFamily: fonts.arcadeBlack },
   lvUp: { paddingHorizontal: 10, height: 24, borderRadius: 6, justifyContent: "center", backgroundColor: colors.pink, ...neonGlow(colors.pink, 12, 0.8) }, lvUpText: { color: "#fff", fontSize: 10, fontFamily: fonts.arcadeBlack, letterSpacing: 1 },
   xpTrack: { height: 10, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" }, xpSub: { color: colors.muted, fontSize: 11, fontFamily: fonts.bold, marginTop: 8 },
   starCard: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, starLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }, starIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }, starTitle: { color: colors.text, fontSize: 11, fontFamily: fonts.arcadeBlack, letterSpacing: 1 }, starSub: { color: colors.muted, fontSize: 11, marginTop: 3, fontFamily: fonts.body }, starAmount: { fontSize: 24, fontFamily: fonts.arcadeBlack, color: colors.gold, ...textGlow(colors.gold, 12) },
-  btnRow: { flexDirection: "row", gap: 10 }, smallBtn: { flex: 1, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: "rgba(14,11,38,0.8)", borderWidth: 1, borderColor: colors.border }, smallBtnText: { color: colors.text, fontSize: 9, fontFamily: fonts.arcade, letterSpacing: 1.5 },
+  tour: { flexDirection: "row", alignItems: "center", gap: 14 }, tourTitle: { color: colors.text, fontSize: 16, fontFamily: fonts.heavy },
+  btnRow: { flexDirection: "row", gap: 10 }, smallBtn: { flex: 1, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: "rgba(14,20,34,0.8)", borderWidth: 1, borderColor: colors.border }, smallBtnText: { color: colors.text, fontSize: 9, fontFamily: fonts.arcade, letterSpacing: 1.5 },
   empty: { flex: 1, justifyContent: "center", padding: 24, gap: 20 }, title: { color: colors.text, fontSize: 24, fontFamily: fonts.arcadeBlack, textAlign: "center" },
   chestOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(4,3,16,0.92)", alignItems: "center", justifyContent: "center", gap: 14, zIndex: 100, padding: 28 },
   chestStage: { width: 240, height: 240, alignItems: "center", justifyContent: "center" },

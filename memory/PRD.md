@@ -103,3 +103,14 @@
 - SETTINGS DESKTOP: 2 columns (left: latency test, timing, play feel; right: desktop keys, performance, app, storage); settings frame 1120px. APP section (web): settings-offline-status row + install row.
 - EDITOR SHORTCUTS (web): Space play/pause, 1-6 tools, R record, ↑/↓ step beat or nudge selection, ←/→ lane, Ctrl+C/V/D/A/Z/Shift+Z/Y, M mirror, Del delete, +/- zoom, Esc clear, ? toggles cheat sheet. editor-shortcuts-button (desktop >=960) + editor-shortcuts-panel.
 - OFFLINE PLAY: public/sw.js v2 (prod only) caches shell/bundles/assets (cache-first + background refresh), network-first navigations with cached shell fallback, serves audio Range requests from cached full file (206). Cross-origin untouched. Imported songs (IndexedDB blobs) + bundled songs play offline; Treesh streamed songs still need internet.
+
+## VERSION 2.0 (Jan 2027) - Cosmic Concert
+- LOOK: ink-blue/ember/aqua/coral palette, Russo One display font (bundled locally in assets/fonts), CosmicStage.tsx (planet, beams, dancing crowd) behind the lobby and dimmed behind menus. Home = game lobby (app/index.tsx): spinning record, PLAY, event cards, bottom nav, More menu.
+- RENDERER: StageField.web.tsx (single canvas, one rAF loop, sprite atlas, pixel budget 2.1M / 0.9M lite, reads refs, no React state) and StageField.tsx (native Reanimated views). On web the 150ms loop does NOT mount notes.
+- OVERDRIVE: replaces auto Vocopulse. 4% per hit, player fires (overdrive-bar tap / Space), ~8s of x2 score. Esc pauses. App/tab hidden = auto pause.
+- LOADOUT (src/game/loadout.ts): power-ups (shield/boost/saver/charge), modifiers (hidden/mirror/hyper/sudden), bosses (hp = 65% of notes, every 3rd miss strikes for 12 health). Practice/tutorial/test charts ignore it. LoadoutPicker on /analysis.
+- WORLD TOUR (src/game/tour.ts, app/tour.tsx): 5 planets x 4 stages, star goals, one-time rewards, store vocotap_tour.
+- MOTION KIT: src/components/motion.tsx (Pressable with depth + press spring, Rise, Presence, PopModal, Shine, Pulse, CountUp). src/components/transition.tsx = curtain navigation; ALWAYS import `router` from there, not expo-router.
+- AUTO-CHART v3: beatAnalysis.ts (FFT spectral flux onsets, DP beat tracking, sustain + pitch glide), autoChart.ts (notes only on detected hits, strongest first, lanes by brightness, holds on ringing notes, waves on glides, no randomness), songAnalysis.ts (cache key vocotap_analysis_v3_). No fake fallback: unreadable audio shows an error. game.tsx syncToAudio locks the note clock to audio position. Warmup audio is now 26s and matches its chart.
+- Measured vs librosa on 3 catalogue songs: 70-99% of notes within 50ms of a detected onset (random placement 13-46%).
+- CATALOG: web uses treesh.app directly, then GET /api/catalog (backend cache 10 min). The old public CORS proxies were dead. No placeholder songs any more.

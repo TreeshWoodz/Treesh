@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router } from "@/src/components/transition";
 import { useCallback, useEffect, useRef } from "react";
 import { useAppState } from "./AppState";
 import { tutorialChart } from "./chartEngine";

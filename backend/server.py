@@ -1,4 +1,7 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi.responses import HTMLResponse
+import requests
+import time
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -39,6 +42,22 @@ class StatusCheckCreate(BaseModel):
 @api_router.get("/")
 async def root():
     return {"message": "Hello World"}
+
+# Browsers can't read treesh.app's song page from another address, so the web game asks us for it.
+CATALOG_URL = "https://treesh.app/content/songs"
+catalog_cache = {"html": "", "at": 0.0}
+
+@api_router.get("/catalog", response_class=HTMLResponse)
+def get_catalog():
+    if not catalog_cache["html"] or time.time() - catalog_cache["at"] > 600:
+        try:
+            res = requests.get(CATALOG_URL, timeout=15)
+            res.raise_for_status()
+            catalog_cache.update(html=res.text, at=time.time())
+        except requests.RequestException:
+            if not catalog_cache["html"]:
+                raise HTTPException(status_code=502, detail="Song catalog is unavailable right now")
+    return catalog_cache["html"]
 
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):

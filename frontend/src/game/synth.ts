@@ -6,8 +6,8 @@ function writeString(view: DataView, offset: number, value: string) {
 }
 
 function createWarmupWav() {
-  const rate = 8000;
-  const duration = 12.2;
+  const rate = 11025;
+  const duration = 26;
   const samples = Math.floor(rate * duration);
   const buffer = new ArrayBuffer(44 + samples * 2);
   const view = new DataView(buffer);
@@ -18,14 +18,22 @@ function createWarmupWav() {
   view.setUint16(32, 2, true); view.setUint16(34, 16, true);
   writeString(view, 36, "data"); view.setUint32(40, samples * 2, true);
   for (let i = 0; i < samples; i++) {
-    const time = i / rate;
-    const beat = Math.floor((time - 1.5) / 0.42);
-    const phase = (time - 1.5) % 0.42;
-    const pulse = beat >= 0 && beat < 24 && phase >= 0 && phase < 0.1 ? Math.exp(-phase * 34) : 0;
-    const bass = Math.sin(time * Math.PI * 2 * 110) * 0.12;
-    const lead = Math.sin(time * Math.PI * 2 * (220 + (Math.max(0, beat) % 4) * 55)) * pulse * 0.58;
-    const kick = Math.sin(phase * Math.PI * 2 * 70) * pulse * 0.5;
-    view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, bass + lead + kick)) * 32767, true);
+    // Same shape as the warmup chart: a kick on every beat and a melody that climbs with the lanes,
+    // ringing on the long notes and gliding on the waves.
+    const time = i / rate; const beat = Math.floor((time - 1.5) / 0.42);
+    let kick = 0, lead = 0, hat = 0;
+    if (beat >= 0 && beat < 56) {
+      const ph = time - 1.5 - beat * 0.42; kick = Math.sin(2 * Math.PI * (50 * ph + 3 * (1 - Math.exp(-ph * 30)))) * Math.exp(-ph * 14) * 0.5;
+      const half = ph % 0.21; hat = (((i * 7919) % 1000) / 500 - 1) * Math.exp(-half * 70) * 0.07;
+      for (let n = Math.max(0, beat - 2); n <= beat; n++) {
+        const d = time - 1.5 - n * 0.42, hold = n % 12 === 7 ? 0.82 : n % 12 === 11 ? 1.15 : 0.16; if (d > hold + 0.12) continue;
+        const base = [262, 330, 392, 523][n % 4]; const bend = n % 12 === 11 ? 60 * (1 - Math.cos((d / 1.15) * Math.PI * 2)) * 0.18 : 0;
+        const e = Math.min(1, d * 200) * (d > hold ? Math.max(0, 1 - (d - hold) / 0.12) : hold > 0.2 ? 0.9 : Math.exp(-d * 7));
+        lead += (Math.sin(2 * Math.PI * base * d + bend) + 0.3 * Math.sin(4 * Math.PI * base * d + bend * 2)) * e * 0.26;
+      }
+    }
+    const bass = Math.sin(time * Math.PI * 2 * 65.4) * 0.05;
+    view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, bass + lead + kick + hat)) * 32767, true);
   }
   return new Uint8Array(buffer);
 }
@@ -42,7 +50,7 @@ export async function ensureWarmupAudio() {
   if (Platform.OS === "web") return bytesToDataUri(bytes);
   const directory = new Directory(Paths.document, "vocotap-audio");
   directory.create({ idempotent: true, intermediates: true });
-  const file = new File(directory, "neon-warmup.wav");
+  const file = new File(directory, "voco-warmup-2.wav");
   if (!file.exists) file.write(bytes);
   return file.uri;
 }

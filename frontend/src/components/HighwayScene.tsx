@@ -18,7 +18,7 @@ function City({ w, h, hz }: { w: number; h: number; hz: number }) {
   }, [w, hz]);
   return <>
     <Defs>
-      <LinearGradient id="citySky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#07021A" /><Stop offset="0.65" stopColor="#3A0A5C" /><Stop offset="1" stopColor="#FF2D7A" /></LinearGradient>
+      <LinearGradient id="citySky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#07021A" /><Stop offset="0.65" stopColor="#3A0A5C" /><Stop offset="1" stopColor="#FF5A5F" /></LinearGradient>
       <RadialGradient id="moonGlow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FF9CD0" stopOpacity={0.45} /><Stop offset="1" stopColor="#FF9CD0" stopOpacity={0} /></RadialGradient>
     </Defs>
     <Rect x={0} y={0} width={w} height={hz} fill="url(#citySky)" />
@@ -26,9 +26,9 @@ function City({ w, h, hz }: { w: number; h: number; hz: number }) {
     <Circle cx={w * 0.78} cy={hz * 0.3} r={w * 0.075} fill="#FFE3F3" opacity={0.92} />
     {back.map(([x, bh, bw], i) => <Rect key={`b${i}`} x={x} y={hz - bh} width={bw} height={bh} fill="#240D4A" />)}
     {front.map(([x, bh, bw], i) => <Rect key={`f${i}`} x={x} y={hz - bh} width={bw} height={bh} fill="#0C0524" />)}
-    {windows.map(([x, y, c], i) => <Rect key={`w${i}`} x={x} y={y} width={3} height={4} fill={c ? "#00E5FF" : "#FFD600"} opacity={0.85} />)}
+    {windows.map(([x, y, c], i) => <Rect key={`w${i}`} x={x} y={y} width={3} height={4} fill={c ? "#45E6E0" : "#FFC24B"} opacity={0.85} />)}
     <Rect x={0} y={hz} width={w} height={h - hz} fill="#08031C" />
-    <Line x1={0} y1={hz} x2={w} y2={hz} stroke="#FF2D7A" strokeWidth={2} />
+    <Line x1={0} y1={hz} x2={w} y2={hz} stroke="#FF5A5F" strokeWidth={2} />
   </>;
 }
 
@@ -38,9 +38,9 @@ function Space({ w, h, hz }: { w: number; h: number; hz: number }) {
   return <>
     <Defs>
       <LinearGradient id="spaceBg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#02010A" /><Stop offset="1" stopColor="#0B0630" /></LinearGradient>
-      <RadialGradient id="neb1" cx="28%" cy="22%" r="45%"><Stop offset="0" stopColor="#B537FF" stopOpacity={0.45} /><Stop offset="1" stopColor="#B537FF" stopOpacity={0} /></RadialGradient>
-      <RadialGradient id="neb2" cx="78%" cy="55%" r="45%"><Stop offset="0" stopColor="#00E5FF" stopOpacity={0.22} /><Stop offset="1" stopColor="#00E5FF" stopOpacity={0} /></RadialGradient>
-      <LinearGradient id="planet" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#8B5CFF" /><Stop offset="1" stopColor="#FF2D7A" /></LinearGradient>
+      <RadialGradient id="neb1" cx="28%" cy="22%" r="45%"><Stop offset="0" stopColor="#7C9BFF" stopOpacity={0.45} /><Stop offset="1" stopColor="#7C9BFF" stopOpacity={0} /></RadialGradient>
+      <RadialGradient id="neb2" cx="78%" cy="55%" r="45%"><Stop offset="0" stopColor="#45E6E0" stopOpacity={0.22} /><Stop offset="1" stopColor="#45E6E0" stopOpacity={0} /></RadialGradient>
+      <LinearGradient id="planet" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#6F8CFF" /><Stop offset="1" stopColor="#FF5A5F" /></LinearGradient>
     </Defs>
     <Rect x={0} y={0} width={w} height={h} fill="url(#spaceBg)" />
     <Rect x={0} y={0} width={w} height={h} fill="url(#neb1)" />
@@ -58,7 +58,7 @@ function Sunset({ w, h, hz }: { w: number; h: number; hz: number }) {
   return <>
     <Defs>
       <LinearGradient id="sunSky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#12022E" /><Stop offset="0.6" stopColor="#6E1466" /><Stop offset="1" stopColor="#FF6A00" /></LinearGradient>
-      <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFE600" /><Stop offset="1" stopColor="#FF2D7A" /></LinearGradient>
+      <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFE600" /><Stop offset="1" stopColor="#FF5A5F" /></LinearGradient>
       <LinearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#2A0540" /><Stop offset="1" stopColor="#07021A" /></LinearGradient>
     </Defs>
     <Rect x={0} y={0} width={w} height={hz} fill="url(#sunSky)" />
@@ -67,8 +67,8 @@ function Sunset({ w, h, hz }: { w: number; h: number; hz: number }) {
     <Polygon points={`0,${hz} ${w * 0.12},${hz - hz * 0.2} ${w * 0.22},${hz - hz * 0.1} ${w * 0.34},${hz - hz * 0.26} ${w * 0.46},${hz}`} fill="#2A0845" />
     <Polygon points={`${w * 0.55},${hz} ${w * 0.68},${hz - hz * 0.22} ${w * 0.78},${hz - hz * 0.12} ${w * 0.9},${hz - hz * 0.3} ${w},${hz - hz * 0.16} ${w},${hz}`} fill="#2A0845" />
     <Rect x={0} y={hz} width={w} height={h - hz} fill="url(#ground)" />
-    {[0.06, 0.16, 0.32, 0.55, 0.85].map((p, i) => <Line key={`g${i}`} x1={0} y1={hz + (h - hz) * p} x2={w} y2={hz + (h - hz) * p} stroke="#FF2D7A" strokeOpacity={0.35} strokeWidth={1} />)}
-    <Line x1={0} y1={hz} x2={w} y2={hz} stroke="#FFD600" strokeWidth={1.5} />
+    {[0.06, 0.16, 0.32, 0.55, 0.85].map((p, i) => <Line key={`g${i}`} x1={0} y1={hz + (h - hz) * p} x2={w} y2={hz + (h - hz) * p} stroke="#FF5A5F" strokeOpacity={0.35} strokeWidth={1} />)}
+    <Line x1={0} y1={hz} x2={w} y2={hz} stroke="#FFC24B" strokeWidth={1.5} />
   </>;
 }
 

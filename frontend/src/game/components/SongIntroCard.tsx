@@ -10,11 +10,11 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 type Props = {
   song: Song; difficulty: Difficulty; bpm?: number; notes: number; duration: number;
-  countdown: number; nickname: string; avatar: any; mode?: "tutorial" | "practice" | "test";
+  countdown: number; nickname: string; avatar: any; tags: string[]; mode?: "tutorial" | "practice" | "test";
 };
 
 // Pre-song intro: cover art, title, difficulty + chart stats, then the 3-2-1 countdown.
-export function SongIntroCard({ song, difficulty, bpm, notes, duration, countdown, nickname, avatar, mode }: Props) {
+export function SongIntroCard({ song, difficulty, bpm, notes, duration, countdown, nickname, avatar, mode, tags }: Props) {
   const enter = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -56,6 +56,7 @@ export function SongIntroCard({ song, difficulty, bpm, notes, duration, countdow
         <View style={styles.stats}>
           {stats.map(s => <View key={s.label} style={styles.stat}><Ionicons name={s.icon} size={12} color={colors.muted} /><Text selectable={false} style={styles.statText}>{s.label}</Text></View>)}
         </View>
+        {tags.length > 0 && <View testID="song-intro-tags" style={styles.stats}>{tags.map(t => <View key={t} style={[styles.stat, { borderColor: colors.gold }]}><Text selectable={false} style={[styles.statText, { color: colors.gold }]}>{t}</Text></View>)}</View>}
       </Animated.View>
 
       <View style={styles.ready}>
@@ -69,8 +70,8 @@ export function SongIntroCard({ song, difficulty, bpm, notes, duration, countdow
 
 const COVER = 176;
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(6,5,26,0.78)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 18 },
-  card: { width: "100%", maxWidth: 360, alignItems: "center", paddingTop: 28, paddingBottom: 22, paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, backgroundColor: "rgba(14,11,38,0.88)" },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(6,9,18,0.78)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 18 },
+  card: { width: "100%", maxWidth: 360, alignItems: "center", paddingTop: 28, paddingBottom: 22, paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, backgroundColor: "rgba(14,20,34,0.88)" },
   modeTag: { position: "absolute", top: 12, right: 12, paddingHorizontal: 10, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: alpha(colors.lime, 0.14), borderWidth: 1, borderColor: colors.lime },
   modeText: { color: colors.lime, fontSize: 9, letterSpacing: 2, fontFamily: fonts.arcadeBlack },
   coverWrap: { width: COVER + 36, height: COVER + 36, alignItems: "center", justifyContent: "center", marginBottom: 18 },

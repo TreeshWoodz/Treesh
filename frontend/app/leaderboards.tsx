@@ -1,12 +1,13 @@
+import { Pressable, Rise, Presence } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
+import { router } from "@/src/components/transition";
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenHeader, SongCover } from "@/src/components/ui";
 import { useAppState } from "@/src/game/AppState";
-import { colors, fonts, rgba } from "@/src/game/theme";
+import { colors, fonts } from "@/src/game/theme";
 import { Difficulty, ScoreResult, Song } from "@/src/game/types";
 
 const DIFFS: Difficulty[] = ["Easy", "Normal", "Hard", "Expert", "Custom"];
@@ -31,7 +32,6 @@ export default function LeaderboardsScreen() {
   }, [scores]);
 
   return <View style={styles.root}>
-    {useWindowDimensions().width < 960 && <LinearGradient colors={[rgba(0.28), "#0B0912", "#08080A"]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />}
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <ScreenHeader title="Leaderboards" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -41,8 +41,8 @@ export default function LeaderboardsScreen() {
           const song = songLookup[b.songId];
           const isOpen = open === b.songId;
           const perDiff = DIFFS.map(d => { const runs = b.runs.filter(r => r.difficulty === d); if (!runs.length) return null; return { d, best: runs[0], plays: runs.length }; }).filter(Boolean) as { d: Difficulty; best: ScoreResult; plays: number }[];
-          return <View key={b.songId} style={styles.card}>
-            <Pressable testID={`leaderboard-song-${idx}`} onPress={() => setOpen(isOpen ? null : b.songId)} style={styles.cardHead}>
+          return <Rise depth i={idx} key={b.songId} style={styles.card}>
+            <Pressable flat testID={`leaderboard-song-${idx}`} onPress={() => setOpen(isOpen ? null : b.songId)} style={styles.cardHead}>
               <Text style={styles.rank}>{idx + 1}</Text>
               <View style={styles.cover}><SongCover coverArt={song?.coverArt ?? b.best.coverArt} accent={song?.accent || b.best.accent || "#8E7CFF"} seed={b.songId} label={b.title} iconSize={20} style={{ width: "100%", height: "100%" }} /></View>
               <View style={{ flex: 1 }}>
@@ -51,7 +51,7 @@ export default function LeaderboardsScreen() {
               </View>
               <View style={styles.bestBox}><Text style={styles.bestScore}>{b.best.score.toLocaleString()}</Text><Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} /></View>
             </Pressable>
-            {isOpen && <View style={styles.detail}>
+            <Presence visible={isOpen} kind="rise" style={styles.detail}>
               {perDiff.map(pd => <View key={pd.d} testID={`leaderboard-diff-${pd.d.toLowerCase()}`} style={styles.diffRow}>
                 <View style={styles.diffTag}><Text style={styles.diffTagText}>{pd.d.toUpperCase()}</Text></View>
                 <StarRow n={pd.best.stars} size={12} />
@@ -60,8 +60,8 @@ export default function LeaderboardsScreen() {
                 <Text style={styles.diffScore}>{pd.best.score.toLocaleString()}</Text>
               </View>)}
               <Pressable testID={`leaderboard-replay-${idx}`} onPress={() => router.replace("/library")} style={styles.replayRow}><Ionicons name="refresh" size={14} color={colors.cyan} /><Text style={styles.replayText}>Play again from the library</Text></Pressable>
-            </View>}
-          </View>;
+            </Presence>
+          </Rise>;
         })}
         <View style={{ height: 20 }} />
       </ScrollView>
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "transparent" }, safe: { flex: 1, backgroundColor: "transparent" }, content: { padding: 16, gap: 12 },
   intro: { color: colors.muted, fontSize: 13, lineHeight: 19, fontFamily: fonts.body, marginBottom: 2 },
   empty: { paddingVertical: 70, alignItems: "center", gap: 10 }, emptyTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display }, emptyCopy: { color: colors.muted, fontFamily: fonts.body, textAlign: "center" }, playCta: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 10, paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: colors.lime }, playCtaText: { color: colors.bg, fontFamily: fonts.heavy, fontSize: 14 },
-  card: { borderRadius: 14, backgroundColor: "rgba(14,11,38,0.82)", borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  card: { borderRadius: 14, backgroundColor: "rgba(14,20,34,0.82)", borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, rank: { color: colors.gold, fontSize: 18, fontFamily: fonts.display, width: 22, textAlign: "center" },
   cover: { width: 52, height: 52, borderRadius: 13, overflow: "hidden", backgroundColor: colors.bg }, title: { color: colors.text, fontSize: 16, fontFamily: fonts.heavy }, headMeta: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 }, plays: { color: colors.muted, fontSize: 11, fontFamily: fonts.body },
   bestBox: { alignItems: "flex-end", gap: 2 }, bestScore: { color: colors.text, fontSize: 14, fontFamily: fonts.arcadeBlack },

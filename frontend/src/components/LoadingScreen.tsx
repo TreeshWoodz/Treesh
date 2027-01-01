@@ -66,7 +66,7 @@ export function LoadingScreen({ onFinish }: { onFinish: () => void }) {
         <Animated.View style={[styles.barBlock, { opacity: intro }]}>
           <View style={[styles.track, { width: barW }]}>
             <Animated.View style={[styles.fill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ["6%", "100%"] }) }]}>
-              <LinearGradient colors={["#FF2D7A", "#B537FF", "#00E5FF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+              <LinearGradient colors={["#FF5A5F", "#7C9BFF", "#45E6E0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
             </Animated.View>
             <Animated.View pointerEvents="none" style={[styles.shimmer, { transform: [{ translateX: shimmer.interpolate({ inputRange: [0, 1], outputRange: [-40, barW + 40] }) }, { rotate: "20deg" }] }]} />
           </View>
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", zIndex: 999 },
   center: { alignItems: "center", gap: 40, paddingHorizontal: 24, marginTop: -20 },
   barBlock: { alignItems: "center", gap: 16 },
-  track: { height: 6, borderWidth: 1, borderColor: "rgba(0,229,255,0.4)", borderRadius: 3, backgroundColor: "rgba(255,255,255,0.09)", overflow: "hidden" },
+  track: { height: 6, borderWidth: 1, borderColor: "rgba(69,230,224,0.4)", borderRadius: 3, backgroundColor: "rgba(255,255,255,0.09)", overflow: "hidden" },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, overflow: "hidden" },
   shimmer: { position: "absolute", top: -8, width: 20, height: 22, backgroundColor: "rgba(255,255,255,0.55)", borderRadius: 6 },
   caption: { color: colors.cyan, fontSize: 11, letterSpacing: 5, fontFamily: fonts.arcade, ...textGlow(colors.cyan, 10) },

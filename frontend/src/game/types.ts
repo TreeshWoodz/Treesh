@@ -62,6 +62,13 @@ export type ScoreResult = {
   levelReward?: number;
   crownBonus?: number;
   crownNew?: "gold" | "diamond";
+  failed?: boolean;
+  mods?: string[];
+  bossId?: string;
+  bossDefeated?: boolean;
+  stageId?: string;
+  stageCleared?: boolean;
+  stageReward?: number;
 };
 
 export type GameSettings = {

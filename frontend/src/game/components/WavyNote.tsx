@@ -70,7 +70,7 @@ const WavyBead = React.memo(function WavyBead({ bead, clock, lookahead, geo, col
     if (o < 0) o = 0; if (o > 1) o = 1;
     return { opacity: o, transform: [{ translateX: x }, { translateY: y }, { scale: persp }] };
   });
-  return <Reanimated.View pointerEvents="none" style={[{ position: "absolute", left: -size / 2, top: -size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: selected ? 4 : 2.5, borderColor: selected ? "#FFD600" : "#FFFFFF", shadowColor: color, shadowOpacity: 0.9, shadowRadius: 8, elevation: 6 }, aStyle]}>
+  return <Reanimated.View pointerEvents="none" style={[{ position: "absolute", left: -size / 2, top: -size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: selected ? 4 : 2.5, borderColor: selected ? "#FFC24B" : "#FFFFFF", shadowColor: color, shadowOpacity: 0.9, shadowRadius: 8, elevation: 6 }, aStyle]}>
     <View style={{ position: "absolute", top: size * 0.16, left: size * 0.24, right: size * 0.24, height: size * 0.34, borderRadius: size / 2, backgroundColor: "rgba(255,255,255,0.5)" }} />
   </Reanimated.View>;
 });
@@ -78,7 +78,7 @@ const WavyNote = React.memo(function WavyNote({ note, clock, lookahead, geo, sel
   const color = laneColors[note.lane];
   const beads = useMemo(() => sampleBeads(note, lite ? 16 : 48), [note, lite]);
   const thick = geo.laneW * 0.36;
-  const edge = useMemo(() => mixHex(color, "#06051A", 0.45), [color]);
+  const edge = useMemo(() => mixHex(color, "#060912", 0.45), [color]);
   // Three opaque layers (dark rim → lane colour → white-hot core) so joints never stack into lumps.
   return <>
     {!lite && beads.slice(0, -1).map((b, i) => <WavySegment key={`g${i}`} a={b} b={beads[i + 1]} clock={clock} lookahead={lookahead} geo={geo} color={edge} thick={thick * 1.55} />)}

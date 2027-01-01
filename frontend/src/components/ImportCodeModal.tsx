@@ -1,7 +1,8 @@
+import { Pressable, PopModal } from "@/src/components/motion";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, fonts } from "@/src/game/theme";
 
 // Paste-a-code importer for shared charts (offline). Calls onImport with the raw code.
@@ -17,9 +18,9 @@ export function ImportCodeModal({ visible, onClose, onImport }: { visible: boole
     if (ok) { setCode(""); onClose(); } else setError("That code isn't a valid Vocotap chart.");
   };
   const close = () => { setCode(""); setError(null); onClose(); };
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-    <Pressable style={styles.bg} onPress={close}>
-      <Pressable style={styles.card} onPress={() => {}}>
+  return <PopModal visible={visible} onRequestClose={close}>
+    <Pressable still style={styles.bg} onPress={close}>
+      <Pressable still style={styles.card} onPress={() => {}}>
         <View style={styles.iconWrap}><Ionicons name="download" size={24} color={colors.cyan} /></View>
         <Text style={styles.title}>Import from code</Text>
         <Text style={styles.sub}>Paste a Vocotap chart code a friend shared with you.</Text>
@@ -30,11 +31,11 @@ export function ImportCodeModal({ visible, onClose, onImport }: { visible: boole
         <Pressable testID="import-code-close" onPress={close} style={styles.cancel}><Text style={styles.cancelText}>Cancel</Text></Pressable>
       </Pressable>
     </Pressable>
-  </Modal>;
+  </PopModal>;
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: "rgba(0,0,0,0.78)", alignItems: "center", justifyContent: "center", padding: 22 },
+  bg: { flex: 1, alignItems: "center", justifyContent: "center", padding: 22 },
   card: { width: "100%", maxWidth: 400, borderRadius: 24, padding: 22, gap: 12, backgroundColor: "#101418", borderWidth: 1, borderColor: "rgba(13,230,210,0.35)" },
   iconWrap: { alignSelf: "center", width: 56, height: 56, borderRadius: 18, backgroundColor: "rgba(13,230,210,0.12)", borderWidth: 1, borderColor: "rgba(13,230,210,0.35)", alignItems: "center", justifyContent: "center" },
   title: { color: colors.text, fontSize: 21, fontFamily: fonts.display, textAlign: "center" },

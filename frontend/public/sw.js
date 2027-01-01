@@ -3,7 +3,7 @@
 //   so the installed app opens and plays saved songs with no internet connection.
 // - Audio range requests are answered from the cached file (206 partial content) once it's cached.
 // - Cross-origin requests (online catalog / streams) are never touched.
-const VERSION = "vocotap-v2";
+const VERSION = "vocotap-v3";
 const SHELL = ["./", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
