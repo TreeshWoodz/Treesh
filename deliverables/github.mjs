@@ -360,6 +360,13 @@ export async function linkReport({ always = false } = {}){
     const head = problems.length ? `${problems.length} link${problems.length === 1 ? '' : 's'} on Treesh need${problems.length === 1 ? 's' : ''} a look${fresh ? ` (${fresh} new this week)` : ''}` : `All ${checked} Treesh links answered fine`;
     const lines = problems.slice(0, 60).map(p => [`${p.what}${p.fresh ? ' · NEW' : ''}`, `${p.name}${p.by ? ` — ${p.by}` : ''}: ${p.why}`]);
     if (problems.length > 60) lines.push(['More', `${problems.length - 60} more. Run “Check links” in M.A.D.`]);
+    if (problems.length){
+      const has = re => problems.some(p => re.test(p.status));
+      lines.push(['How to fix', 'Open M.A.D., find the song or Icon by name and tap edit.']);
+      if (has(/^missing$/)) lines.push(['No link', 'Upload the file, or paste its link, then save.']);
+      if (has(/^bad:(type|net|4\d\d)$/)) lines.push(['Broken', 'The file was moved, deleted or made private. Upload it again and save.']);
+      if (has(/^slow$|^bad:5\d\d$/)) lines.push(['Slow or host error', 'Open the link yourself. If it works now, do nothing. If it fails again next week, upload the file somewhere else.']);
+    }
     if (skipped) lines.push(['Not checked', `${skipped} links (ran out of time)`]);
     emailed = await sendAlert('link-check', head, head, lines);
   }
@@ -634,7 +641,7 @@ async function moderationLogin(req, context){
   const r = await supaAuth('/token?grant_type=password', { email: String(b.email || '').trim().toLowerCase(), password: String(b.password || '') });
   return r.ok && r.data.access_token ? json(200, { ok: true }, { 'Set-Cookie': staffCookie(r.data.access_token, r.data.expires_in || 3600) }) : json(400, { message: 'That email and password don’t match.', code: 'login' });
 }
-async function guarded(fn){ try { return await fn(); } catch (e){ return e instanceof AppError ? json(e.status, { message: e.message, code: e.code, field: e.field }) : json(500, { message: 'Something went wrong saving that. Try again.', code: 'storage' }); } }
+async function guarded(fn){ try { return await fn(); } catch (e){ if (!(e instanceof AppError)) console.error('M.A.D. storage error:', e); return e instanceof AppError ? json(e.status, { message: e.message, code: e.code, field: e.field }) : json(500, { message: 'Something went wrong saving that. Try again.', code: 'storage' }); } }
 
 async function activity(sess){
   const log = await readKey('activity', []), list = Array.isArray(log) ? log : [];

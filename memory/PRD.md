@@ -207,3 +207,8 @@ Make the Treesh song coder tool (live at https://treesh.app/tools/songcoder) way
 - treeshAuto: a live treesh.app sign-in signs in to M.A.D. on load, unless the user signed out of M.A.D. (localStorage mad_out) or #team is open.
 - Removed (revoked) Icons no longer regain access through the verified flag; they need a new approval.
 - Applicant main screen shows one Apply button; the artist/model choices are on the next screen (gate.view 'pick').
+
+## 2027-01-01: v7.3 error guidance, v7.4 no sideways scrolling
+- fixSteps(msg) + FIXES table in songcoder.html: admins get "How to fix" steps on toasts, status lines, publish errors, moderation and Home (catalog load error). Non-admins never see them. Add a FIXES row for every new admin-facing error. Weekly link email has fix lines too.
+- Rule: no horizontally scrolling rows anywhere; rows wrap or are grids. Check with memory/v7/overflow.py.
+- Sign-in headline: "Your talent on Treesh."
