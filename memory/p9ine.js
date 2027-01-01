@@ -1,5 +1,5 @@
 /* ---------- P9ine: edit content where it is shown. Icons edit their own page, songs and lyrics (always sent to an admin first); admins edit everything and publish. Saving goes through chunks/mad.js and the M.A.D. server, which enforces both rules ---------- */
-const INE_ON=new Map(); const ineAdmin=()=>stRole()==='admin';
+const INE_ON=new Map(); const ineAdmin=()=>madAdm();
 const INE_POS=[['center center','Center'],['center top','Top'],['center 25%','A little higher'],['center 75%','A little lower'],['center bottom','Bottom']];
 const INE_F={
  song:{ hero:[['cover','Cover','img',{out:[1400,1400]}],['title','Title'],['artist','Main artist'],['featuring','Featured artists','text',{ph:'Separate names with commas'}],['genre','Genre','text',{sug:'genres'}],['mood','Mood','text',{sug:'moods'}],['date','Date made'],['mp3','Audio','audio'],['video','YouTube link'],['explicit','Explicit','check'],['exclusive','Exclusive','check',{adm:1}],['treeshchoice','Treesh\u2019s Pick','check',{adm:1}]],

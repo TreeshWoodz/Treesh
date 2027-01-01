@@ -45,14 +45,14 @@ function umConfirmDelete(id){ const s=USER_SONGS.find(x=>x.id===id); if(!s) retu
     const p=t.closest('.pm-panel,#profile-panel'); if(!p) return; const head=!!t.closest(HEAD);
     if(!head&&t.closest('input,textarea,select,[contenteditable="true"],canvas,.st-frame,[data-no-swipe]')) return;
     if(p.classList.contains('st-modal')&&!p.classList.contains('te-sheet')&&!head) return;
-    const sc=head?null:scrollerOf(t,p.parentElement); if(sc&&sc.scrollTop>0) return;
-    S={p,sc,x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:performance.now(),dy:0,on:false,dead:false}; },{passive:true,capture:true});
+    const sc=head?null:scrollerOf(t,p.parentElement); if(sc||!head&&p.querySelector('input,textarea,select,[contenteditable="true"]')) return;
+    S={p,sc,head,last:[],x0:e.touches[0].clientX,y0:e.touches[0].clientY,t0:performance.now(),dy:0,on:false,dead:false}; },{passive:true,capture:true});
   document.addEventListener('touchmove',e=>{ if(!S||S.dead) return; const tc=e.touches[0]; const dx=tc.clientX-S.x0, dy=tc.clientY-S.y0;
-    if(!S.on){ if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){ S.dead=true; return; } if(dy<-6){ S.dead=true; return; } if(dy<8) return; if(S.sc&&S.sc.scrollTop>0){ S.dead=true; return; }
+    if(!S.on){ if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){ S.dead=true; return; } if(dy<-6){ S.dead=true; return; } if(dy<(S.head?14:28)) return; if(S.sc&&S.sc.scrollTop>0){ S.dead=true; return; }
       S.on=true; S.y0=tc.clientY; S.t0=performance.now(); S.p.classList.add('pm-dragging'); S.p.style.transition='none'; S.p.style.animation='none'; S.bd=sheetBackdrop(S.p); }
-    if(e.cancelable) e.preventDefault(); const d=Math.max(0,tc.clientY-S.y0); S.dy=d; S.p.style.transform='translate3d(0,'+d+'px,0)'; if(S.bd) S.bd.style.opacity=String(Math.max(.2,1-d/650)); },{passive:false,capture:true});
-  const end=()=>{ const s=S; S=null; if(!s||!s.on) return; const p=s.p; p.classList.remove('pm-dragging'); const v=s.dy/Math.max(1,performance.now()-s.t0);
-    if(s.dy>110||(v>.5&&s.dy>40)){ p.style.transition='transform .22s cubic-bezier(.4,0,1,1)'; p.style.transform='translate3d(0,110%,0)'; if(s.bd){ s.bd.style.transition='opacity .22s ease'; s.bd.style.opacity='0'; } setTimeout(()=>sheetClose(p),190); }
+    if(e.cancelable) e.preventDefault(); const d=Math.max(0,tc.clientY-S.y0); S.dy=d; S.last.push([performance.now(),d]); if(S.last.length>6) S.last.shift(); S.p.style.transform='translate3d(0,'+d+'px,0)'; if(S.bd) S.bd.style.opacity=String(Math.max(.2,1-d/650)); },{passive:false,capture:true});
+  const end=()=>{ const s=S; S=null; if(!s||!s.on) return; const p=s.p; p.classList.remove('pm-dragging'); const a=s.last[0]||[0,0], z=s.last[s.last.length-1]||a, v=(z[1]-a[1])/Math.max(16,z[0]-a[0]);
+    if(s.dy>Math.min(260,p.offsetHeight*.4)||(v>1.1&&s.dy>90)){ p.style.transition='transform .22s cubic-bezier(.4,0,1,1)'; p.style.transform='translate3d(0,110%,0)'; if(s.bd){ s.bd.style.transition='opacity .22s ease'; s.bd.style.opacity='0'; } setTimeout(()=>sheetClose(p),190); }
     else { p.style.transition='transform .4s cubic-bezier(.34,1.4,.64,1)'; p.style.transform=''; if(s.bd){ s.bd.style.transition='opacity .3s ease'; s.bd.style.opacity=''; } setTimeout(()=>{ p.style.transition=''; p.style.animation=''; if(s.bd) s.bd.style.transition=''; },420); } };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
 })();

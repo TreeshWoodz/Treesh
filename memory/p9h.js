@@ -106,7 +106,7 @@ async function umQSave(){ umQSync(); if(!_umQ.length) return; const miss=_umQ.fi
   const btn=document.querySelector('[data-act="um-q-save"]'); if(btn){ btn.disabled=true; btn.innerHTML='<i data-lucide="loader-circle" class="sba-spin"></i>Saving\u2026'; icons(); }
   umPvStop(); let n=0;
   try{ for(const it of _umQ.slice()){ const d=it.dur||(it.file?await probeAudioDuration(it.file).catch(()=>0):0); const id='u-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)+'-'+n;
-      const meta={title:it.title.trim(),artist:String(it.artist||'').trim()||'You',album:'',genre:it.genre||'',featuring:'',writtenBy:'',producer:'',mixer:'',label:'',mood:'',videographer:'',creationDate:'',desc:'',explicit:false};
+      const meta={title:it.title.trim(),artist:String(it.artist||'').trim()||'You',album:String(it.album||'').trim(),genre:it.genre||'',featuring:'',writtenBy:'',producer:'',mixer:'',label:'',mood:'',videographer:'',creationDate:'',desc:'',explicit:false};
       await idbPut({id,meta,audioBlob:it.file||null,audioLink:it.url||'',audioType:it.file?(it.file.type||''):'',coverBlob:it.cover||null,coverLink:it.cover?'':(it.coverLink||''),coverType:it.cover?(it.cover.type||'image/jpeg'):'',duration:d||0,addedAt:Date.now()+n});
       n++; if(/^blob:/.test(it.coverUrl||'')){ try{ URL.revokeObjectURL(it.coverUrl); }catch(e){} } _umQ=_umQ.filter(x=>x!==it); }
     await loadUserSongs(); umUpRender(); toast(n+' song'+(n!==1?'s':'')+' added','Saved on this device');

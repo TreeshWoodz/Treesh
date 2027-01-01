@@ -1,8 +1,8 @@
 /* ---------- P9zzr: M.A.D. for verified Icons, edit buttons, Play the vibe ---------- */
 function madIconId(){ const m=stMe(); return m&&m.verified&&m.verified_icon?String(m.verified_icon):''; }
-function madCan(){ return stRole()==='admin'||!!madIconId(); }
-function madCanArtist(id){ return !!id&&(stRole()==='admin'||madIconId()===String(id)); }
-function madCanSong(s){ if(!s||s._user) return false; if(stRole()==='admin') return true; const me=madIconId(); return !!me&&(s.artistIds||[]).some(x=>String(x)===me); }
+function madCan(){ return madAdm()||!!madIconId(); }
+function madCanArtist(id){ return !!id&&(madAdm()||madIconId()===String(id)); }
+function madCanSong(s){ if(!s||s._user) return false; if(madAdm()) return true; const me=madIconId(); return !!me&&(s.artistIds||[]).some(x=>String(x)===me); }
 function madEditBtn(act,id,tid,cls,label){ return `<button type="button" data-act="${act}" data-id="${esc(id)}" data-testid="${tid}" title="Edit" class="${cls} mad-edit press"><i data-lucide="pencil"></i>${label||'Edit'}</button>`; }
 
 /* settings: a verified Icon gets their own M.A.D. card */
@@ -15,7 +15,7 @@ const _vad9zzr=viewArtistDetail; viewArtistDetail=function(){ const h=_vad9zzr.a
 const _sgh9zzr=sgpHero; sgpHero=function(s){ const h=_sgh9zzr.apply(this,arguments); if(!madCanSong(s)) return h;
   return h.replace(`<button type="button" data-act="sgp-share" data-id="${s.id}"`,madEditBtn('mad-edit-song',s.id,'song-page-edit','ar-btn')+`<button type="button" data-act="sgp-share" data-id="${s.id}"`); };
 const _osm9zzr=openSongMenu; openSongMenu=function(id){ const r=_osm9zzr.apply(this,arguments); const s=SONG_BY_ID[id], l=document.querySelector('#modal .pm-list');
-  if(l&&madCanSong(s)&&!l.querySelector('[data-act="mad-edit-song"]')){ const after=l.querySelector('[data-act="song-open"]'); const html=pmItem({act:'mad-edit-song',ic:'pencil',label:'Edit song',desc:stRole()==='admin'?'Right on its page':'Right on its page. Admins approve it first',attrs:`data-id="${id}"`,tid:'song-menu-edit-mad',chev:true});
+  if(l&&madCanSong(s)&&!l.querySelector('[data-act="mad-edit-song"]')){ const after=l.querySelector('[data-act="song-open"]'); const html=pmItem({act:'mad-edit-song',ic:'pencil',label:'Edit song',desc:madAdm()?'Right on its page':'Right on its page. Admins approve it first',attrs:`data-id="${id}"`,tid:'song-menu-edit-mad',chev:true});
     if(after) after.insertAdjacentHTML('afterend',html); else l.insertAdjacentHTML('afterbegin',html); icons(); } return r; };
 const _sxR9zzr=sxRender; sxRender=function(){ const r=_sxR9zzr.apply(this,arguments); try{ const d=_sxV&&_sxV.d, top=document.querySelector('#sx-root .sx-top-r');
     if(top&&d&&d.mod&&d.relation!=='self'&&!top.querySelector('[data-act="mod-edit"]')){ const g=top.querySelector('[data-act="mod-open"]'); const b=`<button type="button" data-act="mod-edit" aria-label="Edit profile" title="Edit profile" data-testid="user-profile-edit" class="sx-x press is-mod"><i data-lucide="pencil"></i></button>`; if(g) g.insertAdjacentHTML('beforebegin',b); else top.insertAdjacentHTML('afterbegin',b); icons(); } }catch(e){} return r; };
