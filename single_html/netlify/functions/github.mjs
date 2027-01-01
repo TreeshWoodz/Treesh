@@ -628,6 +628,29 @@ async function moderationLogin(req, context){
   const r = await supaAuth('/token?grant_type=password', { email: String(b.email || '').trim().toLowerCase(), password: String(b.password || '') });
   return r.ok && r.data.access_token ? json(200, { ok: true }, { 'Set-Cookie': staffCookie(r.data.access_token, r.data.expires_in || 3600) }) : json(400, { message: 'That email and password don’t match.', code: 'login' });
 }
+/* ---------- index.html editor: admins only. Reads index-changed.html (or index.html the first time) and only ever writes index-changed.html ---------- */
+const IX_OUT = 'index-changed.html', IX_PART = 1500000;
+async function indexEdit(req, method, url, token){
+  const H = a => ({ Authorization: `Bearer ${token}`, Accept: a, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'treesh-mad' }), base = `https://api.github.com/repos/${REPO}`;
+  const list = async () => { const r = await fetch(`${base}/contents/?ref=main`, { headers: H('application/vnd.github+json'), cache: 'no-store' }); if (!r.ok) throw new AppError(502, 'GitHub didn’t answer. Try again in a moment.', 'github'); const L = await r.json(), f = n => L.find(x => x.name === n && x.type === 'file'); return { out: f(IX_OUT), src: f(IX_OUT) || f('index.html') }; };
+  const read = async sha => { const r = await fetch(`${base}/git/blobs/${sha}`, { headers: H('application/vnd.github.raw+json') }); if (!r.ok) throw new AppError(502, 'Couldn’t read the file from GitHub. Try again.', 'github'); return r.text(); };
+  if (method === 'GET'){
+    const { src } = await list(); if (!src) throw new AppError(404, 'index.html isn’t on main.', 'missing');
+    const want = url.searchParams.get('sha'); if (want && want !== src.sha) throw new AppError(409, 'The file changed on GitHub while it was loading. Open the editor again.', 'changed');
+    const t = await read(src.sha), n = Math.max(0, parseInt(url.searchParams.get('part'), 10) || 0);
+    return json(200, { file: src.name, sha: src.sha, parts: Math.ceil(t.length / IX_PART), text: t.slice(n * IX_PART, (n + 1) * IX_PART) });
+  }
+  if (method !== 'POST') return json(405, { message: 'Method not allowed.' });
+  let b = {}; try { b = await req.json(); } catch {}
+  if (!Array.isArray(b.edits) || !b.edits.length || b.edits.length > 500) throw new AppError(400, 'There’s nothing to save.', 'edits');
+  const { out, src } = await list(); if (!src || src.sha !== b.sha) throw new AppError(409, 'Someone changed this file on GitHub. Open the editor again to get the latest version.', 'changed');
+  let t = await read(src.sha);
+  for (const e of b.edits){ if (!Number.isInteger(e.at) || e.at < 0 || typeof e.old !== 'string' || typeof e.new !== 'string' || t.slice(e.at, e.at + e.old.length) !== e.old) throw new AppError(409, 'One of your edits doesn’t match the file any more. Open the editor again.', 'changed'); t = t.slice(0, e.at) + e.new + t.slice(e.at + e.old.length); }
+  const r = await fetch(`${base}/contents/${IX_OUT}`, { method: 'PUT', headers: { ...H('application/vnd.github+json'), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `${out ? 'Update' : 'Add'} ${IX_OUT} from Treesh`, branch: 'main', content: Buffer.from(t, 'utf8').toString('base64'), ...(out ? { sha: out.sha } : {}) }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new AppError(r.status === 409 ? 409 : 502, r.status === 409 ? 'Someone saved at the same time. Open the editor again.' : 'GitHub didn’t accept the save. Your edits are still here, so try again.', 'github');
+  return json(200, { ok: true, file: IX_OUT, sha: d.content.sha });
+}
+
 async function guarded(fn){ try { return await fn(); } catch (e){ return e instanceof AppError ? json(e.status, { message: e.message, code: e.code, field: e.field }) : json(500, { message: 'Something went wrong saving that. Try again.', code: 'storage' }); } }
 
 async function activity(sess){
@@ -663,6 +686,7 @@ export default async (req, context) => {
   if (sess.role === 'icon' && sub === '/apply-admin') return json(403, { message: 'Admins only.', code: 'admin' });
   if (sess.role === 'icon' && sess.uid && /^\/apply(\/|-upload$|$)/.test(sub)) return guarded(() => applicantRoutes(req, method, sub, sess));
   if (/^\/mod(-login)?$/.test(sub)){ if (sess.role) return json(403, { message: 'Admins only.', code: 'admin' }); if (method !== 'POST') return json(405, { message: 'Method not allowed.' }); return sub === '/mod' ? moderation(req) : moderationLogin(req, context); }
+  if (sub === '/index-edit') return sess.role ? json(403, { message: 'Admins only.', code: 'admin' }) : guarded(() => indexEdit(req, method, url, token));
   if (sub === '/apply-admin') return guarded(() => applicationsAdmin(req, method));
   if (sess.role === 'icon' && (sub === '/activity' || sub === '/icon-admin')) return json(403, { message: 'Admins only.', code: 'admin' });
   if (sub === '/activity' && method === 'GET') return activity(sess);

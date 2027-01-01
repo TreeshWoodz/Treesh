@@ -1,6 +1,8 @@
 /* ---------- P9ze: What's New mixes app updates with new music, and slides follow your finger ---------- */
 const WNU=[
   {id:'dgc',art:'dgc_main',k:'New game',t:'Don\u2019t Get Caught',d:'Freeze when Mr. Hush turns around, stay quiet for the Hollow Bride and survive every round.',chips:['Horror','Mini-games','Ages 13+'],cta:'See the game',ic:'eye-off',a:'#e63946',b:'#4a0a10',go:'dgc'},
+  {id:'karaoke',art:'karaoke',k:'New game',t:'Karaoke',d:'Sing any song on Treesh, follow the notes and see how close you got.',chips:['Use your mic','Scores','Any song'],cta:'Start singing',ic:'mic-vocal',a:'#ff3d9a',b:'#3a0a52',go:'karaoke'},
+  {id:'gifts3d',art:'gifts',k:'New in the Shop',t:'3D gifts and trophies',d:'Spin them, tap them, send them. Every music Icon has their own trophy.',chips:['21 gifts','Full screen','Send to friends'],cta:'See the gifts',ic:'gift',a:'#ffc533',b:'#5a1a7a',go:'shop'},
   {id:'image',art:'image_main',k:'New studio',t:'Photocap',d:'Design covers, posts and stickers with layers, text and filters.',chips:['Layers','Stickers','Filters'],cta:'Start creating',ic:'wand-sparkles',a:'#ff2d78',b:'#ffb347',go:'image'},
   {id:'accounts',art:'',k:'Treesh accounts',t:'Online accounts',d:'Back up your profile, claim your @username and find your friends.',chips:['Cloud backup','@username','Friends'],cta:'Create account',ic:'cloud',a:'#22d3ee',b:'#6d5bff',go:'acct'},
   {id:'instrum',art:'instrum_main',k:'Studio update',t:'Instrum Groovebox',d:'Big pads, swipeable bars and a full timeline when you need it.',chips:['16 pads','Vocals','Timeline'],cta:'Make a beat',ic:'sliders-horizontal',a:'#f5c451',b:'#ff6b3d',go:'instrum'}];
