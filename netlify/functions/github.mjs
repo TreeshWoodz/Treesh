@@ -436,7 +436,7 @@ const PASS_MIN = 8;
 const tooMany = () => json(429, { message: 'Too many tries. Wait a few minutes and try again.', code: 'limit' });
 // Asks Treesh itself for the role, as the person signing in. Never read it from user-editable data.
 async function treeshAdmin(token){
-  const r = await fetch(`${supaBase()}/rest/v1/rpc/my_status`, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const r = await fetch(`${supaBase()}/rest/v1/rpc/my_status`, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }).then(async r => { if (r.ok) return r.json(); console.error('Treesh role check failed:', r.status, (await r.text()).slice(0, 300)); return null; }).catch(e => { console.error('Treesh role check failed:', e.message); return null; });
   const d = Array.isArray(r) ? r[0] : r;
   return !!d && d.role === 'admin' && !(d.banned_until && Date.parse(d.banned_until) > Date.now());
 }

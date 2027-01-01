@@ -212,3 +212,10 @@ Make the Treesh song coder tool (live at https://treesh.app/tools/songcoder) way
 - fixSteps(msg) + FIXES table in songcoder.html: admins get "How to fix" steps on toasts, status lines, publish errors, moderation and Home (catalog load error). Non-admins never see them. Add a FIXES row for every new admin-facing error. Weekly link email has fix lines too.
 - Rule: no horizontally scrolling rows anywhere; rows wrap or are grids. Check with memory/v7/overflow.py.
 - Sign-in headline: "Your talent on Treesh."
+
+## 2027-01-01: v7.5
+- Auto-hiding bars removed (user request). Do NOT bring them back. Bars are fixed at all times; sheets still pull down to close.
+- Gate has a neutral "More ways to sign in" toggle (GitHub + passcode). No admin wording before it is tapped. #team still opens it expanded. GitHub sign-in leaves the iframe (window.top) when same-origin.
+- Global search has a close button. Home "Add model photos" → pick model → drawer at Photos; model cards have an add-photos button.
+- treeshAdmin logs "Treesh role check failed" to the function log.
+- Gap: approved models cannot add photos themselves (their form locks on approval).
