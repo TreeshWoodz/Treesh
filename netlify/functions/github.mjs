@@ -218,7 +218,9 @@ async function oauthCallback(req, context, url){
 }
 
 /* ---------- Icon accounts: verified Treesh (Supabase) users edit only their own content, always through admin review ---------- */
-const ICON_FILES = ['content/songs.html', 'content/icons.html', 'content/lyrics.html'];
+const ICON_FILES = ['content/songs.html', 'content/icons.html', 'content/lyrics.html'], MODEL_FILES = ['content/models.html'];
+const isModelIcon = id => /^m\d+$/.test(String(id || ''));
+const modelOwner = id => b => /\bmodel\b/i.test(attrOf(b, 'class')) && attrOf(b, 'data-model-id') === String(id).slice(1);
 const iconStore = () => blobs();
 async function iconList(key){ const s = iconStore(); if (!s) return {}; try { return (await s.get(key, { type: 'json' })) || {}; } catch { return {}; } }
 async function iconSave(key, v){ const s = iconStore(); if (s) try { await s.setJSON(key, v); } catch {} }
@@ -231,7 +233,7 @@ async function supaUser(token){
   const t = process.env.MAD_ICON_TABLE || 'profiles', vc = process.env.MAD_ICON_VERIFIED_COL || 'verified', ac = process.env.MAD_ICON_ARTIST_COL || 'verified_icon';
   const rows = await fetch(`${base}/rest/v1/${encodeURIComponent(t)}?id=eq.${encodeURIComponent(u.id)}&select=*`, { headers: h }).then(r => r.ok ? r.json() : []).catch(() => []);
   const p = (Array.isArray(rows) && rows[0]) || {};
-  return { token, uid: u.id, email: u.email || '', confirmed: !!(u.email_confirmed_at || u.confirmed_at || u.phone_confirmed_at), name: p.display_name || p.username || p.name || (u.user_metadata && u.user_metadata.display_name) || (u.email || '').split('@')[0], verified: p[vc] === true, artistId: p[ac] != null ? String(p[ac]) : '' };
+  return { uid: u.id, email: u.email || '', confirmed: !!(u.email_confirmed_at || u.confirmed_at || u.phone_confirmed_at), name: p.display_name || p.username || p.name || (u.user_metadata && u.user_metadata.display_name) || (u.email || '').split('@')[0], verified: p[vc] === true, artistId: p[ac] != null ? String(p[ac]) : '' };
 }
 async function iconSession(req, context){
   let body = {}; try { body = await req.json(); } catch {}
@@ -360,13 +362,6 @@ export async function linkReport({ always = false } = {}){
     const head = problems.length ? `${problems.length} link${problems.length === 1 ? '' : 's'} on Treesh need${problems.length === 1 ? 's' : ''} a look${fresh ? ` (${fresh} new this week)` : ''}` : `All ${checked} Treesh links answered fine`;
     const lines = problems.slice(0, 60).map(p => [`${p.what}${p.fresh ? ' · NEW' : ''}`, `${p.name}${p.by ? ` — ${p.by}` : ''}: ${p.why}`]);
     if (problems.length > 60) lines.push(['More', `${problems.length - 60} more. Run “Check links” in M.A.D.`]);
-    if (problems.length){
-      const has = re => problems.some(p => re.test(p.status));
-      lines.push(['How to fix', 'Open M.A.D., find the song or Icon by name and tap edit.']);
-      if (has(/^missing$/)) lines.push(['No link', 'Upload the file, or paste its link, then save.']);
-      if (has(/^bad:(type|net|4\d\d)$/)) lines.push(['Broken', 'The file was moved, deleted or made private. Upload it again and save.']);
-      if (has(/^slow$|^bad:5\d\d$/)) lines.push(['Slow or host error', 'Open the link yourself. If it works now, do nothing. If it fails again next week, upload the file somewhere else.']);
-    }
     if (skipped) lines.push(['Not checked', `${skipped} links (ran out of time)`]);
     emailed = await sendAlert('link-check', head, head, lines);
   }
@@ -407,13 +402,13 @@ async function iconGuard(sess, method, rest, text, token){
   if (method === 'POST' && rest === '/pulls') return String(body.head || '').startsWith(pre) && body.base === 'main' ? null : deny('Icons can only open review requests.');
   if (method === 'PUT' && rest.startsWith('/contents/')){
     const path = decodeURIComponent(rest.slice('/contents/'.length));
-    if (!ICON_FILES.includes(path)) return deny('Icons can’t edit that file.');
+    if (!(isModelIcon(sess.artistId) ? MODEL_FILES : ICON_FILES).includes(path)) return deny('Icons can’t edit that file.');
     if (!String(body.branch || '').startsWith(pre)) return deny('Icon changes always go to admin review.');
     const get = async (p, ref) => { const g = await fetch(`https://api.github.com/repos/${REPO}/contents/${p.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'treesh-mad' } }); return g.ok ? Buffer.from((await g.json()).content || '', 'base64').toString('utf8') : ''; };
     const titles = new Set();
     if (path === 'content/lyrics.html') for (const ref of ['main', body.branch]) blocksOf(await get('content/songs.html', ref)).blocks.filter(x => idsOf(x).includes(sess.artistId)).forEach(x => titles.add(titleKey(attrOf(x, 'data-track'))));
     const next = Buffer.from(body.content || '', 'base64').toString('utf8');
-    return scopeOk(await get(path, 'main'), next, ownerOf(sess.artistId, titles)) ? null : deny('That change touches content that isn’t yours. Only your own profile, songs and lyrics can be edited.');
+    return scopeOk(await get(path, 'main'), next, isModelIcon(sess.artistId) ? modelOwner(sess.artistId) : ownerOf(sess.artistId, titles)) ? null : deny('That change touches content that isn’t yours. Only your own profile, songs and lyrics can be edited.');
   }
   return deny('That action isn’t available to icon accounts.');
 }
@@ -434,21 +429,13 @@ async function underLimit(name, max, ms){
 }
 const PASS_MIN = 8;
 const tooMany = () => json(429, { message: 'Too many tries. Wait a few minutes and try again.', code: 'limit' });
-// Asks Treesh itself for the role, as the person signing in. Never read it from user-editable data.
-async function treeshAdmin(token){
-  const r = await fetch(`${supaBase()}/rest/v1/rpc/my_status`, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }).then(async r => { if (r.ok) return r.json(); console.error('Treesh role check failed:', r.status, (await r.text()).slice(0, 300)); return null; }).catch(e => { console.error('Treesh role check failed:', e.message); return null; });
-  const d = Array.isArray(r) ? r[0] : r;
-  return !!d && d.role === 'admin' && !(d.banned_until && Date.parse(d.banned_until) > Date.now());
-}
-const ADMIN_HOURS = 12;
 async function startAccount(u, req, context){
   if (!u.confirmed) return json(403, { message: 'Confirm your email first. Open the link we sent you, then sign in.', code: 'confirm' });
-  const admin = await treeshAdmin(u.token), ok = (await iconList('icon-approved'))[u.uid], removed = !!(await iconList('icon-revoked'))[u.uid];
-  const artistId = admin ? '' : (ok && ok.artistId) || (u.verified && !removed ? u.artistId : '');
-  const extra = admin ? { uid: u.uid, exp: Date.now() + ADMIN_HOURS * 36e5 } : artistId ? { role: 'icon', artistId, uid: u.uid, email: u.email } : { role: 'applicant', uid: u.uid, email: u.email };
+  const ok = (await iconList('icon-approved'))[u.uid], artistId = (ok && ok.artistId) || (u.verified ? u.artistId : '');
+  const extra = artistId ? { role: 'icon', artistId, uid: u.uid, email: u.email } : { role: 'applicant', uid: u.uid, email: u.email };
   const s = newSession(u.name, extra);
   await logEvent(req, context, 'signin', s.sid, { via: 'account', login: u.name });
-  return json(200, { signedIn: true, role: extra.role || 'admin', artistId: artistId || null, uid: u.uid, login: u.name, account: u.email, expires: extra.exp || s.exp }, { 'Set-Cookie': cookie(s.value, MAX_AGE) });
+  return json(200, { signedIn: true, role: extra.role, artistId: artistId || null, uid: u.uid, login: u.name, account: u.email, expires: s.exp }, { 'Set-Cookie': cookie(s.value, MAX_AGE) });
 }
 async function account(req, context, action){
   if (!accountsReady()){ console.error('M.A.D. accounts: add SUPABASE_URL and SUPABASE_ANON_KEY in Netlify, then redeploy.'); return json(503, { message: 'Accounts aren’t available right now. Try again later.', code: 'accounts' }); }
@@ -641,7 +628,30 @@ async function moderationLogin(req, context){
   const r = await supaAuth('/token?grant_type=password', { email: String(b.email || '').trim().toLowerCase(), password: String(b.password || '') });
   return r.ok && r.data.access_token ? json(200, { ok: true }, { 'Set-Cookie': staffCookie(r.data.access_token, r.data.expires_in || 3600) }) : json(400, { message: 'That email and password don’t match.', code: 'login' });
 }
-async function guarded(fn){ try { return await fn(); } catch (e){ if (!(e instanceof AppError)) console.error('M.A.D. storage error:', e); return e instanceof AppError ? json(e.status, { message: e.message, code: e.code, field: e.field }) : json(500, { message: 'Something went wrong saving that. Try again.', code: 'storage' }); } }
+/* ---------- index.html editor: admins only. Reads index-changed.html (or index.html the first time) and only ever writes index-changed.html ---------- */
+const IX_OUT = 'index-changed.html', IX_PART = 1500000;
+async function indexEdit(req, method, url, token){
+  const H = a => ({ Authorization: `Bearer ${token}`, Accept: a, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'treesh-mad' }), base = `https://api.github.com/repos/${REPO}`;
+  const list = async () => { const r = await fetch(`${base}/contents/?ref=main`, { headers: H('application/vnd.github+json'), cache: 'no-store' }); if (!r.ok) throw new AppError(502, 'GitHub didn’t answer. Try again in a moment.', 'github'); const L = await r.json(), f = n => L.find(x => x.name === n && x.type === 'file'); return { out: f(IX_OUT), src: f(IX_OUT) || f('index.html') }; };
+  const read = async sha => { const r = await fetch(`${base}/git/blobs/${sha}`, { headers: H('application/vnd.github.raw+json') }); if (!r.ok) throw new AppError(502, 'Couldn’t read the file from GitHub. Try again.', 'github'); return r.text(); };
+  if (method === 'GET'){
+    const { src } = await list(); if (!src) throw new AppError(404, 'index.html isn’t on main.', 'missing');
+    const want = url.searchParams.get('sha'); if (want && want !== src.sha) throw new AppError(409, 'The file changed on GitHub while it was loading. Open the editor again.', 'changed');
+    const t = await read(src.sha), n = Math.max(0, parseInt(url.searchParams.get('part'), 10) || 0);
+    return json(200, { file: src.name, sha: src.sha, parts: Math.ceil(t.length / IX_PART), text: t.slice(n * IX_PART, (n + 1) * IX_PART) });
+  }
+  if (method !== 'POST') return json(405, { message: 'Method not allowed.' });
+  let b = {}; try { b = await req.json(); } catch {}
+  if (!Array.isArray(b.edits) || !b.edits.length || b.edits.length > 500) throw new AppError(400, 'There’s nothing to save.', 'edits');
+  const { out, src } = await list(); if (!src || src.sha !== b.sha) throw new AppError(409, 'Someone changed this file on GitHub. Open the editor again to get the latest version.', 'changed');
+  let t = await read(src.sha);
+  for (const e of b.edits){ if (!Number.isInteger(e.at) || e.at < 0 || typeof e.old !== 'string' || typeof e.new !== 'string' || t.slice(e.at, e.at + e.old.length) !== e.old) throw new AppError(409, 'One of your edits doesn’t match the file any more. Open the editor again.', 'changed'); t = t.slice(0, e.at) + e.new + t.slice(e.at + e.old.length); }
+  const r = await fetch(`${base}/contents/${IX_OUT}`, { method: 'PUT', headers: { ...H('application/vnd.github+json'), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `${out ? 'Update' : 'Add'} ${IX_OUT} from Treesh`, branch: 'main', content: Buffer.from(t, 'utf8').toString('base64'), ...(out ? { sha: out.sha } : {}) }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new AppError(r.status === 409 ? 409 : 502, r.status === 409 ? 'Someone saved at the same time. Open the editor again.' : 'GitHub didn’t accept the save. Your edits are still here, so try again.', 'github');
+  return json(200, { ok: true, file: IX_OUT, sha: d.content.sha });
+}
+
+async function guarded(fn){ try { return await fn(); } catch (e){ return e instanceof AppError ? json(e.status, { message: e.message, code: e.code, field: e.field }) : json(500, { message: 'Something went wrong saving that. Try again.', code: 'storage' }); } }
 
 async function activity(sess){
   const log = await readKey('activity', []), list = Array.isArray(log) ? log : [];
@@ -676,6 +686,7 @@ export default async (req, context) => {
   if (sess.role === 'icon' && sub === '/apply-admin') return json(403, { message: 'Admins only.', code: 'admin' });
   if (sess.role === 'icon' && sess.uid && /^\/apply(\/|-upload$|$)/.test(sub)) return guarded(() => applicantRoutes(req, method, sub, sess));
   if (/^\/mod(-login)?$/.test(sub)){ if (sess.role) return json(403, { message: 'Admins only.', code: 'admin' }); if (method !== 'POST') return json(405, { message: 'Method not allowed.' }); return sub === '/mod' ? moderation(req) : moderationLogin(req, context); }
+  if (sub === '/index-edit') return sess.role ? json(403, { message: 'Admins only.', code: 'admin' }) : guarded(() => indexEdit(req, method, url, token));
   if (sub === '/apply-admin') return guarded(() => applicationsAdmin(req, method));
   if (sess.role === 'icon' && (sub === '/activity' || sub === '/icon-admin')) return json(403, { message: 'Admins only.', code: 'admin' });
   if (sub === '/activity' && method === 'GET') return activity(sess);
