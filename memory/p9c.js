@@ -50,7 +50,7 @@ GAME_BY_KEY['legal-terms']={doc:true,key:'legal-terms',name:'Terms of Use',url:'
 
 /* ---------- P9: swipe sheets down with a mouse too (grab handles) ---------- */
 function p9MouseSheetDrag(){ document.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse'||e.button) return; const h=e.target&&e.target.closest&&e.target.closest('.pm-grab,.mk-sheet-grab,.vx-grab,.zh-grab'); if(!h) return;
-  const p=h.closest('.pm-panel,#profile-panel,.mk-sheet,.um-panel,[data-voice-panel],.zh-sheet'); if(!p) return; e.preventDefault(); const y0=e.clientY; let dy=0, t0=performance.now(); p.classList.remove('panel-in'); p.classList.add('pm-dragging'); p.style.transition='none'; p.style.animation='none'; const bd=sheetBackdrop(p);
+  const p=h.closest('.pm-panel,#profile-panel,.mk-sheet,.um-panel,[data-voice-panel],.zh-sheet'); if(!p||p.classList.contains('umm-p')) return; e.preventDefault(); const y0=e.clientY; let dy=0, t0=performance.now(); p.classList.remove('panel-in'); p.classList.add('pm-dragging'); p.style.transition='none'; p.style.animation='none'; const bd=sheetBackdrop(p);
   const mv=ev=>{ dy=Math.max(0,ev.clientY-y0); p.style.transform='translate3d(0,'+dy+'px,0)'; if(bd) bd.style.opacity=String(Math.max(.2,1-dy/650)); };
   const up=()=>{ document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up); p.classList.remove('pm-dragging'); const v=dy/Math.max(1,performance.now()-t0);
     if(dy>110||(v>.5&&dy>40)){ p.style.transition='transform .22s cubic-bezier(.4,0,1,1)'; p.style.transform='translate3d(0,110%,0)'; if(bd){ bd.style.transition='opacity .22s ease'; bd.style.opacity='0'; } setTimeout(()=>sheetClose(p),190); }

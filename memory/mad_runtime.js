@@ -9,7 +9,7 @@ window.__madMount=(function(doc,win){ return async function(HOST){ 'use strict';
   await Promise.all([luc,tag('https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js',()=>!!win.Sortable),tag('https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js',()=>!!win.jsmediatags)]);
   const pascal=n=>n.replace(/(^|-)([a-z0-9])/g,(m,a,c)=>c.toUpperCase());
   HOST.icons=()=>{ if(!L) return; root.querySelectorAll('i[data-lucide]').forEach(i=>{ const n=i.getAttribute('data-lucide'), d=L.icons[pascal(n)]; if(!d) return; const s=L.createElement(d); for(const a of i.attributes) if(a.name!=='class') s.setAttribute(a.name,a.value); s.setAttribute('class',('lucide lucide-'+n+' '+(i.getAttribute('class')||'')).trim()); i.replaceWith(s); }); };
-  HOST.h=()=>el.clientHeight||win.innerHeight; HOST.rect=x=>{ const r=x.getBoundingClientRect(), t=el.getBoundingClientRect().top; return new DOMRect(r.x,r.y-t,r.width,r.height); };
+  HOST.w=()=>el.clientWidth||win.innerWidth; HOST.h=()=>el.clientHeight||win.innerHeight; HOST.rect=x=>{ const r=x.getBoundingClientRect(), t=el.getBoundingClientRect(); return new DOMRect(r.x-t.left,r.y-t.top,r.width,r.height); };
   HOST.visible=()=>el.isConnected&&!el.hidden;
   const real=(o,k)=>{ const v=o[k]; return typeof v==='function'&&!/^[A-Z]/.test(k)?v.bind(o):v; };
   const inDoc=t=>t==='visibilitychange';
@@ -22,7 +22,7 @@ window.__madMount=(function(doc,win){ return async function(HOST){ 'use strict';
   const history={ replaceState(){ location.hash=''; location.search=''; } };
   HOST.setHash=v=>{ location.hash=v; };
   /* typing and shortcuts in here stay in here */
-  ['keydown','keyup','keypress'].forEach(t=>win.addEventListener(t,e=>{ if(!e.isTrusted||!HOST.visible()) return; const p=e.composedPath(), inside=p.includes(el); e.stopImmediatePropagation();
+  ['keydown','keyup','keypress'].forEach(t=>win.addEventListener(t,e=>{ if(!e.isTrusted||!HOST.visible()) return; const p=e.composedPath(), inside=p.includes(el); if(!inside) return; e.stopImmediatePropagation();
     const c=new KeyboardEvent(t,{key:e.key,code:e.code,location:e.location,repeat:e.repeat,isComposing:e.isComposing,keyCode:e.keyCode,which:e.which,charCode:e.charCode,ctrlKey:e.ctrlKey,metaKey:e.metaKey,shiftKey:e.shiftKey,altKey:e.altKey,bubbles:true,cancelable:true}); if(!(inside?p[0]:B).dispatchEvent(c)) e.preventDefault(); },true));
   ['click','pointerdown','pointerup','mousedown','touchstart','touchmove','touchend','wheel','input','change','submit','focusin','contextmenu','dragover','drop','paste'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
   root.addEventListener('click',e=>{ const x=e.target.closest('[data-mad-exit]'); if(x){ e.preventDefault(); HOST.exit(); } });

@@ -1,4 +1,4 @@
--- Run once in Supabase > SQL Editor: photo frames, trophies, purchased Starlites
+-- Run once in Supabase > SQL Editor: photo frames, purchased Starlites, search privacy, linked Icon profiles
 create or replace function public.get_user_profile(uname text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare
@@ -62,20 +62,7 @@ begin
       'live', jsonb_build_object('username', live.username, 'display_name', live.display_name, 'bio', live.bio, 'avatar_url', live.avatar_url, 'banner_url', live.banner_url)) end);
 end; $$;
 
-insert into public.star_items (id,kind,name,price,premium,lim,box,qty) values
-  ('gf-tr15','gift','OzMozes Trophy',6000,true,null,null,1),
-  ('gf-tr3','gift','SAVIONCE Trophy',6000,true,null,null,1),
-  ('gf-tr1','gift','London Llaflare Trophy',6000,true,null,null,1),
-  ('gf-tr11','gift','Chelly Banqz Trophy',6000,true,null,null,1),
-  ('gf-tr13','gift','Samar Amani Trophy',6000,true,null,null,1),
-  ('gf-tr12','gift','Reez Trophy',6000,true,null,null,1),
-  ('gf-tr9','gift','Pio Milano Trophy',6000,true,null,null,1),
-  ('gf-tr6','gift','PrettyBoyQuen Trophy',6000,true,null,null,1),
-  ('gf-tr7','gift','Black Barbie Trophy',6000,true,null,null,1),
-  ('gf-tr5','gift','ZuuBandz Trophy',6000,true,null,null,1),
-  ('gf-tr14','gift','Palo Trophy',6000,true,null,null,1),
-  ('gf-tr16','gift','Unique Carter Trophy',6000,true,null,null,1)
-on conflict (id) do update set name=excluded.name, price=excluded.price, premium=excluded.premium;
+delete from public.star_items i where i.id like 'gf-tr%' and not exists (select 1 from public.star_gifts g where g.item = i.id) and not exists (select 1 from public.star_owned o where o.item = i.id);
 
 create or replace function public.staff_set_purchased(target uuid, mode text, amount int, reason text)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -94,4 +81,43 @@ begin
 end; $$;
 revoke all on function public.staff_set_purchased(uuid, text, int, text) from public, anon;
 grant execute on function public.staff_set_purchased(uuid, text, int, text) to authenticated;
+-- 6) search people by @username or name
+drop function if exists public.search_users(text);
+create function public.search_users(q text)
+returns table (id uuid, username text, display_name text, avatar_url text, is_private boolean, relation text, role text, verified boolean, suspended boolean)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  me uuid := auth.uid();
+  s text := left(lower(trim(both '@' from trim(coalesce(q, '')))), 40);
+  pat text;
+begin
+  if length(s) < 1 then return; end if;
+  pat := replace(replace(replace(s, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+    select p.id, p.username, p.display_name, p.avatar_url, coalesce(p.is_private, false), public.treesh_relation(me, p.id), p.role, p.verified, p.suspended
+    from public.treesh_pub p
+    where p.username is not null
+      and (me is null or p.id <> me)
+      and (p.username like pat || '%' or lower(coalesce(p.display_name, '')) like '%' || pat || '%')
+      and not exists (select 1 from public.blocks b where b.blocker = p.id and b.blocked = me)
+      and coalesce(p.privacy->>'search', 'everyone') <> 'hidden'
+    order by (p.username = s) desc, p.verified desc, (p.username like pat || '%') desc, p.username
+    limit 25;
+end; $$;
+revoke all on function public.search_users(text) from public;
+grant execute on function public.search_users(text) to anon, authenticated;
+
+-- the person behind an Icon page. Signed-in people only; nobody suspended, blocked or without a username
+create or replace function public.icon_profile(icon text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('username', p.username, 'display_name', p.display_name, 'avatar_url', p.avatar_url)
+  from public.treesh_pub p
+  where auth.uid() is not null and icon_profile.icon <> '' and p.verified and p.verified_icon = icon_profile.icon and p.username is not null and not p.suspended
+    and public.treesh_relation(auth.uid(), p.id) not in ('blocked', 'blocked_me')
+  order by p.created_at limit 1;
+$$;
+revoke all on function public.icon_profile(text) from public, anon;
+grant execute on function public.icon_profile(text) to authenticated;
+
 notify pgrst, 'reload schema';

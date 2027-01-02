@@ -244,11 +244,24 @@ begin
       and (me is null or p.id <> me)
       and (p.username like pat || '%' or lower(coalesce(p.display_name, '')) like '%' || pat || '%')
       and not exists (select 1 from public.blocks b where b.blocker = p.id and b.blocked = me)
+      and coalesce(p.privacy->>'search', 'everyone') <> 'hidden'
     order by (p.username = s) desc, p.verified desc, (p.username like pat || '%') desc, p.username
     limit 25;
 end; $$;
 revoke all on function public.search_users(text) from public;
 grant execute on function public.search_users(text) to anon, authenticated;
+
+-- the person behind an Icon page. Signed-in people only; nobody suspended, blocked or without a username
+create or replace function public.icon_profile(icon text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('username', p.username, 'display_name', p.display_name, 'avatar_url', p.avatar_url)
+  from public.treesh_pub p
+  where auth.uid() is not null and icon_profile.icon <> '' and p.verified and p.verified_icon = icon_profile.icon and p.username is not null and not p.suspended
+    and public.treesh_relation(auth.uid(), p.id) not in ('blocked', 'blocked_me')
+  order by p.created_at limit 1;
+$$;
+revoke all on function public.icon_profile(text) from public, anon;
+grant execute on function public.icon_profile(text) to authenticated;
 
 -- 7) someone's page, filtered by their privacy choices (staff see everything)
 create or replace function public.get_user_profile(uname text)
@@ -1697,20 +1710,7 @@ grant execute on function public.report_image(uuid, text, text, text, text, text
 notify pgrst, 'reload schema';
 
 -- trophies + purchased balance
-insert into public.star_items (id,kind,name,price,premium,lim,box,qty) values
-  ('gf-tr15','gift','OzMozes Trophy',6000,true,null,null,1),
-  ('gf-tr3','gift','SAVIONCE Trophy',6000,true,null,null,1),
-  ('gf-tr1','gift','London Llaflare Trophy',6000,true,null,null,1),
-  ('gf-tr11','gift','Chelly Banqz Trophy',6000,true,null,null,1),
-  ('gf-tr13','gift','Samar Amani Trophy',6000,true,null,null,1),
-  ('gf-tr12','gift','Reez Trophy',6000,true,null,null,1),
-  ('gf-tr9','gift','Pio Milano Trophy',6000,true,null,null,1),
-  ('gf-tr6','gift','PrettyBoyQuen Trophy',6000,true,null,null,1),
-  ('gf-tr7','gift','Black Barbie Trophy',6000,true,null,null,1),
-  ('gf-tr5','gift','ZuuBandz Trophy',6000,true,null,null,1),
-  ('gf-tr14','gift','Palo Trophy',6000,true,null,null,1),
-  ('gf-tr16','gift','Unique Carter Trophy',6000,true,null,null,1)
-on conflict (id) do update set name=excluded.name, price=excluded.price, premium=excluded.premium;
+delete from public.star_items i where i.id like 'gf-tr%' and not exists (select 1 from public.star_gifts g where g.item = i.id) and not exists (select 1 from public.star_owned o where o.item = i.id);
 create or replace function public.staff_set_purchased(target uuid, mode text, amount int, reason text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare old int; nw int;

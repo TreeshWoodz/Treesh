@@ -1,7 +1,7 @@
 /* ---------- P9zzzsu: popup + profile bug sweep (mobile surfaces keep the top bar and bottom nav) ---------- */
 const FX_MQ=matchMedia('(max-width:639px)');
 function fxBounds(){ const H=document.documentElement, hd=document.querySelector('#app .gl-main > header, #app header'), nv=document.getElementById('mobile-nav'), vis=el=>el&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden';
-  const hr=vis(hd)?hd.getBoundingClientRect():null, nr=vis(nv)?nv.getBoundingClientRect():null, t=hr&&hr.bottom>0&&hr.bottom<innerHeight*.45?Math.round(hr.bottom):0, b=nr&&nr.top>innerHeight*.6&&nr.top<innerHeight?Math.round(innerHeight-nr.top):0;
+  const sf=hd&&hd.querySelector('.topbar-surface'), hr=vis(hd)?{bottom:Math.max(hd.getBoundingClientRect().bottom,sf?sf.getBoundingClientRect().bottom+8:0)}:null, nr=vis(nv)?nv.getBoundingClientRect():null, t=hr&&hr.bottom>0&&hr.bottom<innerHeight*.45?Math.round(hr.bottom):0, b=nr&&nr.top>innerHeight*.6&&nr.top<innerHeight?Math.round(innerHeight-nr.top):0;
   if(H._fxT===t+'/'+b) return; H._fxT=t+'/'+b; H.style.setProperty('--fx-t',t+'px'); H.style.setProperty('--fx-b',b+'px'); }
 (function(){ let iv=0; const on=()=>!!document.querySelector('#pfe:not(.is-out), #nt-root .nt-panel, #sp-ed');
   const tick=()=>{ if(!FX_MQ.matches||!on()){ clearInterval(iv); iv=0; return; } fxBounds(); };
